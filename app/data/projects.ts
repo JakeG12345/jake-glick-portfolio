@@ -32,11 +32,16 @@ export type Project = {
   heading?: number;
   height: number;
   links: ProjectLink[];
+  /** Hidden projects stay in projects.json (and in /studio) but are left off the site. */
+  hidden?: boolean;
 };
 
 // The array lives in projects.json so the /studio editor can rewrite it
 // without touching TypeScript. The shape is enforced by the cast below.
-export const projects: Project[] = projectsData as Project[];
+export const allProjects: Project[] = projectsData as Project[];
+
+// Everything the site renders. Toggle "Show on site" in /studio to change this.
+export const projects: Project[] = allProjects.filter((project) => !project.hidden);
 
 export const projectById = new Map(projects.map((project) => [project.id, project]));
 

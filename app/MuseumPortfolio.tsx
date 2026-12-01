@@ -30,6 +30,7 @@ import {
   projectImageAlt,
   isSvgImage,
   featuredProject,
+  projectById,
 } from "./data/projects";
 import cityData from "./data/city.json";
 import siteData from "./data/site.json";
@@ -284,16 +285,20 @@ type CityEntry = {
   content: Record<string, unknown>;
 };
 
-const cityItems: Project[] = (cityData as CityEntry[]).map((entry) => {
+// A featured stop whose project is hidden in /studio is left off the map too.
+const cityItems: Project[] = (cityData as CityEntry[]).flatMap((entry) => {
+  if (entry.base === "featured" && !projectById.has(entry.id)) return [];
   const placed = {
     ...entry.content,
     ...cityProjectPlots[entry.plot],
     height: entry.height,
     ...(entry.heading === undefined ? {} : { heading: entry.heading }),
   };
-  return entry.base === "featured"
-    ? featuredProject(entry.id, placed as Partial<Project>)
-    : ({ id: entry.id, ...placed } as Project);
+  return [
+    entry.base === "featured"
+      ? featuredProject(entry.id, placed as Partial<Project>)
+      : ({ id: entry.id, ...placed } as Project),
+  ];
 });
 
 const cityItemIds = new Set(cityItems.map((item) => item.id));

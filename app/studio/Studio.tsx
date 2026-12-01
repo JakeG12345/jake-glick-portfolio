@@ -189,6 +189,14 @@ function ProjectForm({ value, onChange }: { value: Json; onChange: (next: Json) 
     <>
       <p className={styles.groupTitle}>Identity</p>
       <div className={styles.grid}>
+        <label className={styles.field}>
+          <span className={styles.label}>Show on site</span>
+          <input
+            type="checkbox"
+            checked={value.hidden !== true}
+            onChange={(event) => set("hidden", !event.target.checked)}
+          />
+        </label>
         <Text label="ID (not editable)" value={str(value.id)} readOnly />
         <Text label="Title" value={str(value.title)} onChange={(v) => set("title", v)} />
         <Text label="Short title" value={str(value.shortTitle)} onChange={(v) => set("shortTitle", v)} />
@@ -593,7 +601,7 @@ export default function Studio() {
               const title = tab === "projects" ? str(item.title) : str(content.title) || str(item.id);
               const meta =
                 tab === "projects"
-                  ? `${str(item.year)} · ${str(item.tier)}`
+                  ? `${str(item.year)} · ${str(item.tier)}${item.hidden === true ? " · hidden" : ""}`
                   : `${str(item.plot)} · ${str(item.base)}`;
               return (
                 <button
