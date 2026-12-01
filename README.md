@@ -33,9 +33,14 @@ ulimit -n 8192 && npm run dev
 | Click a building, or roll into its ring | Open that project |
 | Dock buttons | Jump to a place |
 
-- **48 stops**: 13 city stops with their own models, plus the Project Graveyard
-  (older builds) and the Learning Centre (tutorials and practice repos).
-- **Landmarks** (Opera House, Bondi, Home) move the camera but open no card.
+- **11 stops**: seven work stops (What The Puck, Blackbird, Quantium, Jashby,
+  Moriah Jiu-Jitsu, Idea Aid, Moriah College), three landmarks, and one Project
+  Graveyard whose wall displays every project without a stop of its own.
+- **Landmarks** (Town Hall, Opera House, Bondi) have no card or placard: the name
+  is lettered on the ground. The Harbour Bridge carries its name on the deck.
+- Stops can be shown or hidden in `/studio` ("Show on map"). A hidden stop's
+  project moves to the graveyard.
+- `/?stop=<id>` opens the map with the ball already at that stop.
 - The **Harbour Bridge** is a real surface: the ball climbs the ramps and rides
   the deck. One definition (`HARBOUR_BRIDGE`) drives the model, the walkable
   strip and the ball's height.

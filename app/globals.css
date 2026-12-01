@@ -717,12 +717,11 @@ canvas {
 
 .archive-card {
   --project-color: var(--green);
-  min-height: 336px;
   display: grid;
   align-content: start;
-  gap: 11px;
+  gap: 10px;
   border: 0;
-  padding: 14px;
+  padding: 10px;
   background: var(--paper-strong);
   color: var(--ink);
   text-align: left;
@@ -752,14 +751,23 @@ canvas {
   object-fit: cover;
 }
 
+.archive-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px 2px;
+}
+
 .archive-card .archive-year {
-  color: var(--project-color);
-  font-size: 0.74rem;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.72rem;
 }
 
 .archive-card strong {
-  font-size: 1.23rem;
-  line-height: 1.13;
+  font-size: 1.05rem;
+  line-height: 1.15;
 }
 
 .archive-card small {
@@ -790,20 +798,74 @@ canvas {
 
 .experience-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
   margin-top: 32px;
-  border: 2px solid var(--cream);
 }
 
 .experience-row {
   display: grid;
-  grid-template-columns: minmax(13rem, 0.34fr) minmax(0, 1fr);
-  gap: 26px;
-  border-bottom: 2px solid var(--cream);
-  padding: 24px;
+  align-content: start;
+  gap: 14px;
+  border: 2px solid var(--cream);
+  padding: 10px 10px 16px;
 }
 
-.experience-row:last-child {
-  border-bottom: 0;
+.experience-thumb {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  background: #26302a;
+}
+
+.experience-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.experience-thumb b {
+  color: #74e99b;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.graveyard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.graveyard-grid button {
+  display: grid;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.graveyard-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--project-color);
+  background: #121810;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.graveyard-grid button:hover img,
+.graveyard-grid button:focus-visible img {
+  outline: 3px solid var(--line);
 }
 
 .experience-row span {
@@ -1122,15 +1184,6 @@ body.has-project-modal {
     grid-template-columns: 1fr;
   }
 
-  .archive-card {
-    min-height: 300px;
-  }
-
-  .experience-row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 18px;
-  }
 
   .contact-card a {
     flex: 1 1 100%;

@@ -84,7 +84,8 @@
       "source": "User request",
       "color": "#f0c36a",
       "links": []
-    }
+    },
+    "hidden": true
   },
   {
     "id": "moriah-college",
@@ -181,7 +182,8 @@
       "shortTitle": "Car Story",
       "zone": "Dover garage",
       "detail": "Car Lifestory sits by the Dover Heights home marker because the product starts from a real car-history problem: ownership paperwork, service records, costs, exports, and scan-to-form entry."
-    }
+    },
+    "hidden": true
   },
   {
     "id": "what-the-puck",
@@ -211,7 +213,8 @@
     "content": {
       "zone": "Network interchange",
       "detail": "Degree6 becomes the network interchange: a D3 graph tool for searching and exploring degrees of separation through LinkedIn-style relationship data."
-    }
+    },
+    "hidden": true
   },
   {
     "id": "idea-aid",
@@ -229,10 +232,33 @@
     "plot": "portfolio",
     "height": 2.3,
     "content": {
-      "title": "Town Hall / Jake Glick Portfolio",
+      "title": "Town Hall",
       "shortTitle": "Town Hall",
       "zone": "Sydney CBD",
-      "detail": "The portfolio itself is the town hall, sitting in the city core: a live map of the work, the Sydney context, the contact route, and the archive underneath it."
+      "detail": "The portfolio itself is the town hall, sitting in the city core: a live map of the work, the Sydney context, the contact route, and the archive underneath it.",
+      "category": "Landmark"
+    }
+  },
+  {
+    "id": "project-graveyard",
+    "base": "standalone",
+    "plot": "graveyard",
+    "height": 1.4,
+    "content": {
+      "title": "Project Graveyard",
+      "shortTitle": "Graveyard",
+      "year": "Archive",
+      "zone": "North shore",
+      "category": "Archive",
+      "tier": "artifact",
+      "status": "Old builds and learning projects",
+      "summary": "Old builds, experiments, and learning projects.",
+      "detail": "Everything that is not a main stop on the map.",
+      "stack": [],
+      "proof": [],
+      "source": "",
+      "color": "#7d8178",
+      "links": []
     }
   }
 ]

@@ -74,7 +74,6 @@ const landmarkButtons = [
   { id: "portfolio", label: "Town Hall", Icon: Building2 },
   { id: "sydney-harbour", label: "Opera House", Icon: Landmark },
   { id: "bondi-beach", label: "Bondi", Icon: Waves },
-  { id: "dover-heights-home", label: "Home", Icon: MapPin },
   { id: "moriah-college", label: "Moriah", Icon: BriefcaseBusiness },
   { id: "quantium-work-experience", label: "Quantium", Icon: BriefcaseBusiness },
   { id: "whatsapp-wrapped", label: "Blackbird", Icon: BriefcaseBusiness },
@@ -239,6 +238,23 @@ function surfaceHeightAt(x: number, z: number) {
   return bridge.distance === 0 ? bridge.height : 0;
 }
 
+// Everything that is not a main stop lives in one place: the graveyard.
+const archiveDistricts = {
+  graveyard: {
+    center: nudgePoint(sydneyPlaces.northSydney, -9.8, 3.2),
+    entry: nudgePoint(sydneyPlaces.northSydney, -4.25, 1.15),
+  },
+};
+const GRAVEYARD_ID = "project-graveyard";
+
+// Where each landmark's ground lettering sits, measured from the stop towards
+// the camera (forward) and across the view (right).
+const LANDMARK_LETTERING: Record<string, { forward: number; right: number; width: number; color?: string }> = {
+  "bondi-beach": { forward: 2.2, right: -0.9, width: 3.8, color: "#fffdf4" },
+  "sydney-harbour": { forward: 2.2, right: 0.4, width: 4.4, color: "#fffdf4" },
+  portfolio: { forward: 2.3, right: 0.2, width: 4.2, color: "#fffdf4" },
+};
+
 // Plots are spaced so that no two models (or their placards) overlap when seen
 // from the fixed camera: every pair clears the sum of their footprint radii
 // plus room for a placard.
@@ -261,17 +277,7 @@ const cityProjectPlots = {
   ideaAid: nudgePoint(sydneyPlaces.queensPark, -6.75, 5.15),
   // Town Hall, in the city core where a town hall belongs.
   portfolio: nudgePoint(sydneyPlaces.cbd, -3.15, 2.35),
-};
-
-const archiveDistricts = {
-  graveyard: {
-    center: nudgePoint(sydneyPlaces.northSydney, -9.8, 3.2),
-    entry: nudgePoint(sydneyPlaces.northSydney, -4.25, 1.15),
-  },
-  learningCentre: {
-    center: { x: 25.2, z: 18.9 },
-    entry: { x: 20.35, z: 14.85 },
-  },
+  graveyard: archiveDistricts.graveyard.center,
 };
 
 // Map stops are assembled from city.json so the /studio editor can rewrite the
@@ -282,11 +288,15 @@ type CityEntry = {
   plot: keyof typeof cityProjectPlots;
   height: number;
   heading?: number;
+  /** Set from /studio ("Show on map"): the stop is left off the map. */
+  hidden?: boolean;
   content: Record<string, unknown>;
 };
 
-// A featured stop whose project is hidden in /studio is left off the map too.
+// A stop hidden in /studio, or a featured stop whose project is hidden, is left
+// off the map. Its project (if any) then shows in the graveyard instead.
 const cityItems: Project[] = (cityData as CityEntry[]).flatMap((entry) => {
+  if (entry.hidden) return [];
   if (entry.base === "featured" && !projectById.has(entry.id)) return [];
   const placed = {
     ...entry.content,
@@ -303,49 +313,10 @@ const cityItems: Project[] = (cityData as CityEntry[]).flatMap((entry) => {
 
 const cityItemIds = new Set(cityItems.map((item) => item.id));
 
-function layoutArchiveZoneProjects(
-  items: Project[],
-  center: MapPoint,
-  columns: number,
-  spacingX: number,
-  spacingZ: number,
-  mapKind: "graveyard" | "learning",
-) {
-  const rowCount = Math.max(1, Math.ceil(items.length / columns));
-  return items.map((project, index) => {
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    return {
-      ...project,
-      mapKind,
-      x: center.x + (column - (columns - 1) / 2) * spacingX,
-      z: center.z + (row - (rowCount - 1) / 2) * spacingZ,
-      height: mapKind === "learning" ? 0.95 + (index % 3) * 0.1 : 0.74 + (index % 4) * 0.06,
-    };
-  });
-}
-
-const graveyardProjects = projects.filter((project) => !cityItemIds.has(project.id) && project.tier !== "learning");
-const learningCentreProjects = projects.filter((project) => !cityItemIds.has(project.id) && project.tier === "learning");
-const graveyardMapItems = layoutArchiveZoneProjects(
-  graveyardProjects,
-  archiveDistricts.graveyard.center,
-  4,
-  2.4,
-  2.1,
-  "graveyard",
-);
-const learningCentreMapItems = layoutArchiveZoneProjects(
-  learningCentreProjects,
-  // Sits in front of the campus hall rather than underneath it.
-  nudgePoint(archiveDistricts.learningCentre.center, 0, 0.95),
-  8,
-  1.42,
-  1.9,
-  "learning",
-);
-const mapItems = [...cityItems, ...graveyardMapItems, ...learningCentreMapItems];
-const mapItemIds = new Set(mapItems.map((item) => item.id));
+// Every project without its own stop is shown on the graveyard's display wall.
+const archiveProjects = projects.filter((project) => !cityItemIds.has(project.id));
+const mapItems = cityItems;
+const mapItemIds = cityItemIds;
 const selectableItems = [
   ...mapItems,
   ...projects.filter((project) => !mapItemIds.has(project.id)),
@@ -357,17 +328,8 @@ const landmarkStopIds = new Set(
 );
 const mapShortcutButtons = [
   ...landmarkButtons,
-  {
-    id: graveyardMapItems[0]?.id ?? cityItems[0].id,
-    label: "Graveyard",
-    Icon: Landmark,
-  },
-  {
-    id: learningCentreMapItems[0]?.id ?? cityItems[0].id,
-    label: "Learning Centre",
-    Icon: Building2,
-  },
-];
+  { id: GRAVEYARD_ID, label: "Graveyard", Icon: Landmark },
+].filter((button) => mapItemIds.has(button.id));
 
 const experiences = siteData.experiences;
 
@@ -411,7 +373,15 @@ type CityRoute = {
   walkWidth?: number;
 };
 
-const cityRoutes: CityRoute[] = [
+// Plots that have a visible stop on them. Spur roads only run to these.
+const activePlots = new Set<MapPoint>(
+  (cityData as CityEntry[])
+    .filter((entry) => cityItemIds.has(entry.id))
+    .map((entry) => cityProjectPlots[entry.plot]),
+);
+const isPlot = (point: MapPoint) => (Object.values(cityProjectPlots) as MapPoint[]).includes(point);
+
+const cityRoutes: CityRoute[] = ([
   { start: sydneyPlaces.northSydney, end: sydneyPlaces.milsonsPoint, width: 0.36, walkWidth: 1.48, kind: "road" },
   { start: sydneyPlaces.milsonsPoint, end: sydneyPlaces.kirribilli, width: 0.28, walkWidth: 1.24, kind: "road" },
   { start: sydneyPlaces.milsonsPoint, end: sydneyPlaces.harbourBridge, width: 0.5, walkWidth: 1.4, kind: "bridge" },
@@ -442,16 +412,11 @@ const cityRoutes: CityRoute[] = [
   { start: sydneyPlaces.cbd, end: cityProjectPlots.portfolio, width: 0.3, walkWidth: 1.14, kind: "road" },
   { start: sydneyPlaces.northSydney, end: archiveDistricts.graveyard.entry, width: 0.28, walkWidth: 1.24, kind: "road" },
   { start: archiveDistricts.graveyard.entry, end: archiveDistricts.graveyard.center, width: 0.24, walkWidth: 1.16, kind: "road" },
-  { start: sydneyPlaces.sportsField, end: archiveDistricts.learningCentre.entry, width: 0.28, walkWidth: 1.2, kind: "road" },
-  { start: archiveDistricts.learningCentre.entry, end: archiveDistricts.learningCentre.center, width: 0.24, walkWidth: 1.12, kind: "road" },
-];
+] as CityRoute[]).filter((route) => !isPlot(route.end) || activePlots.has(route.end));
 
 const cityNavigationNodes = [
-  ...Object.values(cityProjectPlots),
+  ...activePlots,
   archiveDistricts.graveyard.entry,
-  archiveDistricts.graveyard.center,
-  archiveDistricts.learningCentre.entry,
-  archiveDistricts.learningCentre.center,
   sydneyPlaces.northSydney,
   sydneyPlaces.milsonsPoint,
   sydneyPlaces.kirribilli,
@@ -828,8 +793,6 @@ function addPrism(
 }
 
 function createProjectModel(project: Project) {
-  if (project.mapKind === "graveyard") return createGraveyardProjectModel(project);
-  if (project.mapKind === "learning") return createLearningProjectModel(project);
   if (project.id === "whatsapp-wrapped") return createWhatsAppWrappedModel(project);
   if (project.id === "jashby") return createJashbyModel(project);
   if (project.id === "quantium-work-experience") return createQuantiumModel(project);
@@ -850,44 +813,223 @@ function stableProjectNumber(project: Project) {
   return project.id.split("").reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
-function createGraveyardProjectModel(project: Project) {
+/** Wide, letter-spaced lettering on a transparent canvas. */
+function letteringTexture(text: string, color: string) {
+  return createCanvasTexture(1024, 160, (ctx) => {
+    const letters = text.toUpperCase();
+    ctx.clearRect(0, 0, 1024, 160);
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    let size = 104;
+    const spacing = 0.16;
+    const measure = () => {
+      ctx.font = `900 ${size}px Arial`;
+      return [...letters].reduce((total, letter) => total + ctx.measureText(letter).width + size * spacing, -size * spacing);
+    };
+    while (measure() > 960 && size > 30) size -= 4;
+    let x = (1024 - measure()) / 2;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = size * 0.16;
+    ctx.strokeStyle = "rgba(21, 23, 19, 0.55)";
+    [...letters].forEach((letter) => {
+      ctx.strokeText(letter, x, 84);
+      ctx.fillText(letter, x, 84);
+      x += ctx.measureText(letter).width + size * spacing;
+    });
+  });
+}
+
+/**
+ * A landmark's name painted flat on the ground beside it, like lettering on a
+ * map, square to the camera. Landmarks carry this instead of a signboard.
+ */
+function addGroundLettering(
+  parent: THREE.Object3D,
+  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
+  text: string,
+  position: { x: number; y?: number; z: number },
+  width: number,
+  color = "#fffdf4",
+) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, (width * 160) / 1024),
+    new THREE.MeshBasicMaterial({
+      map: addTexture(letteringTexture(text, color)),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+    }),
+  );
+  mesh.rotation.order = "YXZ";
+  mesh.rotation.set(-Math.PI / 2, cameraYaw(CAMERA_VIEWS.wide), 0);
+  mesh.position.set(position.x, position.y ?? 0.1, position.z);
+  mesh.renderOrder = 2;
+  parent.add(mesh);
+  return mesh;
+}
+
+function addHeadstone(parent: THREE.Object3D, color: string, seed: number, position: [number, number, number]) {
   const group = new THREE.Group();
-  const seed = stableProjectNumber(project);
-  const stone = modelMaterial(seed % 2 ? "#7d8178" : "#686f68", { roughness: 0.88 });
-  const accent = modelMaterial(project.color, { roughness: 0.62, metalness: 0.04 });
-  const tilt = ((seed % 7) - 3) * 0.025;
+  group.position.set(...position);
+  const height = 0.52 + (seed % 4) * 0.07;
+  const stone = modelMaterial(seed % 2 ? "#8b9086" : "#747b73", { roughness: 0.88 });
+  const tilt = ((seed % 7) - 3) * 0.03;
+  group.rotation.y = cameraYaw(CAMERA_VIEWS.wide) + tilt;
+  addBox(group, [0.44, height, 0.16], stone, [0, height / 2, 0]);
+  addCylinder(group, 0.22, 0.22, 0.165, stone, [0, height, 0], [Math.PI / 2, 0, 0], 20);
+  addBox(group, [0.58, 0.07, 0.26], "#30342f", [0, 0.045, 0]);
+  addBox(group, [0.3, 0.05, 0.04], color, [0, height * 0.72, 0.09]);
+  addBox(group, [0.3, 0.2, 0.04], color, [0, height * 0.4, 0.09]);
+  parent.add(group);
+}
 
-  addBox(group, [0.52, project.height, 0.2], stone, [0, project.height / 2, 0], [0, tilt, 0]);
-  addCylinder(group, 0.26, 0.26, 0.21, stone, [0, project.height + 0.02, 0], [Math.PI / 2, 0, tilt], 24);
-  addBox(group, [0.68, 0.08, 0.28], "#30342f", [0, 0.06, 0.02], [0, tilt, 0]);
-  addBox(group, [0.26, 0.035, 0.045], accent, [0, project.height * 0.56, -0.13], [0, tilt, 0]);
-  addBox(group, [0.035, 0.22, 0.045], accent, [0, project.height * 0.56, -0.13], [0, tilt, 0]);
-  addBox(group, [0.42, 0.035, 0.08], "#d8dacb", [0, 0.27, -0.14], [0, tilt, 0]);
+/**
+ * The single graveyard stop: a memorial wall that displays every project
+ * without its own place on the map, with a few headstones out the front.
+ */
+function createGraveyardModel(
+  items: Project[],
+  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
+) {
+  const group = new THREE.Group();
+  const yaw = cameraYaw(CAMERA_VIEWS.wide);
+  const rows = 4;
+  const columns = Math.max(4, Math.ceil(items.length / rows));
+  const cell = { width: 256, height: 154 };
+  const header = 132;
+  const canvasWidth = columns * cell.width;
+  const canvasHeight = header + rows * cell.height;
 
-  if (seed % 3 === 0) {
-    addBox(group, [0.54, 0.04, 0.62], "#20251f", [0.36, 0.08, 0.36], [0, 0.45, 0]);
-    addBox(group, [0.34, 0.035, 0.44], project.color, [0.36, 0.13, 0.36], [0, 0.45, 0]);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
+  const ctx = canvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  addTexture(texture);
+
+  if (ctx) {
+    ctx.fillStyle = "#262b27";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.fillStyle = "#e9e4d2";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 78px Arial";
+    ctx.fillText("PROJECT  GRAVEYARD", canvasWidth / 2, header / 2 + 6);
+    items.forEach((project, index) => {
+      const x = (index % columns) * cell.width;
+      const y = header + Math.floor(index / columns) * cell.height;
+      const pad = 10;
+      ctx.fillStyle = project.color;
+      ctx.fillRect(x + pad - 4, y + pad - 4, cell.width - pad * 2 + 8, cell.height - pad * 2 + 8);
+      ctx.fillStyle = "#151713";
+      ctx.fillRect(x + pad, y + pad, cell.width - pad * 2, cell.height - pad * 2);
+      const image = document.createElement("img");
+      image.onload = () => {
+        const boxWidth = cell.width - pad * 2;
+        const boxHeight = cell.height - pad * 2;
+        const scale = Math.max(boxWidth / image.width, boxHeight / image.height);
+        const drawWidth = boxWidth / scale;
+        const drawHeight = boxHeight / scale;
+        ctx.drawImage(
+          image,
+          (image.width - drawWidth) / 2,
+          (image.height - drawHeight) / 2,
+          drawWidth,
+          drawHeight,
+          x + pad,
+          y + pad,
+          boxWidth,
+          boxHeight,
+        );
+        texture.needsUpdate = true;
+      };
+      image.src = projectImageSrc(project);
+    });
+  }
+
+  const wallWidth = Math.min(9, columns * 0.82);
+  const wallHeight = (wallWidth * canvasHeight) / canvasWidth;
+  const baseHeight = 0.32;
+  const wall = new THREE.Group();
+  wall.position.set(-0.35, 0, -1.0);
+  wall.rotation.y = yaw;
+  group.add(wall);
+
+  const stone = modelMaterial("#5f665f", { roughness: 0.9 });
+  const darkStone = modelMaterial("#3a403a", { roughness: 0.92 });
+  addBox(wall, [wallWidth + 0.7, baseHeight, 0.62], darkStone, [0, baseHeight / 2, 0]);
+  addBox(wall, [wallWidth + 0.28, wallHeight + 0.2, 0.3], stone, [0, baseHeight + (wallHeight + 0.2) / 2, -0.04]);
+  addBox(wall, [wallWidth + 0.5, 0.12, 0.42], darkStone, [0, baseHeight + wallHeight + 0.26, -0.04]);
+  [-1, 1].forEach((side) => {
+    addBox(wall, [0.3, wallHeight + 0.46, 0.44], darkStone, [side * (wallWidth / 2 + 0.24), baseHeight + (wallHeight + 0.46) / 2 - 0.06, -0.04]);
+    addSphere(wall, 0.16, "#d8b85f", [side * (wallWidth / 2 + 0.24), baseHeight + wallHeight + 0.5, -0.04], 14);
+  });
+  const display = new THREE.Mesh(
+    new THREE.PlaneGeometry(wallWidth, wallHeight),
+    new THREE.MeshBasicMaterial({ map: texture }),
+  );
+  display.position.set(0, baseHeight + 0.1 + wallHeight / 2, 0.115);
+  wall.add(display);
+
+  // Headstones in loose rows in front of the wall, one colour per project.
+  const forward = { x: Math.sin(yaw), z: Math.cos(yaw) };
+  const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
+  const stones = Math.min(items.length, 14);
+  for (let index = 0; index < stones; index += 1) {
+    const project = items[(index * 3) % items.length];
+    const row = index % 2;
+    const along = (Math.floor(index / 2) - (Math.ceil(stones / 2) - 1) / 2) * 1.2 + row * 0.5;
+    const out = 1.45 + row * 1.0;
+    addHeadstone(group, project.color, stableProjectNumber(project), [
+      wall.position.x + right.x * along + forward.x * out,
+      0.02,
+      wall.position.z + right.z * along + forward.z * out,
+    ]);
   }
   return group;
 }
 
-function createLearningProjectModel(project: Project) {
-  const group = new THREE.Group();
-  const seed = stableProjectNumber(project);
-  const desk = modelMaterial("#d7c49b", { roughness: 0.78 });
-  const screen = modelMaterial("#1b2628", { roughness: 0.44, metalness: 0.08 });
-  const glow = new THREE.MeshBasicMaterial({ color: project.color });
-
-  addBox(group, [0.72, 0.08, 0.5], desk, [0, 0.22, 0]);
-  addBox(group, [0.12, 0.32, 0.08], desk, [-0.26, 0.08, 0.12]);
-  addBox(group, [0.12, 0.32, 0.08], desk, [0.26, 0.08, 0.12]);
-  addBox(group, [0.46, 0.34, 0.06], screen, [0, 0.48, -0.18], [0.18, 0, 0]);
-  addBox(group, [0.34, 0.2, 0.065], glow, [0, 0.49, -0.22], [0.18, 0, 0]);
-  addBox(group, [0.32, 0.035, 0.2], seed % 2 ? "#fffdf4" : "#f7d35f", [-0.38, 0.3, 0.18], [0, -0.24, 0]);
-  addBox(group, [0.28, 0.035, 0.18], seed % 2 ? "#4cbad8" : "#fffdf4", [-0.38, 0.35, 0.2], [0, -0.24, 0]);
-  addSphere(group, 0.11, "#fff8dc", [0.38, 0.48, 0.1], 18);
-  addCone(group, 0.18, 0.12, 4, project.color, [0.38, 0.61, 0.1], [0, Math.PI / 4, 0]);
-  return group;
+/** Crimson shield with three open books, for the CS50 banner. */
+function harvardShieldTexture() {
+  return createCanvasTexture(384, 448, (ctx) => {
+    ctx.clearRect(0, 0, 384, 448);
+    const shield = new Path2D();
+    shield.moveTo(28, 24);
+    shield.lineTo(356, 24);
+    shield.lineTo(356, 232);
+    shield.bezierCurveTo(356, 344, 264, 404, 192, 428);
+    shield.bezierCurveTo(120, 404, 28, 344, 28, 232);
+    shield.closePath();
+    ctx.fillStyle = "#a51c30";
+    ctx.fill(shield);
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = "#fffdf4";
+    ctx.stroke(shield);
+    const book = (x: number, y: number, word: string) => {
+      ctx.fillStyle = "#fffdf4";
+      ctx.beginPath();
+      ctx.roundRect(x - 62, y - 44, 124, 88, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#a51c30";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 44);
+      ctx.lineTo(x, y + 44);
+      ctx.stroke();
+      ctx.fillStyle = "#151713";
+      ctx.font = "900 44px Georgia";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(word[0], x - 30, y + 2);
+      ctx.fillText(word.slice(1), x + 30, y + 2);
+    };
+    book(116, 112, "VE");
+    book(268, 112, "RI");
+    book(192, 260, "TAS");
+  });
 }
 
 function createGenericProjectTower(project: Project) {
@@ -1326,6 +1468,25 @@ function createIdeaAidModel(project: Project) {
   addBox(group, [1.12, 0.5, 0.05], fold, [0, centre + 0.06, 0]);
   addCylinder(group, 0.14, 0.19, 0.36, stem, [-0.12, 0.58, 0], [0.16, 0, 0.1], 14);
   addSphere(group, 0.17, stem, [-0.26, 0.42, 0], 14).scale.set(1, 0.72, 1);
+
+  // CS50 is Harvard's course, so a crimson banner with the shield flies beside it.
+  const shield = harvardShieldTexture();
+  group.userData.textures = [shield];
+  const banner = new THREE.Group();
+  banner.position.set(-0.75, 0, 0.95);
+  banner.rotation.y = cameraYaw(CAMERA_VIEWS.wide);
+  group.add(banner);
+  addCylinder(banner, 0.035, 0.045, 2.05, "#3a2a1c", [-0.5, 1.02, 0], [0, 0, 0], 10);
+  addSphere(banner, 0.07, "#d8b85f", [-0.5, 2.08, 0], 12);
+  addCylinder(banner, 0.022, 0.022, 0.98, "#3a2a1c", [-0.03, 1.94, 0], [0, 0, Math.PI / 2], 8);
+  addBox(banner, [0.9, 1.08, 0.03], "#8c1627", [-0.03, 1.38, 0]);
+  addPrism(banner, [0.9, 0.2, 0.03], "#8c1627", [-0.03, 0.84, 0], 0).rotation.z = Math.PI;
+  const shieldMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.89),
+    new THREE.MeshBasicMaterial({ map: shield, transparent: true }),
+  );
+  shieldMesh.position.set(-0.03, 1.38, 0.022);
+  banner.add(shieldMesh);
 
   // A couple of ideas sparking off it.
   ([
@@ -1964,7 +2125,6 @@ function CityScene({
     const projectPlotMaterial = new THREE.MeshStandardMaterial({ color: "#3c4039", map: road, roughness: 0.78 });
     const landmarkPlotMaterial = new THREE.MeshStandardMaterial({ color: "#cfbd91", roughness: 0.82 });
     const graveyardMaterial = new THREE.MeshStandardMaterial({ color: "#273027", map: grass, roughness: 0.92 });
-    const learningCampusMaterial = new THREE.MeshStandardMaterial({ color: "#435c58", map: road, roughness: 0.78 });
 
     const mainLandShape = [
       { x: -15.1, z: -9.15 },
@@ -2088,20 +2248,14 @@ function CityScene({
       { x: archiveDistricts.graveyard.center.x + 5.95, z: archiveDistricts.graveyard.center.z + 4.15 },
       { x: archiveDistricts.graveyard.center.x - 6.05, z: archiveDistricts.graveyard.center.z + 4.55 },
     ];
-    const learningCentreShape = [
-      { x: archiveDistricts.learningCentre.center.x - 5.8, z: archiveDistricts.learningCentre.center.z - 4.75 },
-      { x: archiveDistricts.learningCentre.center.x + 5.95, z: archiveDistricts.learningCentre.center.z - 4.35 },
-      { x: archiveDistricts.learningCentre.center.x + 6.15, z: archiveDistricts.learningCentre.center.z + 4.45 },
-      { x: archiveDistricts.learningCentre.center.x - 5.55, z: archiveDistricts.learningCentre.center.z + 4.7 },
-    ];
     const cityRouteWalkways = cityRoutes
       .filter((route) => route.kind !== "rail")
       .map((route) => pathPolygon(route.start, route.end, route.walkWidth ?? Math.max(1.04, route.width + PLAYER_BALL_RADIUS * 2.35)));
     const projectPlotShapes = mapItems.map((project) => {
       const isFlagship = project.tier === "flagship" || project.id === "whatsapp-wrapped" || project.id === "jashby";
       const isLandmark = project.category === "Landmark";
-      if (project.mapKind === "graveyard") return plotPolygon(project, 1.24, 1.02);
-      if (project.mapKind === "learning") return plotPolygon(project, 1.12, 1.04);
+      // The graveyard stands on its own fenced ground rather than a plot.
+      if (project.id === GRAVEYARD_ID) return [];
       return plotPolygon(project, isFlagship ? 5.15 : isLandmark ? 3.2 : 4.3, isFlagship ? 4.15 : isLandmark ? 2.7 : 3.55);
     });
     // The crossing itself: deck plus both ramps as one continuous walkable
@@ -2135,7 +2289,6 @@ function CityScene({
       bondiSandShape,
       operaPromenadeShape,
       graveyardShape,
-      learningCentreShape,
       ...projectPlotShapes,
       ...cityRouteWalkways,
     ].filter((area) => area.length >= 3);
@@ -2170,13 +2323,13 @@ function CityScene({
     addFlatShape(groundGroup, bondiSandShape, sandMaterial, 0.02);
     addFlatShape(groundGroup, operaPromenadeShape, promenadeMaterial, 0.032);
     addFlatShape(groundGroup, graveyardShape, graveyardMaterial, 0.04);
-    addFlatShape(groundGroup, learningCentreShape, learningCampusMaterial, 0.042);
     projectPlotShapes.forEach((shape, index) => {
+      if (shape.length < 3) return;
       const project = mapItems[index];
       addFlatShape(
         groundGroup,
         shape,
-        project.category === "Landmark" ? landmarkPlotMaterial : project.mapKind === "graveyard" ? "#2f332f" : projectPlotMaterial,
+        project.category === "Landmark" ? landmarkPlotMaterial : projectPlotMaterial,
         0.061 + index * 0.0008,
       );
     });
@@ -2210,7 +2363,7 @@ function CityScene({
 
     addSydneyLandmarks(scene, addTexture);
     addLandscapeDetails(scene);
-    addArchiveDistricts(scene, addTexture);
+    addArchiveDistricts(scene);
     addCityPaths(scene);
 
     // Woodland: a few hundred instanced trees scattered over open ground, kept
@@ -2220,7 +2373,6 @@ function CityScene({
       const districtCentres = [sydneyPlaces.cbd, sydneyPlaces.blackbird, sydneyPlaces.eveleigh, sydneyPlaces.bondiJunction];
       const builtShapes = [
         graveyardShape,
-        learningCentreShape,
         northSydneyDistrictShape,
         milsonsPromenadeShape,
         operaPromenadeShape,
@@ -2232,7 +2384,7 @@ function CityScene({
       const isOpenGround = (point: MapPoint) => {
         if (!landmasses.some((shape) => pointInPolygon(point, offsetPolygon(shape, -0.55)))) return false;
         if (builtShapes.some((shape) => pointInPolygon(point, shape))) return false;
-        if (mapItems.some((item) => Math.hypot(point.x - item.x, point.z - item.z) < (item.mapKind ? 1.6 : 3.7))) return false;
+        if (mapItems.some((item) => Math.hypot(point.x - item.x, point.z - item.z) < 3.7)) return false;
         if (districtCentres.some((centre) => Math.abs(point.x - centre.x) < 4.9 && Math.abs(point.z - centre.z) < 3.9)) return false;
         if (cityRoutes.some((route) => distanceToSegment(point, route.start, route.end) < 1.05)) return false;
         if (Math.hypot((point.x - pitchCentre.x) / 1.55, (point.z - pitchCentre.z) / 0.92) < 2.7) return false;
@@ -2318,9 +2470,11 @@ function CityScene({
       const group = new THREE.Group();
       group.position.set(project.x, 0, project.z);
       group.userData.projectId = project.id;
-      const isArchiveZoneItem = project.mapKind === "graveyard" || project.mapKind === "learning";
+      const isGraveyard = project.id === GRAVEYARD_ID;
+      const isLandmark = project.category === "Landmark";
 
-      const model = createProjectModel(project);
+      const model = isGraveyard ? createGraveyardModel(archiveProjects, addTexture) : createProjectModel(project);
+      ((model.userData.textures as THREE.Texture[] | undefined) ?? []).forEach(addTexture);
       model.rotation.y = project.heading ?? 0;
       model.traverse((object) => {
         if (object instanceof THREE.Mesh) {
@@ -2335,16 +2489,34 @@ function CityScene({
         modelTicks.push(model.userData.tick as (time: number) => void);
       }
 
+      const stopRadius = isGraveyard ? 2.9 : project.tier === "flagship" ? 1.35 : 1.25;
+      const yaw = cameraYaw(CAMERA_VIEWS.wide);
+      const forward = { x: Math.sin(yaw), z: Math.cos(yaw) };
+      const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
+
+      // Landmarks have no signboard: the name is lettered on the ground in
+      // front of them. The graveyard's name is carved into its own wall.
+      if (isLandmark) {
+        const offset = LANDMARK_LETTERING[project.id] ?? { forward: 1.75, right: 0, width: 2.6 };
+        addGroundLettering(
+          group,
+          addTexture,
+          project.shortTitle,
+          { x: forward.x * offset.forward + right.x * offset.right, z: forward.z * offset.forward + right.z * offset.right },
+          offset.width,
+          offset.color,
+        );
+      }
+
+      if (!isLandmark && !isGraveyard) {
       const imageTexture = addTexture(loader.load(projectImageSrc(project), (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
       }));
 
-      const stopRadius = isArchiveZoneItem ? 0.72 : project.tier === "flagship" ? 1.35 : 1.25;
-
       // One placard per stop: screenshot over name board, standing on the side
       // the camera looks from so the model never hides it.
-      const cardScale = isArchiveZoneItem ? 0.36 : project.tier === "flagship" ? 0.85 : 0.72;
+      const cardScale = project.tier === "flagship" ? 0.85 : 0.72;
       const imageWidth = 2.3 * cardScale;
       const imageHeight = imageWidth / 1.7;
       const labelWidth = imageWidth;
@@ -2393,13 +2565,10 @@ function CityScene({
       });
 
       // Stand it just outside the stop ring, off to the near side of the plot.
-      const yaw = cameraYaw(CAMERA_VIEWS.wide);
-      const forward = { x: Math.sin(yaw), z: Math.cos(yaw) };
-      const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
       // Sit it beside the plot rather than square in front, so low models are
       // not hidden behind their own card.
-      const forwardDistance = stopRadius + (isArchiveZoneItem ? 0.22 : 0.34);
-      const lateralDistance = isArchiveZoneItem ? 0.08 : stopRadius * 0.95;
+      const forwardDistance = stopRadius + 0.34;
+      const lateralDistance = stopRadius * 0.95;
       placard.position.set(
         forward.x * forwardDistance + right.x * lateralDistance,
         0.07,
@@ -2408,6 +2577,7 @@ function CityScene({
       placard.rotation.set(PLAQUE_TILT, yaw, 0);
       group.add(placard);
       placards.push(placard);
+      }
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(stopRadius, 0.022, 8, 72),
         new THREE.MeshBasicMaterial({ color: "#d8dacb", transparent: true, opacity: 0.035 }),
@@ -2449,7 +2619,7 @@ function CityScene({
       const group = projectGroups.get(id);
       const project = mapItems.find((item) => item.id === id);
       if (group && project && !playerControlled) {
-        const destination = project.mapKind || project.category === "Landmark"
+        const destination = project.category === "Landmark"
           ? { x: group.position.x, z: group.position.z }
           : { x: group.position.x, z: group.position.z + 2.2 };
         const route = findWalkableRoute(
@@ -2468,6 +2638,18 @@ function CityScene({
 
     focusProject(initialActiveIdRef.current);
     const startPosition = new THREE.Vector3(sydneyPlaces.cbd.x + 9.1, PLAYER_BALL_RADIUS, sydneyPlaces.cbd.z + 4.1);
+    // A link like /?stop=jashby opens the map with the ball already at that stop.
+    const requestedStop = mapItems.find(
+      (item) => item.id === new URLSearchParams(window.location.search).get("stop"),
+    );
+    if (requestedStop) {
+      const offset = requestedStop.id === GRAVEYARD_ID
+        ? { x: 1.5, z: 2.4 }
+        : requestedStop.category === "Landmark"
+          ? { x: 0.9, z: 1.15 }
+          : { x: 0, z: 1.6 };
+      startPosition.set(requestedStop.x + offset.x, PLAYER_BALL_RADIUS, requestedStop.z + offset.z);
+    }
     target.copy(startPosition);
     player.position.copy(startPosition);
 
@@ -2801,7 +2983,6 @@ function CityScene({
           jashby: toScreenPoint(cityProjectPlots.jashby),
           quantium: toScreenPoint(cityProjectPlots.quantium),
           graveyard: toScreenPoint(archiveDistricts.graveyard.center),
-          learningCentre: toScreenPoint(archiveDistricts.learningCentre.center),
         },
         screenWaterSamples: {
           westHarbour: toWaterSample({ x: -13.2, z: -13.6 }),
@@ -2896,7 +3077,6 @@ function addCityPaths(scene: THREE.Scene) {
     sydneyPlaces.sportsField,
     sydneyPlaces.doverHeights,
     archiveDistricts.graveyard.entry,
-    archiveDistricts.learningCentre.entry,
   ].forEach((point) => {
     const node = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 28), roadMaterial);
     node.position.set(point.x, 0.095, point.z);
@@ -2924,20 +3104,14 @@ function addPathSegment(
   scene.add(path);
 }
 
-function addArchiveDistricts(
-  scene: THREE.Scene,
-  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
-) {
+function addArchiveDistricts(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
 
   const graveyard = archiveDistricts.graveyard.center;
-  const learning = archiveDistricts.learningCentre.center;
   const fenceMaterial = modelMaterial("#1d211d", { roughness: 0.82 });
   const stoneMaterial = modelMaterial("#6d736c", { roughness: 0.9 });
   const brassMaterial = modelMaterial("#d8b85f", { roughness: 0.55, metalness: 0.08 });
-  const campusWall = modelMaterial("#dfe9df", { roughness: 0.72 });
-  const glass = modelMaterial("#77cdd1", { roughness: 0.28, metalness: 0.05 });
   const graveyardFenceWidth = 11.15;
   const graveyardFenceDepth = 8.05;
   const graveyardHalfWidth = graveyardFenceWidth / 2;
@@ -2965,26 +3139,6 @@ function addArchiveDistricts(
   addBox(group, [1.55, 0.32, 0.18], stoneMaterial, [graveyard.x + 4.25, 0.34, graveyard.z + 3.1], [0, -0.18, 0]);
   addBox(group, [0.92, 0.08, 0.64], "#20251f", [graveyard.x + 3.98, 0.12, graveyard.z + 2.55], [0, 0.44, 0]);
 
-  addBox(group, [5.35, 0.18, 2.05], "#d7c49b", [learning.x, 0.18, learning.z - 2.55], [0, 0.04, 0], { roughness: 0.72 });
-  addBox(group, [4.8, 1.1, 1.42], campusWall, [learning.x, 0.82, learning.z - 2.55], [0, 0.04, 0]);
-  addBox(group, [5.1, 0.18, 1.68], "#f7d35f", [learning.x, 1.45, learning.z - 2.55], [0, 0.04, 0], { roughness: 0.48 });
-  [-1.6, -0.8, 0, 0.8, 1.6].forEach((x) => {
-    addBox(group, [0.42, 0.48, 0.07], glass, [learning.x + x, 0.9, learning.z - 3.28], [0, 0.04, 0]);
-  });
-  // Give the hall a face on the side the camera sees: doors, windows, a clock gable.
-  const hallFront = learning.z - 2.55 + 0.73;
-  addBox(group, [0.62, 0.66, 0.06], "#3a2a1c", [learning.x, 0.6, hallFront], [0, 0.04, 0]);
-  [-1.85, -1.1, 1.1, 1.85].forEach((x) => {
-    addBox(group, [0.44, 0.42, 0.05], glass, [learning.x + x, 0.88, hallFront - x * 0.04], [0, 0.04, 0]);
-  });
-  addPrism(group, [1.5, 0.5, 0.3], "#f7d35f", [learning.x, 1.54, hallFront - 0.12], 0.04);
-  addCylinder(group, 0.15, 0.15, 0.04, "#fffdf4", [learning.x, 1.72, hallFront + 0.05], [Math.PI / 2, 0, 0], 16);
-  addCylinder(group, 0.02, 0.02, 0.9, "#e8e2d2", [learning.x + 2.2, 2.0, learning.z - 2.55], [0, 0, 0], 6);
-  addBox(group, [0.36, 0.2, 0.02], "#4cbad8", [learning.x + 2.39, 2.32, learning.z - 2.55]);
-
-  addLandmarkSign(scene, addTexture, "Project Graveyard", "north shore old builds", graveyard.x - 1.25, graveyard.z - 4.85, "#7d8178");
-  addLandmarkSign(scene, addTexture, "Learning Centre", "tutorials and practice", learning.x - 1.25, learning.z - 5.15, "#77cdd1");
-
   group.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       object.castShadow = true;
@@ -3009,11 +3163,7 @@ function addLandscapeDetails(scene: THREE.Scene) {
 
   // Hand-placed scenery predates some stops, so it yields to them.
   const isClearOfStops = (point: MapPoint) =>
-    !cityItems.some((item) => Math.hypot(point.x - item.x, point.z - item.z) < 2.9) &&
-    !(
-      Math.abs(point.x - archiveDistricts.learningCentre.center.x) < 6.3 &&
-      Math.abs(point.z - archiveDistricts.learningCentre.center.z) < 4.9
-    );
+    !cityItems.some((item) => Math.hypot(point.x - item.x, point.z - item.z) < 2.9);
 
   const addTree = (point: MapPoint, scale = 1) => {
     if (!isClearOfStops(point)) return;
@@ -3087,7 +3237,6 @@ function addLandscapeDetails(scene: THREE.Scene) {
   });
 
   addBox(details, [5.9, 0.045, 0.24], darkRoad, [archiveDistricts.graveyard.center.x - 3.45, 0.11, archiveDistricts.graveyard.center.z + 3.35], [0, 0.18, 0]);
-  addBox(details, [7.4, 0.045, 0.22], darkRoad, [23.4, 0.11, 15.95], [0, -0.4, 0]);
   addBox(details, [3.5, 0.04, 1.16], parkPaint, [2.2, 0.105, 15.0], [0, -0.08, 0]);
   addBox(details, [0.08, 0.045, 1.08], "#fffdf4", [2.2, 0.13, 15.0], [0, -0.08, 0]);
   addBox(details, [3.4, 0.04, 0.08], "#fffdf4", [2.2, 0.13, 15.0], [0, -0.08, 0]);
@@ -3135,7 +3284,10 @@ function addLandscapeDetails(scene: THREE.Scene) {
   });
 }
 
-function addHarbourBridgeArtwork(parent: THREE.Object3D) {
+function addHarbourBridgeArtwork(
+  parent: THREE.Object3D,
+  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
+) {
   const { south, north, deckY, deckWidth, rampLength } = HARBOUR_BRIDGE;
   const bridge = new THREE.Group();
   const dx = north.x - south.x;
@@ -3162,6 +3314,15 @@ function addHarbourBridgeArtwork(parent: THREE.Object3D) {
   addBox(bridge, [span, 0.12, deckWidth + 0.14], "#7d8a8f", [0, deckY - 0.1, 0], [0, 0, 0], { roughness: 0.6 });
   addBox(bridge, [span, 0.08, deckWidth], deckMaterial, [0, deckY - 0.04, 0]);
   addBox(bridge, [span - 0.4, 0.02, 0.04], laneMaterial, [0, deckY + 0.01, 0]);
+  // The bridge is not a stop, so its name is painted along the side of the
+  // deck that faces the camera.
+  addBox(bridge, [span - 0.3, 0.46, 0.05], darkSteel, [0, deckY - 0.34, halfWidth + 0.1]);
+  const nameplate = new THREE.Mesh(
+    new THREE.PlaneGeometry(span - 0.5, ((span - 0.5) * 160) / 1024),
+    new THREE.MeshBasicMaterial({ map: addTexture(letteringTexture("Harbour Bridge", "#fffdf4")), transparent: true }),
+  );
+  nameplate.position.set(0, deckY - 0.34, halfWidth + 0.13);
+  bridge.add(nameplate);
   [-1, 1].forEach((side) => {
     addBox(bridge, [span, 0.1, 0.1], darkSteel, [0, deckY + 0.05, side * (halfWidth + 0.05)]);
     addBox(bridge, [span, 0.2, 0.04], steel, [0, deckY + 0.2, side * (halfWidth + 0.08)]);
@@ -3271,7 +3432,6 @@ function addSydneyLandmarks(
   scene.add(landmarks);
 
   const {
-    harbourBridge,
     milsonsPoint,
     northSydney,
     kirribilli,
@@ -3290,7 +3450,7 @@ function addSydneyLandmarks(
   addBox(landmarks, [5.2, 0.14, 1.35], "#e8d9b6", [operaHouse.x - 0.5, 0.07, operaHouse.z + 1.55]);
   addBox(landmarks, [2.4, 0.08, 0.8], "#d5c7a6", [operaHouse.x + 0.55, 0.15, operaHouse.z + 2.05], [0, -0.2, 0]);
 
-  addHarbourBridgeArtwork(landmarks);
+  addHarbourBridgeArtwork(landmarks, addTexture);
 
   const northMaterials = [
     new THREE.MeshStandardMaterial({ color: "#405e67", roughness: 0.52 }),
@@ -3433,62 +3593,6 @@ function addSydneyLandmarks(
     }
   });
 
-  addLandmarkSign(scene, addTexture, "Harbour Bridge", "north-west span", harbourBridge.x - 1.4, harbourBridge.z + 1.45, "#9fb2bd");
-  addLandmarkSign(scene, addTexture, "North Sydney", "other side of the bridge", northSydney.x - 1.35, northSydney.z + 2.0, "#7da3a9");
-  addLandmarkSign(scene, addTexture, "Milsons Point", "bridge landing", milsonsPoint.x + 1.9, milsonsPoint.z + 1.0, "#f0c36a");
-  addLandmarkSign(scene, addTexture, "CBD", "city core", cbd.x + 1.45, cbd.z + 2, "#7da3a9");
-  addLandmarkSign(scene, addTexture, "Surry Hills", "Blackbird block", blackbird.x + 1.9, blackbird.z - 2.0, "#22d66f");
-  addLandmarkSign(scene, addTexture, "Eveleigh", "Quantium data yard", eveleigh.x + 1.35, eveleigh.z + 1.35, "#2f8ec7");
-  addLandmarkSign(scene, addTexture, "Bondi Junction", "spreadsheet campus", bondiJunction.x + 0.65, bondiJunction.z - 1.35, "#18b96f");
-  addLandmarkSign(scene, addTexture, "Queens Park", "Moriah College", queensPark.x - 2.3, queensPark.z + 1.1, "#ff5b2e");
-  addLandmarkSign(scene, addTexture, "Dover Heights", "home base", doverHeights.x - 1.25, doverHeights.z + 1.35, "#f0c36a");
-}
-
-function addLandmarkSign(
-  scene: THREE.Scene,
-  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
-  title: string,
-  subtitle: string,
-  x: number,
-  z: number,
-  color: string,
-) {
-  const texture = addTexture(createCanvasTexture(768, 256, (ctx) => {
-    ctx.fillStyle = "rgba(255,253,244,0.96)";
-    ctx.fillRect(0, 0, 768, 256);
-    ctx.strokeStyle = "#151713";
-    ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, 754, 242);
-    ctx.fillStyle = color;
-    ctx.fillRect(24, 24, 112, 208);
-    ctx.fillStyle = "#151713";
-    ctx.font = "900 50px Arial";
-    wrapCanvasText(ctx, title, 166, 104, 540, 54);
-    ctx.fillStyle = "#485048";
-    ctx.font = "800 28px Arial";
-    ctx.fillText(subtitle.toUpperCase(), 168, 210);
-  }));
-  // Standing sign on the same bearing as the project placards, so every piece of
-  // text on the map reads square to the camera.
-  const width = 1.95;
-  const height = width / 3;
-  const postHeight = 0.34;
-  const sign = new THREE.Group();
-  sign.position.set(x, 0, z);
-  sign.rotation.set(PLAQUE_TILT, cameraYaw(CAMERA_VIEWS.wide), 0);
-  addBox(sign, [width + 0.07, height + 0.07, 0.04], "#fffdf4", [0, postHeight + height / 2, 0], [0, 0, 0], {
-    roughness: 0.66,
-  });
-  const board = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    new THREE.MeshBasicMaterial({ map: texture, transparent: true }),
-  );
-  board.position.set(0, postHeight + height / 2, 0.028);
-  sign.add(board);
-  [-1, 1].forEach((side) => {
-    addBox(sign, [0.055, postHeight + 0.1, 0.055], "#5d6157", [side * (width / 2 - 0.14), (postHeight + 0.1) / 2, 0]);
-  });
-  scene.add(sign);
 }
 
 function createSoccerBall() {
@@ -3688,7 +3792,7 @@ export default function MuseumPortfolio() {
               {siteData.hero.kicker}
             </p>
             <h1 id="hero-title">{siteData.hero.name}</h1>
-            <p>{siteData.hero.intro}</p>
+            {siteData.hero.intro ? <p>{siteData.hero.intro}</p> : null}
           </div>
 
           <div className="hero-stats" aria-label="Portfolio facts">
@@ -3724,7 +3828,16 @@ export default function MuseumPortfolio() {
                 onNearbyProjectChange={handleNearbyProjectChange}
               />
               {detailsOpen ? (
-                <ProjectInspector project={activeProject} onClose={closeProjectDetails} />
+                activeProject.id === GRAVEYARD_ID ? (
+                  <GraveyardGallery
+                    title={activeProject.title}
+                    items={archiveProjects}
+                    onPick={setCardProject}
+                    onClose={closeProjectDetails}
+                  />
+                ) : (
+                  <ProjectInspector project={activeProject} onClose={closeProjectDetails} />
+                )
               ) : null}
               <div className="stage-dock">
                 <div className="interest-strip" aria-label="Jump to a place on the map">
@@ -3753,7 +3866,6 @@ export default function MuseumPortfolio() {
         <div className="section-copy">
           <p className="eyebrow">{siteData.sections.archive.eyebrow}</p>
           <h2 id="archive-title">{siteData.sections.archive.heading}</h2>
-          <p>{siteData.sections.archive.intro}</p>
         </div>
 
         <div className="archive-controls">
@@ -3803,10 +3915,10 @@ export default function MuseumPortfolio() {
                     unoptimized={isSvgImage(imageSrc)}
                   />
                 </span>
-                <span className="archive-year">{project.year}</span>
-                <strong>{project.title}</strong>
-                <small>{project.category} / {tierLabel(project.tier)}</small>
-                <p>{project.summary}</p>
+                <span className="archive-caption">
+                  <strong>{project.title}</strong>
+                  <span className="archive-year">{project.year}</span>
+                </span>
               </button>
             );
           })}
@@ -3821,12 +3933,18 @@ export default function MuseumPortfolio() {
         <div className="experience-list">
           {experiences.map((item) => (
             <article className="experience-row" key={`${item.company}-${item.role}`}>
+              <div className="experience-thumb" aria-hidden="true">
+                {item.image ? (
+                  <Image src={item.image} alt="" width={480} height={270} sizes="(max-width: 760px) 92vw, 240px" />
+                ) : (
+                  <b>{item.company.slice(0, 1)}</b>
+                )}
+              </div>
               <div>
                 <span>{item.date}</span>
                 <h3>{item.company}</h3>
                 <p>{item.role}</p>
               </div>
-              <p>{item.detail}</p>
             </article>
           ))}
         </div>
@@ -3836,7 +3954,6 @@ export default function MuseumPortfolio() {
         <div className="section-copy">
           <p className="eyebrow">{siteData.sections.contact.eyebrow}</p>
           <h2 id="contact-title">{siteData.sections.contact.heading}</h2>
-          <p>{siteData.sections.contact.intro}</p>
         </div>
         <div className="contact-card">
           {contactLinks.map(({ label, href, Icon }) => (
@@ -3884,7 +4001,6 @@ function ProjectInspector({ project, onClose }: { project: Project; onClose: () 
     <aside className="project-inspector" style={{ "--project-color": project.color } as CSSProperties}>
       <div className="inspector-header">
         <div className="inspector-heading">
-          <p className="room-zone">{project.zone}</p>
           <h2>{project.title}</h2>
           <p className="status-line">{project.year} / {project.status}</p>
         </div>
@@ -3903,14 +4019,9 @@ function ProjectInspector({ project, onClose }: { project: Project; onClose: () 
           unoptimized={isSvgImage(imageSrc)}
         />
       </div>
-      <p>{project.detail}</p>
+      <p>{project.summary}</p>
       <div className="chip-list" aria-label={`${project.title} stack`}>
         {project.stack.map((item) => (
-          <span key={item}>{item}</span>
-        ))}
-      </div>
-      <div className="evidence-list" aria-label={`${project.title} evidence`}>
-        {project.proof.map((item) => (
           <span key={item}>{item}</span>
         ))}
       </div>
@@ -3926,9 +4037,57 @@ function ProjectInspector({ project, onClose }: { project: Project; onClose: () 
               </a>
             );
           })
-        ) : (
-          <span className="local-note">Local artifact</span>
-        )}
+        ) : null}
+      </div>
+    </aside>
+  );
+}
+
+/** The graveyard's card: every project without a map stop, as a wall of images. */
+function GraveyardGallery({
+  title,
+  items,
+  onPick,
+  onClose,
+}: {
+  title: string;
+  items: Project[];
+  onPick: (project: Project) => void;
+  onClose: () => void;
+}) {
+  return (
+    <aside className="project-inspector graveyard-gallery">
+      <div className="inspector-header">
+        <div className="inspector-heading">
+          <h2>{title}</h2>
+          <p className="status-line">{items.length} projects</p>
+        </div>
+        <button className="inspector-close" type="button" onClick={onClose} aria-label="Close graveyard">
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="graveyard-grid">
+        {items.map((project) => {
+          const imageSrc = projectImageSrc(project);
+          return (
+            <button
+              key={project.id}
+              type="button"
+              onClick={() => onPick(project)}
+              style={{ "--project-color": project.color } as CSSProperties}
+            >
+              <Image
+                src={imageSrc}
+                alt=""
+                width={320}
+                height={180}
+                sizes="180px"
+                unoptimized={isSvgImage(imageSrc)}
+              />
+              <span>{project.shortTitle || project.title}</span>
+            </button>
+          );
+        })}
       </div>
     </aside>
   );

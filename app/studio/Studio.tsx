@@ -288,6 +288,16 @@ function CityForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
     <>
       <p className={styles.groupTitle}>Placement (set in code)</p>
       <div className={styles.grid}>
+        <label className={styles.field}>
+          <span className={styles.label}>Show on map</span>
+          <input
+            type="checkbox"
+            checked={value.hidden !== true}
+            onChange={(event) =>
+              onChange(event.target.checked ? omit(value, "hidden") : { ...value, hidden: true })
+            }
+          />
+        </label>
         <Text label="ID" value={str(value.id)} readOnly />
         <Text label="Plot" value={str(value.plot)} readOnly />
         <Text
@@ -325,7 +335,8 @@ function CityForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Text label="Source" value={str(content.source)} onChange={(v) => setContent("source", v)} />
       </div>
       <p className={styles.groupTitle}>
-        Category “Landmark” means this stop travels the camera without opening a card.
+        Category “Landmark” means no card and no placard: the short title is lettered on the ground
+        instead. A project whose stop is hidden shows up in the graveyard.
       </p>
     </>
   );
@@ -423,7 +434,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
                 <Text label="Role" value={str(item.role)} onChange={(v) => update("role", v)} />
                 <Text label="Company" value={str(item.company)} onChange={(v) => update("company", v)} />
                 <Text label="Date" value={str(item.date)} onChange={(v) => update("date", v)} />
-                <Area label="Detail" value={str(item.detail)} onChange={(v) => update("detail", v)} />
+                <Text label="Image (path under /projects)" wide value={str(item.image)} onChange={(v) => update("image", v)} />
               </div>
               <button
                 className={styles.addButton}
@@ -441,7 +452,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
           onClick={() =>
             onChange({
               ...value,
-              experiences: [...experiences, { role: "", company: "", date: "", detail: "" }],
+              experiences: [...experiences, { role: "", company: "", date: "", image: "" }],
             })
           }
         >
@@ -602,7 +613,7 @@ export default function Studio() {
               const meta =
                 tab === "projects"
                   ? `${str(item.year)} · ${str(item.tier)}${item.hidden === true ? " · hidden" : ""}`
-                  : `${str(item.plot)} · ${str(item.base)}`;
+                  : `${str(item.plot)} · ${str(item.base)}${item.hidden === true ? " · hidden" : ""}`;
               return (
                 <button
                   key={str(item.id) || index}
