@@ -503,7 +503,7 @@ const experiences = [
 ];
 
 const cityStats = [
-  ["18", "public GitHub repos"],
+  ["19", "public GitHub repos"],
   [String(mapItems.length), "map stops"],
   [String(projects.length), "archive items"],
   ["2026", "Moriah College grad"],

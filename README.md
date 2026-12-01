@@ -21,9 +21,9 @@ http://localhost:3017
 - 3D portfolio city in `app/MuseumPortfolio.tsx`
 - Global visual system in `app/globals.css`
 - Project screenshots and icons in `public/projects`
-- 18 public GitHub repos represented
-- 12 curated 3D map stops for the main projects, places, and experience landmarks
-- 43 archive items represented below the map across shipped apps, prototypes, learning repos, and local training-ground folders
+- 19 public GitHub repos on the profile, 16 of them linked from the city
+- 39 3D map stops covering projects, places, and experience landmarks
+- 41 archive items below the map across shipped apps, prototypes, learning repos, and local training-ground folders
 - Contact links surfaced in the fixed top ribbon and contact section
 - Personal landscape details: Sydney harbour, Opera House-style sails, Harbour Bridge arch, Bondi Beach, Dover Heights home marker, football pitch, and gym landmark
 - Location-tied stops for Blackbird / WhatsAppWrapped and Quantium work experience
