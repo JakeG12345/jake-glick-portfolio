@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local caches and dev screenshots
+/.npm-cache/
+/portfolio-*.png
+/portfolio-*.jpg
