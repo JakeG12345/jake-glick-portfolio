@@ -389,7 +389,9 @@
     "x": -12,
     "z": 0,
     "height": 2,
-    "links": []
+    "links": [],
+    "image": "/projects/hsc-mc-maker.jpg",
+    "imageAlt": "HSC MC Maker running"
   },
   {
     "id": "idea-aid",
@@ -466,7 +468,9 @@
         "href": "https://www.youtube.com/watch?v=-SOcDpY46Us",
         "kind": "video"
       }
-    ]
+    ],
+    "image": "/projects/decentralised-twitter.jpg",
+    "imageAlt": "Decentralised Twitter running"
   },
   {
     "id": "pragma",
@@ -489,8 +493,8 @@
       "Live Vercel site"
     ],
     "source": "GitHub API and live site capture",
-    "image": "/projects/live-pragma.png",
-    "imageAlt": "Pragma live site screenshot",
+    "image": "/projects/pragma.jpg",
+    "imageAlt": "Pragma running",
     "color": "#e1b543",
     "x": -13,
     "z": -5,
@@ -537,7 +541,9 @@
         "href": "https://github.com/JakeG12345/The-Internet",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/the-internet.jpg",
+    "imageAlt": "The Internet running"
   },
   {
     "id": "portfolio",
@@ -597,7 +603,9 @@
     "x": 7,
     "z": 4.5,
     "height": 1.5,
-    "links": []
+    "links": [],
+    "image": "/projects/simplesheets.jpg",
+    "imageAlt": "SimpleSheets running"
   },
   {
     "id": "dungeon-game",
@@ -626,7 +634,9 @@
     "x": -4,
     "z": 11.5,
     "height": 2,
-    "links": []
+    "links": [],
+    "image": "/projects/dungeon-game.jpg",
+    "imageAlt": "Dungeon Game running"
   },
   {
     "id": "deaf-emergency-app",
@@ -738,7 +748,9 @@
         "href": "https://github.com/JakeG12345/quotes",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/quotes.jpg",
+    "imageAlt": "Quotes running"
   },
   {
     "id": "ninja-id",
@@ -770,7 +782,9 @@
         "href": "https://github.com/JakeG12345/ninja_id",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/ninja-id.jpg",
+    "imageAlt": "Ninja ID running"
   },
   {
     "id": "flutter-tutorial-p1",
@@ -802,7 +816,9 @@
         "href": "https://github.com/JakeG12345/flutter-tutorial-p1",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/flutter-tutorial-p1.jpg",
+    "imageAlt": "Flutter Tutorial P1 running"
   },
   {
     "id": "dice-app",
@@ -936,7 +952,9 @@
         "href": "https://github.com/JakeG12345/Atari-Breakout",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/atari-breakout.jpg",
+    "imageAlt": "Atari Breakout running"
   },
   {
     "id": "space-invaders",
@@ -969,7 +987,9 @@
         "href": "https://github.com/JakeG12345/Space-Invaders",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/space-invaders.jpg",
+    "imageAlt": "Space Invaders running"
   },
   {
     "id": "helicopter-arcade",
@@ -1002,7 +1022,9 @@
         "href": "https://github.com/JakeG12345/Helicopter-arcade-game",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/helicopter-arcade.jpg",
+    "imageAlt": "Helicopter Arcade Game running"
   },
   {
     "id": "learning-gh",
@@ -1033,7 +1055,9 @@
         "href": "https://github.com/JakeG12345/LearningGH",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/learning-gh.jpg",
+    "imageAlt": "LearningGH running"
   },
   {
     "id": "learning-gh-dash",
@@ -1094,7 +1118,9 @@
         "href": "https://github.com/JakeG12345/Learning-GH-Attempt2",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/learning-gh-attempt2.jpg",
+    "imageAlt": "Learning GH Attempt2 running"
   },
   {
     "id": "competitive-programming-archive",
@@ -1123,7 +1149,9 @@
     "x": -18.5,
     "z": -4.2,
     "height": 1.25,
-    "links": []
+    "links": [],
+    "image": "/projects/competitive-programming-archive.jpg",
+    "imageAlt": "Competitive Programming Archive running"
   },
   {
     "id": "cpp-aio-prep",
@@ -1150,7 +1178,9 @@
     "x": -20.2,
     "z": -6.4,
     "height": 1.15,
-    "links": []
+    "links": [],
+    "image": "/projects/cpp-aio-prep.jpg",
+    "imageAlt": "C++ and AIO Prep running"
   },
   {
     "id": "learningapp-data",
@@ -1237,7 +1267,9 @@
     "x": -18.8,
     "z": -8.6,
     "height": 1.05,
-    "links": []
+    "links": [],
+    "image": "/projects/python-ist-practice.jpg",
+    "imageAlt": "Python and IST Practice running"
   },
   {
     "id": "quant-trading-bot",
@@ -1265,7 +1297,9 @@
     "x": -16.5,
     "z": -10.6,
     "height": 1.35,
-    "links": []
+    "links": [],
+    "image": "/projects/quant-trading-bot.jpg",
+    "imageAlt": "Quant Trading Bot running"
   },
   {
     "id": "room-accessory",
@@ -1322,7 +1356,9 @@
         "href": "https://github.com/JakeG12345/data-for-swiftui-foundations-m5-wrapup",
         "kind": "repo"
       }
-    ]
+    ],
+    "image": "/projects/swiftui-foundations-data.jpg",
+    "imageAlt": "SwiftUI Foundations Data running"
   },
   {
     "id": "cs50ai",
