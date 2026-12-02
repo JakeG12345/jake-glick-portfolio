@@ -24,7 +24,6 @@ import {
 import {
   Project,
   ProjectLink,
-  ProjectTier,
   projects,
   projectImageSrc,
   projectImageAlt,
@@ -246,14 +245,6 @@ const archiveDistricts = {
   },
 };
 const GRAVEYARD_ID = "project-graveyard";
-
-// Where each landmark's ground lettering sits, measured from the stop towards
-// the camera (forward) and across the view (right).
-const LANDMARK_LETTERING: Record<string, { forward: number; right: number; width: number; color?: string }> = {
-  "bondi-beach": { forward: 2.2, right: -0.9, width: 3.8, color: "#fffdf4" },
-  "sydney-harbour": { forward: 2.2, right: 0.4, width: 4.4, color: "#fffdf4" },
-  portfolio: { forward: 2.3, right: 0.2, width: 4.2, color: "#fffdf4" },
-};
 
 // Plots are spaced so that no two models (or their placards) overlap when seen
 // from the fixed camera: every pair clears the sum of their footprint radii
@@ -489,13 +480,6 @@ function linkIcon(kind: ProjectLink["kind"]) {
   return Globe2;
 }
 
-function tierLabel(tier: ProjectTier) {
-  if (tier === "flagship") return "Flagship";
-  if (tier === "built") return "Built";
-  if (tier === "artifact") return "Artifact";
-  return "Learning";
-}
-
 function createCanvasTexture(
   width: number,
   height: number,
@@ -511,26 +495,6 @@ function createCanvasTexture(
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
-}
-
-function labelTexture(project: Project) {
-  return createCanvasTexture(768, 256, (ctx) => {
-    ctx.fillStyle = "rgba(255,253,244,0.94)";
-    ctx.fillRect(0, 0, 768, 256);
-    ctx.strokeStyle = "#151713";
-    ctx.lineWidth = 16;
-    ctx.strokeRect(8, 8, 752, 240);
-    ctx.fillStyle = project.color;
-    ctx.fillRect(28, 28, 126, 200);
-    ctx.fillStyle = "#151713";
-    ctx.font = "900 42px Arial";
-    ctx.fillText(project.year, 180, 78);
-    ctx.font = "900 54px Arial";
-    wrapCanvasText(ctx, project.shortTitle, 180, 148, 530, 58);
-    ctx.font = "700 26px Arial";
-    ctx.fillStyle = "#485048";
-    ctx.fillText(tierLabel(project.tier).toUpperCase(), 180, 218);
-  });
 }
 
 function patternTexture(kind: "grass" | "sand" | "water" | "road" | "pitch") {
@@ -587,30 +551,6 @@ function patternTexture(kind: "grass" | "sand" | "water" | "road" | "pitch") {
       ctx.stroke();
     }
   });
-}
-
-function wrapCanvasText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-) {
-  const words = text.split(" ");
-  let line = "";
-  let lineY = y;
-  for (const word of words) {
-    const testLine = line ? `${line} ${word}` : word;
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      ctx.fillText(line, x, lineY);
-      line = word;
-      lineY += lineHeight;
-    } else {
-      line = testLine;
-    }
-  }
-  ctx.fillText(line, x, lineY);
 }
 
 function modelMaterial(color: string, parameters: THREE.MeshStandardMaterialParameters = {}) {
@@ -813,62 +753,6 @@ function stableProjectNumber(project: Project) {
   return project.id.split("").reduce((total, character) => total + character.charCodeAt(0), 0);
 }
 
-/** Wide, letter-spaced lettering on a transparent canvas. */
-function letteringTexture(text: string, color: string) {
-  return createCanvasTexture(1024, 160, (ctx) => {
-    const letters = text.toUpperCase();
-    ctx.clearRect(0, 0, 1024, 160);
-    ctx.fillStyle = color;
-    ctx.textBaseline = "middle";
-    let size = 104;
-    const spacing = 0.16;
-    const measure = () => {
-      ctx.font = `900 ${size}px Arial`;
-      return [...letters].reduce((total, letter) => total + ctx.measureText(letter).width + size * spacing, -size * spacing);
-    };
-    while (measure() > 960 && size > 30) size -= 4;
-    let x = (1024 - measure()) / 2;
-    ctx.lineJoin = "round";
-    ctx.lineWidth = size * 0.16;
-    ctx.strokeStyle = "rgba(21, 23, 19, 0.55)";
-    [...letters].forEach((letter) => {
-      ctx.strokeText(letter, x, 84);
-      ctx.fillText(letter, x, 84);
-      x += ctx.measureText(letter).width + size * spacing;
-    });
-  });
-}
-
-/**
- * A landmark's name painted flat on the ground beside it, like lettering on a
- * map, square to the camera. Landmarks carry this instead of a signboard.
- */
-function addGroundLettering(
-  parent: THREE.Object3D,
-  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
-  text: string,
-  position: { x: number; y?: number; z: number },
-  width: number,
-  color = "#fffdf4",
-) {
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, (width * 160) / 1024),
-    new THREE.MeshBasicMaterial({
-      map: addTexture(letteringTexture(text, color)),
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-    }),
-  );
-  mesh.rotation.order = "YXZ";
-  mesh.rotation.set(-Math.PI / 2, cameraYaw(CAMERA_VIEWS.wide), 0);
-  mesh.position.set(position.x, position.y ?? 0.1, position.z);
-  mesh.renderOrder = 2;
-  parent.add(mesh);
-  return mesh;
-}
-
 function addHeadstone(parent: THREE.Object3D, color: string, seed: number, position: [number, number, number]) {
   const group = new THREE.Group();
   group.position.set(...position);
@@ -897,7 +781,7 @@ function createGraveyardModel(
   const rows = 4;
   const columns = Math.max(4, Math.ceil(items.length / rows));
   const cell = { width: 256, height: 154 };
-  const header = 132;
+  const header = 0;
   const canvasWidth = columns * cell.width;
   const canvasHeight = header + rows * cell.height;
 
@@ -913,11 +797,6 @@ function createGraveyardModel(
   if (ctx) {
     ctx.fillStyle = "#262b27";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    ctx.fillStyle = "#e9e4d2";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "900 78px Arial";
-    ctx.fillText("PROJECT  GRAVEYARD", canvasWidth / 2, header / 2 + 6);
     items.forEach((project, index) => {
       const x = (index % columns) * cell.width;
       const y = header + Math.floor(index / columns) * cell.height;
@@ -2361,7 +2240,7 @@ function CityScene({
     addFlatDisc(groundGroup, 2.15, scrubMaterial, sydneyPlaces.doverHeights, 0.041, [1.2, 1.55], 48);
     addFlatDisc(groundGroup, 2.42, pitchMaterial, nudgePoint(sydneyPlaces.sportsField, 0.45, 0.3), 0.065, [1.55, 0.92], 48);
 
-    addSydneyLandmarks(scene, addTexture);
+    addSydneyLandmarks(scene);
     addLandscapeDetails(scene);
     addArchiveDistricts(scene);
     addCityPaths(scene);
@@ -2494,20 +2373,8 @@ function CityScene({
       const forward = { x: Math.sin(yaw), z: Math.cos(yaw) };
       const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
 
-      // Landmarks have no signboard: the name is lettered on the ground in
-      // front of them. The graveyard's name is carved into its own wall.
-      if (isLandmark) {
-        const offset = LANDMARK_LETTERING[project.id] ?? { forward: 1.75, right: 0, width: 2.6 };
-        addGroundLettering(
-          group,
-          addTexture,
-          project.shortTitle,
-          { x: forward.x * offset.forward + right.x * offset.right, z: forward.z * offset.forward + right.z * offset.right },
-          offset.width,
-          offset.color,
-        );
-      }
-
+      // Nothing on the map carries a name: landmarks stand on their own and
+      // work stops show a screenshot only.
       if (!isLandmark && !isGraveyard) {
       const imageTexture = addTexture(loader.load(projectImageSrc(project), (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -2519,17 +2386,15 @@ function CityScene({
       const cardScale = project.tier === "flagship" ? 0.85 : 0.72;
       const imageWidth = 2.3 * cardScale;
       const imageHeight = imageWidth / 1.7;
-      const labelWidth = imageWidth;
-      const labelBoardHeight = labelWidth / 3;
       const frameInset = 0.05 * cardScale;
 
       const placard = new THREE.Group();
       const postHeight = 0.26 * cardScale;
       const frame = addBox(
         placard,
-        [imageWidth + frameInset * 2, imageHeight + labelBoardHeight + frameInset * 3, 0.045],
+        [imageWidth + frameInset * 2, imageHeight + frameInset * 2, 0.045],
         "#fffdf4",
-        [0, postHeight + (imageHeight + labelBoardHeight + frameInset * 3) / 2, 0],
+        [0, postHeight + (imageHeight + frameInset * 2) / 2, 0],
         [0, 0, 0],
         { roughness: 0.66 },
       );
@@ -2537,20 +2402,11 @@ function CityScene({
       colliders.push(frame);
 
       const cardBottom = postHeight + frameInset;
-      const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(labelWidth, labelBoardHeight),
-        new THREE.MeshBasicMaterial({ map: addTexture(labelTexture(project)), transparent: true }),
-      );
-      label.position.set(0, cardBottom + labelBoardHeight / 2, 0.03);
-      label.userData.projectId = project.id;
-      placard.add(label);
-      colliders.push(label);
-
       const imageDecal = new THREE.Mesh(
         new THREE.PlaneGeometry(imageWidth, imageHeight),
         new THREE.MeshBasicMaterial({ map: imageTexture }),
       );
-      imageDecal.position.set(0, cardBottom + labelBoardHeight + frameInset + imageHeight / 2, 0.03);
+      imageDecal.position.set(0, cardBottom + imageHeight / 2, 0.03);
       imageDecal.userData.projectId = project.id;
       placard.add(imageDecal);
       colliders.push(imageDecal);
@@ -3284,10 +3140,7 @@ function addLandscapeDetails(scene: THREE.Scene) {
   });
 }
 
-function addHarbourBridgeArtwork(
-  parent: THREE.Object3D,
-  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
-) {
+function addHarbourBridgeArtwork(parent: THREE.Object3D) {
   const { south, north, deckY, deckWidth, rampLength } = HARBOUR_BRIDGE;
   const bridge = new THREE.Group();
   const dx = north.x - south.x;
@@ -3314,15 +3167,6 @@ function addHarbourBridgeArtwork(
   addBox(bridge, [span, 0.12, deckWidth + 0.14], "#7d8a8f", [0, deckY - 0.1, 0], [0, 0, 0], { roughness: 0.6 });
   addBox(bridge, [span, 0.08, deckWidth], deckMaterial, [0, deckY - 0.04, 0]);
   addBox(bridge, [span - 0.4, 0.02, 0.04], laneMaterial, [0, deckY + 0.01, 0]);
-  // The bridge is not a stop, so its name is painted along the side of the
-  // deck that faces the camera.
-  addBox(bridge, [span - 0.3, 0.46, 0.05], darkSteel, [0, deckY - 0.34, halfWidth + 0.1]);
-  const nameplate = new THREE.Mesh(
-    new THREE.PlaneGeometry(span - 0.5, ((span - 0.5) * 160) / 1024),
-    new THREE.MeshBasicMaterial({ map: addTexture(letteringTexture("Harbour Bridge", "#fffdf4")), transparent: true }),
-  );
-  nameplate.position.set(0, deckY - 0.34, halfWidth + 0.13);
-  bridge.add(nameplate);
   [-1, 1].forEach((side) => {
     addBox(bridge, [span, 0.1, 0.1], darkSteel, [0, deckY + 0.05, side * (halfWidth + 0.05)]);
     addBox(bridge, [span, 0.2, 0.04], steel, [0, deckY + 0.2, side * (halfWidth + 0.08)]);
@@ -3424,10 +3268,7 @@ function addCentrepointTower(parent: THREE.Object3D, anchor: MapPoint) {
   parent.add(tower);
 }
 
-function addSydneyLandmarks(
-  scene: THREE.Scene,
-  addTexture: (texture?: THREE.Texture) => THREE.Texture | undefined,
-) {
+function addSydneyLandmarks(scene: THREE.Scene) {
   const landmarks = new THREE.Group();
   scene.add(landmarks);
 
@@ -3450,7 +3291,7 @@ function addSydneyLandmarks(
   addBox(landmarks, [5.2, 0.14, 1.35], "#e8d9b6", [operaHouse.x - 0.5, 0.07, operaHouse.z + 1.55]);
   addBox(landmarks, [2.4, 0.08, 0.8], "#d5c7a6", [operaHouse.x + 0.55, 0.15, operaHouse.z + 2.05], [0, -0.2, 0]);
 
-  addHarbourBridgeArtwork(landmarks, addTexture);
+  addHarbourBridgeArtwork(landmarks);
 
   const northMaterials = [
     new THREE.MeshStandardMaterial({ color: "#405e67", roughness: 0.52 }),

@@ -335,8 +335,8 @@ function CityForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Text label="Source" value={str(content.source)} onChange={(v) => setContent("source", v)} />
       </div>
       <p className={styles.groupTitle}>
-        Category “Landmark” means no card and no placard: the short title is lettered on the ground
-        instead. A project whose stop is hidden shows up in the graveyard.
+        Category “Landmark” means no card and no placard. A project whose stop is hidden shows up
+        in the graveyard.
       </p>
     </>
   );
