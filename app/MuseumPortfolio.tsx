@@ -245,8 +245,8 @@ const GRAVEYARD_ID = "project-graveyard";
 // from the fixed camera: every pair clears the sum of their footprint radii
 // plus room for a placard.
 const cityProjectPlots = {
-  whatsappWrapped: nudgePoint(sydneyPlaces.blackbird, 4.76, 1.99),
-  jashby: nudgePoint(sydneyPlaces.bondiJunction, 5.9, -3.85),
+  whatsappWrapped: nudgePoint(sydneyPlaces.blackbird, 3.4, 1.2),
+  jashby: nudgePoint(sydneyPlaces.bondiJunction, 9.8, -8.2),
   quantium: nudgePoint(sydneyPlaces.eveleigh, -5.85, 3.4),
   // Swapped with Car Lifestory: the house takes the seaward plot.
   doverHome: nudgePoint(sydneyPlaces.doverHeights, 6.24, 2.05),
@@ -256,11 +256,11 @@ const cityProjectPlots = {
   // On Bennelong Point rather than out in the shipping channel.
   sydneyHarbour: nudgePoint(sydneyPlaces.operaHouse, 2.2, 0.9),
   carLifestory: nudgePoint(sydneyPlaces.doverHeights, 2.45, -2.45),
-  whatThePuck: nudgePoint(sydneyPlaces.sportsField, 6.05, 3.6),
-  moriahJiuJitsu: nudgePoint(sydneyPlaces.queensPark, -1.54, -3.27),
+  whatThePuck: nudgePoint(sydneyPlaces.sportsField, 7.3, 4.8),
+  moriahJiuJitsu: nudgePoint(sydneyPlaces.queensPark, -0.9, -2.5),
   moriahCollege: nudgePoint(sydneyPlaces.bondiJunction, 4.5, 1.25),
   degree6: nudgePoint(sydneyPlaces.centralStation, -7.25, -2.85),
-  ideaAid: nudgePoint(sydneyPlaces.queensPark, -6.75, 5.15),
+  ideaAid: nudgePoint(sydneyPlaces.queensPark, -7.9, 6.2),
   // Town Hall, in the city core where a town hall belongs.
   portfolio: nudgePoint(sydneyPlaces.cbd, -3.15, 2.35),
   graveyard: archiveDistricts.graveyard.center,
@@ -3722,6 +3722,28 @@ export default function MuseumPortfolio() {
           })}
         </div>
       </section>
+
+      {siteData.courses.length ? (
+        <section className="courses-section" id="courses" aria-labelledby="courses-title">
+          <div className="section-copy">
+            <p className="eyebrow">{siteData.sections.courses.eyebrow}</p>
+            <h2 id="courses-title">{siteData.sections.courses.heading}</h2>
+          </div>
+          <div className="courses-list">
+            {siteData.courses.map((course) => (
+              <a className="course-card" key={course.name} href={course.href || undefined} target="_blank" rel="noreferrer">
+                {course.image ? (
+                  <span className="course-thumb" aria-hidden="true">
+                    <Image src={course.image} alt="" width={640} height={480} sizes="(max-width: 760px) 92vw, 380px" />
+                  </span>
+                ) : null}
+                <span className="course-meta">{course.provider} · {course.year}</span>
+                <strong>{course.name}</strong>
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="experience-section" id="experience" aria-labelledby="experience-title">
         <div className="section-copy">

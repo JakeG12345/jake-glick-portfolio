@@ -1394,7 +1394,8 @@
         "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e",
         "kind": "live"
       }
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "kwizi",

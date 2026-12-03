@@ -28,6 +28,10 @@
       "eyebrow": "archive",
       "heading": "Everything I've built."
     },
+    "courses": {
+      "eyebrow": "courses",
+      "heading": "Courses."
+    },
     "experience": {
       "eyebrow": "experience",
       "heading": "Experience."
@@ -71,5 +75,21 @@
   ],
   "footer": [
     "Jake Glick · Sydney"
+  ],
+  "courses": [
+    {
+      "name": "CS50x: Introduction to Computer Science",
+      "provider": "Harvard",
+      "year": "2023",
+      "image": "/projects/cs50x-certificate.jpg",
+      "href": "https://cs50.harvard.edu/certificates/9dca2469-b0d8-4dd6-9e76-0e497fa5b6f3"
+    },
+    {
+      "name": "CS50 AI: Artificial Intelligence with Python",
+      "provider": "Harvard",
+      "year": "2024",
+      "image": "/projects/cs50ai-certificate.png",
+      "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e"
+    }
   ]
 }

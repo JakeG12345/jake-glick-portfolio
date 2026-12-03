@@ -354,6 +354,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
   const sections = (value.sections ?? {}) as Json;
   const contacts = Array.isArray(value.contactLinks) ? (value.contactLinks as Json[]) : [];
   const experiences = Array.isArray(value.experiences) ? (value.experiences as Json[]) : [];
+  const courses = Array.isArray(value.courses) ? (value.courses as Json[]) : [];
 
   const setSection = (name: string, key: string, next: string) => {
     const section = (sections[name] ?? {}) as Json;
@@ -376,7 +377,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Text label="Grad label" value={str(stats.gradLabel)} onChange={(v) => onChange({ ...value, stats: { ...stats, gradLabel: v } })} />
       </div>
 
-      {(["archive", "experience", "contact"] as const).map((name) => {
+      {(["archive", "courses", "experience", "contact"] as const).map((name) => {
         const section = (sections[name] ?? {}) as Json;
         return (
           <div key={name}>
@@ -418,6 +419,44 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
             </div>
           </div>
         ))}
+      </div>
+
+      <p className={styles.groupTitle}>Courses — finished courses, not tutorials</p>
+      <div className={styles.chips}>
+        {courses.map((item, index) => {
+          const update = (key: string, next: string) => {
+            const copy = [...courses];
+            copy[index] = { ...item, [key]: next };
+            onChange({ ...value, courses: copy });
+          };
+          return (
+            <div className={styles.subCard} key={index}>
+              <div className={styles.grid}>
+                <Text label="Name" wide value={str(item.name)} onChange={(v) => update("name", v)} />
+                <Text label="Provider" value={str(item.provider)} onChange={(v) => update("provider", v)} />
+                <Text label="Year" value={str(item.year)} onChange={(v) => update("year", v)} />
+                <Text label="Image (path under /projects)" wide value={str(item.image)} onChange={(v) => update("image", v)} />
+                <Text label="Link (certificate or course page)" wide value={str(item.href)} onChange={(v) => update("href", v)} />
+              </div>
+              <button
+                className={styles.addButton}
+                type="button"
+                onClick={() => onChange({ ...value, courses: courses.filter((_, i) => i !== index) })}
+              >
+                Remove course
+              </button>
+            </div>
+          );
+        })}
+        <button
+          className={styles.addButton}
+          type="button"
+          onClick={() =>
+            onChange({ ...value, courses: [...courses, { name: "", provider: "", year: "", image: "", href: "" }] })
+          }
+        >
+          + Add course
+        </button>
       </div>
 
       <p className={styles.groupTitle}>Experience</p>
