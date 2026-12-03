@@ -7,7 +7,6 @@ import * as THREE from "three";
 import {
   ArrowUpRight,
   BriefcaseBusiness,
-  Building2,
   Code2,
   Globe2,
   Landmark,
@@ -18,7 +17,6 @@ import {
   Search,
   Smartphone,
   Video,
-  Waves,
   X,
 } from "lucide-react";
 import {
@@ -70,9 +68,6 @@ const contactLinks = siteData.contactLinks.map((link) => ({
 }));
 
 const landmarkButtons = [
-  { id: "portfolio", label: "Town Hall", Icon: Building2 },
-  { id: "sydney-harbour", label: "Opera House", Icon: Landmark },
-  { id: "bondi-beach", label: "Bondi", Icon: Waves },
   { id: "moriah-college", label: "Moriah", Icon: BriefcaseBusiness },
   { id: "quantium-work-experience", label: "Quantium", Icon: BriefcaseBusiness },
   { id: "whatsapp-wrapped", label: "Blackbird", Icon: BriefcaseBusiness },
@@ -2894,51 +2889,13 @@ function CityScene({
   return <canvas ref={canvasRef} className="city-canvas" data-scene-ready="true" aria-label="3D portfolio city" />;
 }
 
-const plotPoints = new Set<MapPoint>(Object.values(cityProjectPlots));
-
-function trimTowards(start: MapPoint, end: MapPoint, distance: number): MapPoint {
-  const dx = end.x - start.x;
-  const dz = end.z - start.z;
-  const length = Math.hypot(dx, dz);
-  if (length <= distance + 0.2) return end;
-  const scale = (length - distance) / length;
-  return { x: start.x + dx * scale, z: start.z + dz * scale };
-}
-
 function addCityPaths(scene: THREE.Scene) {
-  const roadMaterial = new THREE.MeshStandardMaterial({ color: "#e7d093", roughness: 0.86 });
+  // The road network is invisible: the ball still follows it, but only the
+  // approaches to the Harbour Bridge are drawn, so the bridge meets the land.
   const bridgeMaterial = new THREE.MeshStandardMaterial({ color: "#d8c494", roughness: 0.76 });
-  const railMaterial = new THREE.MeshStandardMaterial({ color: "#29343a", roughness: 0.62, metalness: 0.06 });
-
-  cityRoutes.forEach((route) => {
-    const material = route.kind === "rail" ? railMaterial : route.kind === "bridge" ? bridgeMaterial : roadMaterial;
-    // Spur roads stop short of a plot so they meet the stop instead of
-    // ploughing through the model standing on it.
-    const end = plotPoints.has(route.end) ? trimTowards(route.start, route.end, 1.45) : route.end;
-    addPathSegment(scene, route.start, end, route.width, material);
-  });
-
-  [
-    sydneyPlaces.northSydney,
-    sydneyPlaces.milsonsPoint,
-    sydneyPlaces.kirribilli,
-    sydneyPlaces.harbourBridge,
-    sydneyPlaces.operaHouse,
-    sydneyPlaces.cbd,
-    sydneyPlaces.centralStation,
-    sydneyPlaces.blackbird,
-    sydneyPlaces.eveleigh,
-    sydneyPlaces.bondiJunction,
-    sydneyPlaces.queensPark,
-    sydneyPlaces.sportsField,
-    sydneyPlaces.doverHeights,
-    archiveDistricts.graveyard.entry,
-  ].forEach((point) => {
-    const node = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 28), roadMaterial);
-    node.position.set(point.x, 0.095, point.z);
-    node.receiveShadow = true;
-    scene.add(node);
-  });
+  cityRoutes
+    .filter((route) => route.kind === "bridge")
+    .forEach((route) => addPathSegment(scene, route.start, route.end, route.width, bridgeMaterial));
 }
 
 function addPathSegment(
