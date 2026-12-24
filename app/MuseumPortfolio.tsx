@@ -3557,6 +3557,7 @@ export default function MuseumPortfolio() {
   };
 
   const [showAllProjects, setShowAllProjects] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
   const filteredProjects = useMemo(() => {
     const cleanQuery = query.trim().toLowerCase();
     return projects.filter((project) => {
@@ -3578,12 +3579,21 @@ export default function MuseumPortfolio() {
   }, [filter, query]);
   // The archive opens short, which matters most on a phone: one column of
   // every project is a very long page.
-  const archiveIsCut = !showAllProjects && filter === "All" && !query.trim() && filteredProjects.length > ARCHIVE_PREVIEW;
-  const visibleProjects = archiveIsCut ? filteredProjects.slice(0, ARCHIVE_PREVIEW) : filteredProjects;
+  // The projects-first home page already shows the featured ones up top.
+  const archiveList = siteData.homeLayout === "projects" && filter === "All" && !query.trim()
+    ? filteredProjects.filter((project) => !project.featured)
+    : filteredProjects;
+  const archivePreview = siteData.homeLayout === "projects" ? 8 : ARCHIVE_PREVIEW;
+  const archiveIsCut = !showAllProjects && filter === "All" && !query.trim() && archiveList.length > archivePreview;
+  const visibleProjects = archiveIsCut ? archiveList.slice(0, archivePreview) : archiveList;
 
-  return (
-    <main className="city-page" id="top">
-      <section className="city-hero" id="museum" aria-labelledby="hero-title">
+  const workFirst = siteData.homeLayout === "projects";
+  const featuredProjects = projects.filter((project) => project.featured);
+  const stepStop = (direction: number) => {
+    const index = mapItems.findIndex((item) => item.id === activeId);
+    openProjectDetails(mapItems[(index + direction + mapItems.length) % mapItems.length].id);
+  };
+  const ribbon = (
         <nav className="contact-ribbon" aria-label="Primary navigation">
           <a className="brand-lockup" href="#top" aria-label="Jake Glick home">
             <span>JG</span>
@@ -3598,43 +3608,8 @@ export default function MuseumPortfolio() {
             ))}
           </div>
         </nav>
-
-        <div className="city-hero-copy">
-          <div className="city-intro">
-            <p className="kicker">
-              <MapPin size={16} aria-hidden="true" />
-              {siteData.hero.kicker}
-            </p>
-            <h1 id="hero-title">{siteData.hero.name}</h1>
-            {siteData.hero.intro ? <p>{siteData.hero.intro}</p> : null}
-          </div>
-
-          <div className="hero-stats" aria-label="Portfolio facts">
-            {cityStats.map(([value, label]) => (
-              <span key={label}>
-                <strong>{value}</strong>
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="city-walkthrough">
-          <div
-            className={`city-map-shell${isMapFullscreen ? " is-fullscreen" : ""}`}
-            ref={mapShellRef}
-          >
-            <div className="stage-toolbar" aria-label="3D map controls">
-              <button
-                className="stage-action"
-                type="button"
-                onClick={toggleMapFullscreen}
-                aria-label={isMapFullscreen ? "Exit full screen map" : "Open full screen map"}
-              >
-                {isMapFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
-                <span>{isMapFullscreen ? "Exit full screen" : "Full screen"}</span>
-              </button>
-            </div>
+  );
+  const stage = (
             <div className="city-stage">
               <CityScene
                 activeId={activeId}
@@ -3672,9 +3647,105 @@ export default function MuseumPortfolio() {
                 </p>
               </div>
             </div>
+  );
+
+  return (
+    <main className="city-page" id="top">
+      {workFirst ? (
+        <section className="work-hero" id="museum" aria-labelledby="hero-title">
+          {ribbon}
+          <div className="work-intro">
+            {siteData.hero.photo ? (
+              <Image className="work-photo" src={siteData.hero.photo} alt={siteData.hero.name} width={200} height={200} priority />
+            ) : null}
+            <div>
+              <h1 id="hero-title">{siteData.hero.name}</h1>
+              <p>{siteData.hero.line}</p>
+            </div>
+          </div>
+          <div className="work-grid">
+            {featuredProjects.map((project) => {
+              const imageSrc = projectImageSrc(project);
+              return (
+                <button
+                  className="work-card"
+                  key={project.id}
+                  type="button"
+                  onClick={() => setCardProject(project)}
+                  style={{ "--project-color": project.color } as CSSProperties}
+                >
+                  <span className="work-thumb">
+                    <Image src={imageSrc} alt="" width={960} height={540} sizes="(max-width: 760px) 92vw, 600px" unoptimized={isSvgImage(imageSrc)} />
+                  </span>
+                  <strong>{project.title}</strong>
+                  <span className="work-line">{project.summary}</span>
+                </button>
+              );
+            })}
+            <button className="work-card work-city-tile" type="button" onClick={() => setCityOpen(true)}>
+              <span className="work-thumb">
+                <Image src="/projects/city-tile.jpg" alt="" width={1280} height={580} sizes="(max-width: 760px) 92vw, 1220px" />
+              </span>
+              <strong>Explore the 3D city</strong>
+              <span className="work-line">A mini Sydney built from these projects. Press Next to tour it, or roll the ball yourself.</span>
+            </button>
+          </div>
+          {cityOpen ? (
+            <div className="city-overlay" role="dialog" aria-modal="true" aria-label="3D city">
+              {stage}
+              <div className="city-overlay-bar">
+                <button type="button" onClick={() => stepStop(-1)}>← Back</button>
+                <button type="button" onClick={() => stepStop(1)}>Next →</button>
+                <button type="button" onClick={() => setCityOpen(false)} aria-label="Close the 3D city">Close</button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : (
+      <section className="city-hero" id="museum" aria-labelledby="hero-title">
+        {ribbon}
+
+        <div className="city-hero-copy">
+          <div className="city-intro">
+            <p className="kicker">
+              <MapPin size={16} aria-hidden="true" />
+              {siteData.hero.kicker}
+            </p>
+            <h1 id="hero-title">{siteData.hero.name}</h1>
+            {siteData.hero.intro ? <p>{siteData.hero.intro}</p> : null}
+          </div>
+
+          <div className="hero-stats" aria-label="Portfolio facts">
+            {cityStats.map(([value, label]) => (
+              <span key={label}>
+                <strong>{value}</strong>
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="city-walkthrough">
+          <div
+            className={`city-map-shell${isMapFullscreen ? " is-fullscreen" : ""}`}
+            ref={mapShellRef}
+          >
+            <div className="stage-toolbar" aria-label="3D map controls">
+              <button
+                className="stage-action"
+                type="button"
+                onClick={toggleMapFullscreen}
+                aria-label={isMapFullscreen ? "Exit full screen map" : "Open full screen map"}
+              >
+                {isMapFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+                <span>{isMapFullscreen ? "Exit full screen" : "Full screen"}</span>
+              </button>
+            </div>
+            {stage}
           </div>
         </div>
       </section>
+      )}
 
       <section className="archive-section" id="archive" aria-labelledby="archive-title">
         <div className="section-copy">
@@ -3739,7 +3810,7 @@ export default function MuseumPortfolio() {
         </div>
         {archiveIsCut ? (
           <button className="archive-more" type="button" onClick={() => setShowAllProjects(true)}>
-            Show all {filteredProjects.length} projects
+            See all {archiveList.length} projects
           </button>
         ) : null}
       </section>

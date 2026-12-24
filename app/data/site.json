@@ -2,7 +2,9 @@
   "hero": {
     "kicker": "Sydney portfolio city",
     "name": "Jake Glick",
-    "intro": "Software builder from Sydney. Roll around the map to see the work."
+    "intro": "Software builder from Sydney. Roll around the map to see the work.",
+    "line": "I build software, games and a community for young builders in Sydney.",
+    "photo": "/jake-glick.jpg"
   },
   "stats": {
     "repos": "18",
@@ -101,5 +103,6 @@
       "image": "/projects/cs50ai-certificate.png",
       "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e"
     }
-  ]
+  ],
+  "homeLayout": "projects"
 }

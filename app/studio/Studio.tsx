@@ -377,6 +377,14 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Text label="Kicker" value={str(hero.kicker)} onChange={(v) => onChange({ ...value, hero: { ...hero, kicker: v } })} />
         <Text label="Name" value={str(hero.name)} onChange={(v) => onChange({ ...value, hero: { ...hero, name: v } })} />
         <Area label="Intro" value={str(hero.intro)} onChange={(v) => onChange({ ...value, hero: { ...hero, intro: v } })} />
+        <Select
+          label="Home page layout"
+          value={str(value.homeLayout) || "city"}
+          options={["projects", "city"]}
+          onChange={(v) => onChange({ ...value, homeLayout: v })}
+        />
+        <Text label="Opening line (projects layout)" wide value={str(hero.line)} onChange={(v) => onChange({ ...value, hero: { ...hero, line: v } })} />
+        <Text label="Photo (projects layout)" value={str(hero.photo)} onChange={(v) => onChange({ ...value, hero: { ...hero, photo: v } })} />
       </div>
 
       <p className={styles.groupTitle}>Stats — map stops and archive items are counted automatically</p>
