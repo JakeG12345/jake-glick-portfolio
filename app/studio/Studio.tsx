@@ -197,6 +197,14 @@ function ProjectForm({ value, onChange }: { value: Json; onChange: (next: Json) 
             onChange={(event) => set("hidden", !event.target.checked)}
           />
         </label>
+        <label className={styles.field}>
+          <span className={styles.label}>Featured (leads the archive)</span>
+          <input
+            type="checkbox"
+            checked={value.featured === true}
+            onChange={(event) => set("featured", event.target.checked)}
+          />
+        </label>
         <Text label="ID (not editable)" value={str(value.id)} readOnly />
         <Text label="Title" value={str(value.title)} onChange={(v) => set("title", v)} />
         <Text label="Short title" value={str(value.shortTitle)} onChange={(v) => set("shortTitle", v)} />
@@ -220,6 +228,7 @@ function ProjectForm({ value, onChange }: { value: Json; onChange: (next: Json) 
         <StringList label="Proof" values={list(value.proof)} onChange={(v) => set("proof", v)} />
         <Text label="Source" value={str(value.source)} onChange={(v) => set("source", v)} />
         <Text label="Image override" value={str(value.image)} onChange={(v) => set("image", v)} />
+        <StringList label="Gallery image" values={list(value.gallery)} onChange={(v) => set("gallery", v)} />
       </div>
 
       <p className={styles.groupTitle}>Links</p>

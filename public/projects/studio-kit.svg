@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <pattern id="h" width="120" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="120" height="120" fill="#f7c948"/><rect width="60" height="120" fill="#151713"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="#101319"/>
+  <rect y="0" width="1600" height="70" fill="url(#h)"/><rect y="830" width="1600" height="70" fill="url(#h)"/>
+  <g fill="none" stroke="#f7c948" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M430 760V250M430 250h520M430 250l-90 70M430 330l80-80M430 410l160-160M950 250v150"/>
+    <rect x="890" y="400" width="120" height="90" fill="#f7c948"/>
+    <path d="M330 760h280"/>
+    <rect x="720" y="560" width="520" height="200" stroke="#56627a"/>
+    <path d="M720 630h520M720 700h520M850 560v200M980 560v200M1110 560v200" stroke="#56627a" stroke-width="8"/>
+  </g>
+</svg>

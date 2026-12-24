@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import * as THREE from "three";
 import {
   ArrowUpRight,
+  AtSign,
   BriefcaseBusiness,
   Code2,
   Globe2,
@@ -61,6 +62,7 @@ const contactIcons: Record<string, typeof Mail> = {
   Email: Mail,
   GitHub: Code2,
   LinkedIn: BriefcaseBusiness,
+  X: AtSign,
 };
 const contactLinks = siteData.contactLinks.map((link) => ({
   ...link,
@@ -325,6 +327,12 @@ const cityStats = [
   [String(projects.length), "archive items"],
   [siteData.stats.gradYear, siteData.stats.gradLabel],
 ];
+
+const ARCHIVE_PREVIEW = 14;
+function archiveRank(project: Project) {
+  if (project.featured) return 0;
+  return projectImageSrc(project).startsWith("/projects/generated/") ? 2 : 1;
+}
 
 const filters = ["All", "Product", "Game", "Mobile", "Data story", "Learning"] as const;
 const PLAYER_BALL_RADIUS = 0.36;
@@ -3548,6 +3556,7 @@ export default function MuseumPortfolio() {
     }
   };
 
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const filteredProjects = useMemo(() => {
     const cleanQuery = query.trim().toLowerCase();
     return projects.filter((project) => {
@@ -3562,8 +3571,15 @@ export default function MuseumPortfolio() {
           .toLowerCase()
           .includes(cleanQuery);
       return filterMatches && searchMatches;
-    });
+    })
+      // Featured projects lead, drawn placeholder covers go last, and everything
+      // else keeps its order.
+      .sort((a, b) => archiveRank(a) - archiveRank(b));
   }, [filter, query]);
+  // The archive opens short, which matters most on a phone: one column of
+  // every project is a very long page.
+  const archiveIsCut = !showAllProjects && filter === "All" && !query.trim() && filteredProjects.length > ARCHIVE_PREVIEW;
+  const visibleProjects = archiveIsCut ? filteredProjects.slice(0, ARCHIVE_PREVIEW) : filteredProjects;
 
   return (
     <main className="city-page" id="top">
@@ -3634,7 +3650,7 @@ export default function MuseumPortfolio() {
                     onClose={closeProjectDetails}
                   />
                 ) : (
-                  <ProjectInspector project={activeProject} onClose={closeProjectDetails} />
+                  <ProjectInspector key={activeProject.id} project={activeProject} onClose={closeProjectDetails} />
                 )
               ) : null}
               <div className="stage-dock">
@@ -3691,12 +3707,12 @@ export default function MuseumPortfolio() {
         </div>
 
         <div className="archive-grid">
-          {filteredProjects.map((project) => {
+          {visibleProjects.map((project) => {
             const imageSrc = projectImageSrc(project);
 
             return (
               <button
-                className={`archive-card ${project.id === cardProject?.id ? "is-active" : ""}`}
+                className={`archive-card ${project.featured ? "is-featured" : ""} ${project.id === cardProject?.id ? "is-active" : ""}`}
                 key={project.id}
                 type="button"
                 onClick={() => setCardProject(project)}
@@ -3721,6 +3737,11 @@ export default function MuseumPortfolio() {
             );
           })}
         </div>
+        {archiveIsCut ? (
+          <button className="archive-more" type="button" onClick={() => setShowAllProjects(true)}>
+            Show all {filteredProjects.length} projects
+          </button>
+        ) : null}
       </section>
 
       {siteData.courses.length ? (
@@ -3806,7 +3827,7 @@ export default function MuseumPortfolio() {
             aria-label="Close project details"
           />
           <div className="project-modal-card">
-            <ProjectInspector project={cardProject} onClose={() => setCardProject(null)} />
+            <ProjectInspector key={cardProject.id} project={cardProject} onClose={() => setCardProject(null)} />
           </div>
         </div>
       ) : null}
@@ -3815,7 +3836,9 @@ export default function MuseumPortfolio() {
 }
 
 function ProjectInspector({ project, onClose }: { project: Project; onClose: () => void }) {
-  const imageSrc = projectImageSrc(project);
+  const images = [projectImageSrc(project), ...(project.gallery ?? [])];
+  const [shot, setShot] = useState(0);
+  const imageSrc = images[shot] ?? images[0];
 
   return (
     <aside className="project-inspector" style={{ "--project-color": project.color } as CSSProperties}>
@@ -3839,7 +3862,25 @@ function ProjectInspector({ project, onClose }: { project: Project; onClose: () 
           unoptimized={isSvgImage(imageSrc)}
         />
       </div>
+      {images.length > 1 ? (
+        <div className="inspector-gallery" aria-label={`${project.title} images`}>
+          {images.map((src, index) => (
+            <button
+              key={src}
+              type="button"
+              className={index === shot ? "is-active" : ""}
+              onClick={() => setShot(index)}
+              aria-label={`Show image ${index + 1}`}
+            >
+              <Image src={src} alt="" width={160} height={96} sizes="80px" unoptimized={isSvgImage(src)} />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <p>{project.summary}</p>
+      <a className="inspector-permalink" href={`/projects/${project.id}`}>
+        Open project page
+      </a>
       <div className="chip-list" aria-label={`${project.title} stack`}>
         {project.stack.map((item) => (
           <span key={item}>{item}</span>

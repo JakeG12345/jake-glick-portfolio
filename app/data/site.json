@@ -21,6 +21,10 @@
     {
       "label": "LinkedIn",
       "href": "https://au.linkedin.com/in/jake-glick-312a02284"
+    },
+    {
+      "label": "X",
+      "href": "https://x.com/jakeglick2008"
     }
   ],
   "sections": {
@@ -71,6 +75,12 @@
       "company": "3RD SENSE",
       "date": "Apr 2023 - Jun 2023",
       "image": "/projects/kwizi-app.png"
+    },
+    {
+      "role": "Freelance web developer",
+      "company": "Fiverr",
+      "date": "2024",
+      "image": "/projects/fiverr-gig.jpg"
     }
   ],
   "footer": [

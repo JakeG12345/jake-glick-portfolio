@@ -5,6 +5,7 @@ const description =
   "A walkable 3D Sydney built from Jake Glick's work: web apps, mobile games, spreadsheet tools, data stories and the archive behind them.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://jakeglick.vercel.app"),
   title: "Jake Glick | Portfolio City",
   description,
   openGraph: {

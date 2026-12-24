@@ -34,6 +34,10 @@ export type Project = {
   links: ProjectLink[];
   /** Hidden projects stay in projects.json (and in /studio) but are left off the site. */
   hidden?: boolean;
+  /** More images for the project card: other screens, earlier versions. */
+  gallery?: string[];
+  /** Featured projects lead the archive as larger cards. */
+  featured?: boolean;
 };
 
 // The array lives in projects.json so the /studio editor can rewrite it

@@ -36,7 +36,8 @@
         "href": "https://github.com/JakeG12345/WhatsAppWrapped",
         "kind": "repo"
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "id": "jashby",
@@ -74,7 +75,8 @@
         "href": "https://jashby.com",
         "kind": "live"
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "id": "daily-excel",
@@ -169,7 +171,8 @@
         "href": "https://carlifestory.vercel.app",
         "kind": "live"
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "id": "car-lifestory-mobile",
@@ -252,13 +255,19 @@
       "Attached DOCX launch story"
     ],
     "source": "Attached DOCX, launch-era website capture",
-    "image": "/projects/live-whatthepuck.png",
-    "imageAlt": "What The Puck website screenshot from launch",
+    "image": "/projects/what-the-puck-2024.jpg",
+    "imageAlt": "What The Puck: title, level select and gameplay",
     "color": "#2787f0",
     "x": -7,
     "z": 8,
     "height": 3.1,
-    "links": []
+    "links": [],
+    "featured": true,
+    "gallery": [
+      "/projects/what-the-puck-2023.jpg",
+      "/projects/what-the-puck-2022.jpg",
+      "/projects/live-whatthepuck.png"
+    ]
   },
   {
     "id": "moriah-jiu-jitsu",
@@ -296,7 +305,8 @@
         "href": "https://moriah-jiujitsu.vercel.app/",
         "kind": "live"
       }
-    ]
+    ],
+    "featured": true
   },
   {
     "id": "jiujitsu-prisma",
@@ -434,7 +444,10 @@
       }
     ],
     "image": "/projects/idea-aid-live.png",
-    "imageAlt": "Idea Aid home page with the generator and About section"
+    "imageAlt": "Idea Aid home page with the generator and About section",
+    "gallery": [
+      "/projects/idea-aid-generator.jpg"
+    ]
   },
   {
     "id": "decentralised-twitter",
@@ -1543,6 +1556,283 @@
     "x": -3.5,
     "z": 13.5,
     "height": 1.2,
+    "links": []
+  },
+  {
+    "id": "signal-shelf",
+    "title": "Signal Shelf",
+    "shortTitle": "Signal Shelf",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Product",
+    "tier": "flagship",
+    "status": "Live",
+    "summary": "Save the YouTube videos and podcasts you watch with their transcripts, rate them, and let Claude use them in real work.",
+    "detail": "A web app, Chrome extension and Claude connector. Shelves can be shared publicly; notes and transcripts stay private.",
+    "stack": [
+      "Cloudflare Workers",
+      "D1",
+      "Chrome extension",
+      "MCP",
+      "JavaScript"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/signal-shelf.jpg",
+    "imageAlt": "Signal Shelf screenshot",
+    "color": "#2f6bff",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [
+      {
+        "label": "Live site",
+        "href": "https://signalshelf.jake-1c4.workers.dev",
+        "kind": "live"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/JakeG12345/signalshelf",
+        "kind": "repo"
+      }
+    ],
+    "gallery": [
+      "/projects/signal-shelf-2.jpg",
+      "/projects/signal-shelf-3.jpg"
+    ],
+    "featured": true
+  },
+  {
+    "id": "last-harvest",
+    "title": "Last Harvest",
+    "shortTitle": "Last Harvest",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Game",
+    "tier": "built",
+    "status": "In development",
+    "summary": "A last-one-standing survival arena for Roblox, with thirteen kinds of arena generated fresh every round.",
+    "detail": "Fighters start on pedestals around the Hoard, scramble for supply crates, manage hunger and thirst, and are squeezed together until one is left. Fifteen weapons, crafting, weather and disasters.",
+    "stack": [
+      "Roblox",
+      "Luau",
+      "Rojo"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/last-harvest.jpg",
+    "imageAlt": "Last Harvest lava arena",
+    "color": "#e2622b",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [],
+    "gallery": [
+      "/projects/last-harvest-2.jpg",
+      "/projects/last-harvest-3.jpg",
+      "/projects/last-harvest-4.jpg",
+      "/projects/last-harvest-5.jpg"
+    ]
+  },
+  {
+    "id": "pack-town",
+    "title": "Pack Town",
+    "shortTitle": "Pack Town",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Game",
+    "tier": "built",
+    "status": "In development",
+    "summary": "A Roblox card-pack-opening game set in a small town: one pack can change your life.",
+    "detail": "The town builds itself, you start with 300 coins, and the card shop does the rest. It comes with its own short film.",
+    "stack": [
+      "Roblox",
+      "Luau",
+      "Rojo"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/pack-town.jpg",
+    "imageAlt": "Frames from the Pack Town short film",
+    "color": "#7c4dff",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": []
+  },
+  {
+    "id": "tasman-land",
+    "title": "Tasman Land",
+    "shortTitle": "Tasman Land",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Game",
+    "tier": "built",
+    "status": "In development",
+    "summary": "A Roblox map that puts Australia against New Zealand: pick a side and find the secrets.",
+    "detail": "Players choose Australia or New Zealand, the scoreboard counts each side, and eight secrets are hidden around the landmarks.",
+    "stack": [
+      "Roblox",
+      "Luau"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/tasman-land.jpg",
+    "imageAlt": "Tasman Land screenshot",
+    "color": "#1f8f5f",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [],
+    "gallery": [
+      "/projects/tasman-land-2.jpg"
+    ]
+  },
+  {
+    "id": "studio-kit",
+    "title": "studio-kit",
+    "shortTitle": "studio-kit",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Product",
+    "tier": "built",
+    "status": "Under construction",
+    "summary": "A short-video studio run by Claude for Roblox creators. Under construction.",
+    "detail": "It finds what is trending, works out why, writes scripts, records voices, renders, waits for approval, posts, and reads the numbers.",
+    "stack": [
+      "Claude",
+      "Python",
+      "ffmpeg"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/studio-kit.svg",
+    "imageAlt": "Under construction",
+    "color": "#f7c948",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": []
+  },
+  {
+    "id": "repoproof",
+    "title": "RepoProof",
+    "shortTitle": "RepoProof",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Product",
+    "tier": "built",
+    "status": "Prototype",
+    "summary": "Turns a GitHub profile or repository into an evidence-backed technical interview brief.",
+    "detail": "Built for technical recruiting: every claim in the brief links back to evidence in the code, and a person reviews it before it goes out.",
+    "stack": [
+      "Next 16",
+      "React 19",
+      "TypeScript",
+      "Tailwind 4"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/repoproof.jpg",
+    "imageAlt": "RepoProof screenshot",
+    "color": "#3f7f73",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/JakeG12345/repoproof",
+        "kind": "repo"
+      }
+    ]
+  },
+  {
+    "id": "launchproof",
+    "title": "LaunchProof",
+    "shortTitle": "LaunchProof",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Product",
+    "tier": "built",
+    "status": "Prototype",
+    "summary": "A pre-launch QA console: verify a site, define its critical journeys, run a safe audit and review the findings.",
+    "detail": "Every finding carries evidence and needs a human review before it reaches the report.",
+    "stack": [
+      "Next",
+      "React",
+      "TypeScript"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/launchproof.jpg",
+    "imageAlt": "LaunchProof screenshot",
+    "color": "#2d6a4f",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/JakeG12345/launchproof",
+        "kind": "repo"
+      }
+    ]
+  },
+  {
+    "id": "economics-study-desk",
+    "title": "Economics Study Desk",
+    "shortTitle": "Econ Desk",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Study app",
+    "tier": "built",
+    "status": "Used for the HSC",
+    "summary": "A study site built from my Year 12 Economics notes: 16 topics, 1,179 recall cards, stats, essays and a checklist.",
+    "detail": "The notes are parsed into sections, flashcards and statistics so a whole syllabus can be drilled from one page.",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/economics-study-desk.jpg",
+    "imageAlt": "Economics Study Desk screenshot",
+    "color": "#3b5b92",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/JakeG12345/eco-notes-study-site",
+        "kind": "repo"
+      }
+    ]
+  },
+  {
+    "id": "blender-donut",
+    "title": "Blender Donut",
+    "shortTitle": "Donut",
+    "year": "2024",
+    "zone": "Archive district",
+    "category": "3D",
+    "tier": "learning",
+    "status": "Rendered",
+    "summary": "The classic Blender donut, modelled, textured and rendered as an animation.",
+    "detail": "A first full pass through modelling, materials, lighting and rendering in Blender.",
+    "stack": [
+      "Blender"
+    ],
+    "proof": [],
+    "source": "Local project folder",
+    "image": "/projects/blender-donut.jpg",
+    "imageAlt": "Rendered Blender donut",
+    "color": "#d98cb3",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
     "links": []
   }
 ]
