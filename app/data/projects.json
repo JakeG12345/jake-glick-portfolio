@@ -47,7 +47,7 @@
     "zone": "Spreadsheet quarter",
     "category": "Product",
     "tier": "flagship",
-    "status": "Co-founder and CEO thread",
+    "status": "Co-founder, live at jashby.com",
     "summary": "A spreadsheet learning platform that turns Excel and Google Sheets skills into levels and daily challenges.",
     "detail": "The local project stack includes the public Jashby app, Firebase-backed user flows, Univer Sheets workbooks, onboarding, subscriptions, analytics, and the Daily Excel challenge family.",
     "stack": [
@@ -1658,7 +1658,51 @@
     "x": 0,
     "z": 0,
     "height": 1.6,
-    "links": []
+    "links": [
+      {
+        "label": "TikTok",
+        "href": "https://www.tiktok.com/@thedevroblox",
+        "kind": "video"
+      }
+    ]
+  },
+  {
+    "id": "story-videos",
+    "title": "Story Video Pipeline",
+    "shortTitle": "Story Videos",
+    "year": "2026",
+    "zone": "Archive district",
+    "category": "Game",
+    "tier": "built",
+    "status": "Posting as @thedevroblox",
+    "summary": "Short vertical story videos for my Roblox games, made entirely in code.",
+    "detail": "Each video is a script: 3D animation in three.js, a local AI voice, captions timed to every word, and music and effects synthesised in code. A 66-second video renders in about 25 minutes.",
+    "stack": [
+      "three.js",
+      "Playwright",
+      "Kokoro TTS",
+      "Python",
+      "ffmpeg"
+    ],
+    "image": "/projects/story-videos.jpg",
+    "imageAlt": "Four frames from a Pack Town story video with word-timed captions",
+    "color": "#7c4dff",
+    "x": 0,
+    "z": 0,
+    "height": 1.6,
+    "links": [
+      {
+        "label": "TikTok",
+        "href": "https://www.tiktok.com/@thedevroblox",
+        "kind": "video"
+      }
+    ],
+    "featured": false,
+    "proof": [
+      "Local thedev2112 repo",
+      "pack-day video renders"
+    ],
+    "source": "Local project folder"
   },
   {
     "id": "tasman-land",
