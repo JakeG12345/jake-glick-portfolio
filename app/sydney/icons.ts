@@ -102,7 +102,7 @@ export function operaHouse(s: Solids) {
 export const BRIDGE = { span: 10.8, rise: 3.35, deck: 1.36, width: 0.98, approach: 6.4, ramp: 5 };
 
 /** Seed for stone that has no windows. */
-const PLAIN = 0;
+export const PLAIN = 0;
 
 /** Local +x runs north along the deck, centred on the arch, y = 0 at the water. */
 export function harbourBridge(s: Solids) {
@@ -165,15 +165,13 @@ export function harbourBridge(s: Solids) {
       s.box(0.82, 0.34, 0.12, px, deck + 0.28, pz);
     }
   }
-  // Beyond the last pier the road comes down to the streets between stone walls.
-  for (const end of [-1, 1]) {
-    const [a, b, w] = [end * reach, end * (reach + ramp), (width + 0.34) / 2];
-    s.as(TAG.DECK, 20).quad([a, deck, -w], [b, 0.3, -w], [b, 0.3, w], [a, deck, w]);
-    s.as(TAG.STONE, PLAIN).quad([a, 0, -w], [a, 0, w], [a, deck - 0.05, w], [a, deck - 0.05, -w]);
-    for (const z of [-w, w]) {
-      s.as(TAG.STONE, PLAIN).quad([a, 0, z], [b, 0, z], [b, 0.3, z], [a, deck, z]);
-      s.beam([a, deck + 0.03, z], [b, 0.33, z], 0.07, 0.1);
-    }
+  // South of the last pier the road comes down into the city between stone walls.
+  const [a, b, w] = [-reach, -reach - ramp, (width + 0.34) / 2];
+  s.as(TAG.DECK, 20).quad([a, deck, -w], [b, 0.3, -w], [b, 0.3, w], [a, deck, w]);
+  s.as(TAG.STONE, PLAIN).quad([a, 0, -w], [a, 0, w], [a, deck - 0.05, w], [a, deck - 0.05, -w]);
+  for (const z of [-w, w]) {
+    s.as(TAG.STONE, PLAIN).quad([a, 0, z], [b, 0, z], [b, 0.3, z], [a, deck, z]);
+    s.beam([a, deck + 0.03, z], [b, 0.33, z], 0.07, 0.1);
   }
   // Abutment faces under the deck, where the arch pushes back.
   for (const end of [-1, 1]) s.as(TAG.STONE, PLAIN).box(0.94, deck - 0.12, width + 0.1, end * (half + 0.48), 0, 0);

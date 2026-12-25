@@ -70,7 +70,7 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
   // Distance goes in flat steps towards the colour of the horizon.
   if (s.tag != SKY) {
     float z = s.far + 5.0 * noise(s.p.xz * 0.12);
-    if (s.tag == WATER && z > 170.0) return bands(0.0);
+    if (z > (s.tag == WATER ? 170.0 : 205.0)) return bands(0.0);
     float step3 = (step(46.0, z) + step(66.0, z) + step(92.0, z) + step(130.0, z)) * 0.2;
     c = mix(c, s.tag == WATER ? vec3(0.62, 0.74, 0.62) : vec3(0.96, 0.74, 0.47), step3);
   }

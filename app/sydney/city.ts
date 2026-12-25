@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { place } from "./geo";
-import { BRIDGE, harbourBridge, operaHouse } from "./icons";
+import { place, type Point } from "./geo";
+import { BRIDGE, PLAIN, harbourBridge, operaHouse } from "./icons";
 import {
   anzacBridge, bondi, cathedral, crownTower, cruiseShip, ferry, fortDenison, graves, icebergs, lighthouse, lunaPark, qvb,
   school, SKYLINE, slabTower, stadium, station, sydneyTower, townHall, warship, wharf, yacht,
 } from "./landmarks";
-import { rng, Solids, TAG } from "./solids";
+import { rng, Solids, TAG, type V3 } from "./solids";
 import { buildTerrain, type Terrain } from "./terrain";
 
 /** Turn local +z towards a compass bearing in degrees. */
@@ -13,6 +13,38 @@ export const facing = (bearing: number) => Math.PI - (bearing * Math.PI) / 180;
 
 export type Boat = { mesh: THREE.Object3D; path: THREE.CatmullRomCurve3; speed: number; at: number };
 export type City = Terrain & { group: THREE.Group; boats: Boat[] };
+
+/** North of the harbour the road comes down off the Bridge and runs on along the ridge, as the real one does. */
+function highway(s: Solids, height: (x: number, z: number) => number, start: Point[]) {
+  const line = [...start, { x: 3.3, z: -21.6 }, { x: 3.7, z: -27 }, { x: 3, z: -32.4 }, { x: 0.3, z: -37.4 }, ...([[0.209, 0.827], [0.2035, 0.8205], [0.196, 0.814], [0.187, 0.807]] as const).map(([lng, lat]) => place(lng, lat))];
+  const path = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(p.x, 0, p.z)), false, "centripetal");
+  const steps = Math.round(path.getLength() / 0.6);
+  const all = path.getSpacedPoints(steps);
+  // Skip the short piece that only sets the direction.
+  const points = all.filter((p) => p.z < start[1].z);
+  points.unshift(new THREE.Vector3(start[1].x, 0, start[1].z));
+  // Even out the steps in the land: the highest ground nearby, then the average of that.
+  const around = (list: number[], i: number) => list.slice(Math.max(0, i - 5), i + 6);
+  const high = points.map((p) => height(p.x, p.z)).map((_, i, list) => Math.max(...around(list, i)));
+  let far = 0;
+  const edge = points.map((p, i) => {
+    if (i) far += p.distanceTo(points[i - 1]);
+    const near = around(high, i);
+    const y = Math.max(near.reduce((a, b) => a + b, 0) / near.length + 0.03, BRIDGE.deck - far * 0.2);
+    const [from, to] = [points[Math.max(0, i - 1)], points[Math.min(points.length - 1, i + 1)]];
+    const side = new THREE.Vector3(from.z - to.z, 0, to.x - from.x).normalize().multiplyScalar(Math.max(0.42, (BRIDGE.width + 0.34) / 2 - far * 0.02));
+    return { l: [p.x - side.x, y, p.z - side.z] as V3, r: [p.x + side.x, y, p.z + side.z] as V3 };
+  });
+  const foot = (v: V3): V3 => [v[0], 0, v[2]];
+  edge.forEach(({ l, r }, i) => {
+    if (!i) { s.as(TAG.STONE, PLAIN).quad(foot(l), foot(r), r, l); return; }
+    const last = edge[i - 1];
+    s.as(TAG.DECK, 20).quad(last.l, last.r, r, l);
+    s.as(TAG.STONE, PLAIN).quad(foot(last.l), foot(l), l, last.l);
+    s.quad(foot(last.r), foot(r), r, last.r);
+  });
+  return points;
+}
 
 /** Everything stands where it really stands. Heights are metres / 40. */
 export function buildCity(): City {
@@ -42,11 +74,14 @@ export function buildCity(): City {
     const d = t * (BRIDGE.span / 2 + BRIDGE.approach);
     hold((south.x + north.x) / 2 + Math.cos(along) * d, (south.z + north.z) / 2 - Math.sin(along) * d, 1.15);
   }
-  /** Where the road climbs onto the Bridge. Checked only when drawing, so the rest of the city stays where it is. */
-  const onRamp = (x: number, z: number) => {
+  const onBridge = (t: number) => ({ x: (south.x + north.x) / 2 + Math.cos(along) * t, z: (south.z + north.z) / 2 - Math.sin(along) * t });
+  const road = highway(s, height, [onBridge(BRIDGE.span / 2 + BRIDGE.approach - 1), onBridge(BRIDGE.span / 2 + BRIDGE.approach)]);
+  /** Where the road meets the Bridge. Checked only when drawing, so the rest of the city stays where it is. */
+  const onRoad = (x: number, z: number) => {
     const [dx, dz] = [x - (south.x + north.x) / 2, z - (south.z + north.z) / 2];
-    const t = Math.abs(dx * Math.cos(along) - dz * Math.sin(along)) - BRIDGE.span / 2 - BRIDGE.approach;
-    return t > -0.8 && t < BRIDGE.ramp + 0.6 && Math.abs(dx * Math.sin(along) + dz * Math.cos(along)) < 1.15;
+    const t = dz * Math.sin(along) - dx * Math.cos(along) - BRIDGE.span / 2 - BRIDGE.approach;
+    if (t > -0.8 && t < BRIDGE.ramp + 0.6 && Math.abs(dx * Math.sin(along) + dz * Math.cos(along)) < 1.15) return true;
+    return z < -14 && road.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.1);
   };
 
   // City.
@@ -142,7 +177,7 @@ export function buildCity(): City {
       const h = 0.55 + near * (1.1 + 2.5 * random() ** 1.5) + random() * 0.4;
       const [w, d] = [0.72 + random() * 0.4, 0.72 + random() * 0.4];
       const pick = random();
-      if (!onRamp(x, z)) s.at(x, height(x, z), z, -0.1, () => slabTower(s, w, d, h, h < 1.2 ? (pick < 0.5 ? TAG.STONE : TAG.WALL) : pick < 0.42 ? TAG.GLASS : TAG.TOWER, Math.floor(random() * 240) + 1, h > 1.6 ? Math.floor(random() * 5) : 0));
+      if (!onRoad(x, z)) s.at(x, height(x, z), z, -0.1, () => slabTower(s, w, d, h, h < 1.2 ? (pick < 0.5 ? TAG.STONE : TAG.WALL) : pick < 0.42 ? TAG.GLASS : TAG.TOWER, Math.floor(random() * 240) + 1, h > 1.6 ? Math.floor(random() * 5) : 0));
       hold(x, z, 0.46);
     }
   }
@@ -154,7 +189,7 @@ export function buildCity(): City {
         const [px, pz] = [x + (random() - 0.5) * 0.3, z + (random() - 0.5) * 0.3];
         if (shore(px, pz) < 0.62 || !free(px, pz, 0.5) || !zone(px, pz).paved || random() < 0.12) continue;
         const [r1, r2] = [random(), random()];
-        if (!onRamp(px, pz)) s.at(px, height(px, pz), pz, turn, () => {
+        if (!onRoad(px, pz)) s.at(px, height(px, pz), pz, turn, () => {
           const [w, d, h] = [0.72 + r1 * 0.34, 0.56 + r2 * 0.2, 0.3 + r1 * 0.34];
           s.as(r2 < 0.55 ? TAG.STONE : TAG.WALL, 30 + r1 * 200).box(w, h, d, 0, 0, 0, 0, TAG.SLATE);
           s.as(r1 < 0.6 ? TAG.TILE : TAG.SLATE, 30 + r2 * 200).gable(w + 0.06, 0.2, d + 0.06, 0, h, 0, TAG.WALL);
@@ -179,7 +214,7 @@ export function buildCity(): City {
       if (far > 78 || r1 < 0.1 + Math.max(0, far - 40) * 0.012) continue;
       if (shore(x, z) < 0.7 || !free(x, z, 0.42)) continue;
       const ground = zone(x, z);
-      if (ground.park || ground.beach || ground.paved || onRamp(x, z)) continue;
+      if (ground.park || ground.beach || ground.paved || onRoad(x, z)) continue;
       const y = height(x, z);
       if (Math.abs(height(x + 0.4, z) - y) + Math.abs(height(x - 0.4, z) - y) + Math.abs(height(x, z + 0.4) - y) + Math.abs(height(x, z - 0.4) - y) > 0.01) continue;
       const seed = Math.floor(r2 * 250) + 1;
@@ -195,7 +230,7 @@ export function buildCity(): City {
   const tree = (x: number, z: number, k: number, pine: boolean) => {
     const y = height(x, z);
     const seed = Math.floor(random() * 250) + 1;
-    if (onRamp(x, z)) return;
+    if (onRoad(x, z)) return;
     if (pine) {
       s.as(TAG.PINE, seed);
       s.cyl(0.02, 0.27 * k, 0.62 * k, x, y + 0.12 * k, z, 6);
