@@ -11,4 +11,4 @@ import { TIMBER } from "./timber";
 import { WATERCOLOUR } from "./watercolour";
 
 export { CLAY };
-export const STYLES: StyleDef[] = [INK, POSTER, WATERCOLOUR, GOLDEN, NIGHT, TIMBER, BLUEPRINT, PIXEL, PAINTED];
+export const STYLES: StyleDef[] = [POSTER, INK, WATERCOLOUR, GOLDEN, NIGHT, TIMBER, BLUEPRINT, PIXEL, PAINTED];

@@ -9,9 +9,9 @@ export const TIMBER: StyleDef = {
   tilt: 1,
   sun: { up: 46 },
   palette: palette("#e2c69a", {
-    WATER: "#1d5a6b", LAND: "#dfc096", PARK: "#d3b98a", SAND: "#ecd5ad", ROCK: "#c59a66", PAVE: "#e3c8a0", GLASS: "#dcc29a", TOWER: "#ead3ab", STONE: "#d6b283", TILE: "#c8935c", SLATE: "#e2c79c", WALL: "#efdcb9",
+    WATER: "#1d5a6b", LAND: "#d9b27f", PARK: "#c8a873", SAND: "#ecd3a6", ROCK: "#bd8c55", PAVE: "#dcbb8c", GLASS: "#d5b587", TOWER: "#e9cfa3", STONE: "#d6b283", TILE: "#c8935c", SLATE: "#e2c79c", WALL: "#efdcb9",
     STEEL: "#3c3a3a", DECK: "#4a4644", SAIL: "#fbfaf6", FOYER: "#5a3a22", PODIUM: "#c98f63", TREE: "#8d9a6a", PINE: "#76865c", GOLD: "#c99a3e", WHITE: "#fbfaf6", GREEN: "#b98a57", YELLOW: "#e6cda0", RED: "#b5643f",
-    CLOTH: "#fdfcf8", DARK: "#5b4330", GRAVE: "#fbfaf6", POOL: "#3f97a6", ACCENT: "#c9603a",
+    CLOTH: "#fdfcf8", DARK: "#5b4330", GRAVE: "#fbfaf6", POOL: "#3f97a6", ACCENT: "#c9603a", FRAME: "#6b4426",
   }),
   ui: { bg: "#fbf5e9", fg: "#3a2a1c", accent: "#3a2a1c", accentInk: "#fbf5e9", sky: "#e9ddc9", radius: "6px", border: "0", font: '"Avenir Next", Avenir, "Segoe UI", sans-serif' },
   glsl: /* glsl */ `
@@ -51,8 +51,8 @@ vec3 matter(Surf s, float open, bool near) {
   } else if (s.tag == TREE || s.tag == PINE) c *= 0.6 + 0.8 * noise(f * 12.0 + s.id);
   else if (s.tag == SAIL) c *= 1.0 - 0.12 * smoothstep(0.44, 0.5, abs(fract(s.uv.x * 14.0) - 0.5)) * detail;
   float k = max(0.0, toSun(s)), sh = sunOn(s);
-  vec3 key = vec3(1.95, 1.78, 1.52) * k * sh;
-  vec3 fill2 = mix(vec3(0.34, 0.27, 0.2), vec3(0.62, 0.62, 0.64), s.n.y * 0.5 + 0.5) * open;
+  vec3 key = vec3(1.78, 1.6, 1.34) * k * sh;
+  vec3 fill2 = mix(vec3(0.3, 0.24, 0.18), vec3(0.5, 0.51, 0.55), s.n.y * 0.5 + 0.5) * open;
   vec3 o2 = c * (key + fill2);
   if (s.tag == GOLD || s.tag == STEEL) o2 += c * room(reflect(s.ray, s.n)) * 0.5 * open + vec3(0.5) * pow(max(0.0, dot(reflect(s.ray, s.n), uSun)), 24.0) * sh;
   if (white2) o2 *= 1.06;
@@ -68,14 +68,19 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     deep *= 0.92 + 0.16 * fbm(s.p.xz * 0.35);
     float sh = sunOn(s);
     c = deep * (0.62 + 1.1 * sh * uSun.y) * (0.5 + 0.5 * hollow(s, 0.9));
-    Surf m = mirrored(s.p, vec2(0.0));
-    vec3 r = s.ray; r.y = abs(r.y);
-    vec3 back = m.tag == SKY ? room(r) * 0.85 : matter(m, 0.9, false);
+    vec3 r = s.ray, back = vec3(0.0);
+    r.y = abs(r.y);
+    float turn = hash(gl_FragCoord.xy) * 6.283;
+    for (int i = 0; i < 4; i++) {
+      float t = turn + float(i) * 2.4;
+      Surf m = mirrored(s.p, vec2(cos(t), sin(t)) * (0.5 + float(i) * 0.7) / uRes.xy * uPx);
+      back += (m.tag == SKY ? room(r) * 0.85 : matter(m, 0.9, false)) * 0.25;
+    }
     float fres = 0.06 + 0.8 * pow(1.0 - abs(s.ray.y), 4.0);
     c = mix(c, back, fres);
     c += vec3(0.55) * pow(max(0.0, dot(reflect(s.ray, vec3(0, 1, 0)), uSun)), 90.0) * sh;
   } else c = matter(s, 0.3 + 0.7 * hollow(s, 0.9), true);
-  float f = 1.0 - exp(-max(0.0, s.far - 40.0) * 0.011);
+  float f = 1.0 - exp(-max(0.0, s.far - 52.0) * 0.0085);
   if (s.tag != SKY) c = mix(c, room(vec3(ray.x, 0.02, ray.z)) * 0.92, f);
   c = c / (1.0 + c * 0.32) * 1.24;
   c = pow(clamp(c, 0.0, 1.0), vec3(0.4545));

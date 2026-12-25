@@ -1,42 +1,44 @@
 import type { StyleDef } from "../painter";
 import { palette } from "./tools";
 
-// The last half hour of light, coming low from the west.
+// Low warm light over one shoulder, and the pink sky that stands opposite it.
 export const GOLDEN: StyleDef = {
   id: "golden",
   name: "Golden hour",
   mirror: true,
-  glow: 0.5,
-  glowFrom: 0.86,
-  sun: { up: 17, bearing: 264 },
+  glow: 0.42,
+  glowFrom: 0.88,
+  sun: { up: 19 },
   palette: palette("#cbbfae", {
-    LAND: "#b9ad92", PARK: "#7f9455", SAND: "#ecd6a4", ROCK: "#b08d66", PAVE: "#b8b0a4", GLASS: "#5b7488", TOWER: "#c4b8a8", STONE: "#c9a477", TILE: "#b85a37", SLATE: "#7d7a7c", WALL: "#e4d8c4",
-    STEEL: "#5d6266", DECK: "#4d4d52", SAIL: "#f7efe0", FOYER: "#6b4322", PODIUM: "#b98d78", TREE: "#5e7a41", PINE: "#41603f", GOLD: "#dba43a", WHITE: "#f6f2ea", GREEN: "#22624a", YELLOW: "#efc04a",
-    RED: "#cb4032", CLOTH: "#fffaf0", DARK: "#2c2a2e", GRAVE: "#efe9dd", POOL: "#3fb3bd", ACCENT: "#f28a3a", WATER: "#0f3d4a",
+    LAND: "#a9ac78", PARK: "#6f9148", SAND: "#f0dcae", ROCK: "#b98f66", PAVE: "#c0b6a8", GLASS: "#54748f", TOWER: "#cbbfb0", STONE: "#d2a873", TILE: "#c4552f", SLATE: "#83838c", WALL: "#efe4d2",
+    STEEL: "#6b7078", DECK: "#55565e", SAIL: "#fbf6ec", FOYER: "#6b4322", PODIUM: "#c4937c", TREE: "#5d8240", PINE: "#3c6444", GOLD: "#dba43a", WHITE: "#f6f2ea", GREEN: "#22624a", YELLOW: "#efc04a",
+    RED: "#d0402e", CLOTH: "#fffaf0", DARK: "#2c2a2e", GRAVE: "#f3eee4", POOL: "#3fb3bd", ACCENT: "#f28a3a", WATER: "#0f3d4a", FRAME: "#f4e6d0",
   }),
-  ui: { bg: "rgba(43, 25, 27, 0.86)", fg: "#fff0dd", accent: "#ffa04a", accentInk: "#2c1508", sky: "#8a5a45", radius: "16px", border: "0", font: '-apple-system, "Segoe UI", Roboto, sans-serif' },
+  ui: { bg: "rgba(45, 29, 52, 0.86)", fg: "#fff0e4", accent: "#ffa04a", accentInk: "#2c1508", sky: "#c98f9c", radius: "16px", border: "0", font: '-apple-system, "Segoe UI", Roboto, sans-serif' },
   glsl: /* glsl */ `
 vec3 lin(vec3 c) { return c * c * (0.3 * c + 0.7); }
 vec3 heaven(vec3 r) {
   float up = clamp(r.y, 0.0, 1.0);
   vec2 flat2 = normalize(r.xz + 1e-5), toward = normalize(uSun.xz);
   float west = 0.5 + 0.5 * dot(flat2, toward);
-  vec3 low = mix(vec3(0.95, 0.42, 0.24), vec3(1.5, 0.58, 0.13), west * west);
-  vec3 mid = mix(vec3(0.44, 0.29, 0.38), vec3(0.85, 0.42, 0.26), west);
-  vec3 high = vec3(0.07, 0.14, 0.31);
-  vec3 c = mix(low, mid, smoothstep(0.0, 0.17, up));
-  c = mix(c, high, smoothstep(0.1, 0.62, up));
+  // Opposite the sun: a rose band over violet, then clear blue.
+  vec3 away = mix(vec3(0.98, 0.52, 0.42), vec3(0.8, 0.42, 0.5), smoothstep(0.0, 0.09, up));
+  away = mix(away, vec3(0.42, 0.35, 0.62), smoothstep(0.07, 0.24, up));
+  away = mix(away, vec3(0.1, 0.21, 0.5), smoothstep(0.2, 0.62, up));
+  vec3 near2 = mix(vec3(1.7, 0.72, 0.2), vec3(1.05, 0.5, 0.3), smoothstep(0.0, 0.16, up));
+  near2 = mix(near2, vec3(0.1, 0.19, 0.42), smoothstep(0.12, 0.6, up));
+  vec3 c = mix(away, near2, smoothstep(0.3, 0.95, west));
   // Long clouds, lit from underneath.
   vec2 q = r.xz / (up + 0.13);
   float cloud = smoothstep(0.5, 0.82, fbm(vec2(q.x * 0.55 + q.y * 0.25, q.y * 1.9 - q.x * 0.35) + 3.7)) * smoothstep(0.02, 0.14, up) * smoothstep(0.75, 0.3, up);
-  c = mix(c, mix(vec3(0.72, 0.42, 0.42), vec3(1.5, 0.78, 0.36), west), cloud * 0.72);
+  c = mix(c, mix(vec3(1.25, 0.62, 0.5), vec3(1.5, 0.78, 0.36), west), cloud * 0.62);
   float d = max(0.0, dot(r, uSun));
   return c + vec3(1.6, 0.8, 0.3) * (pow(d, 9.0) * 0.4 + pow(d, 160.0) * 1.4) + vec3(9.0, 5.5, 2.5) * smoothstep(0.9993, 0.9997, d);
 }
 vec3 air(vec3 c, Surf s) {
   float west = max(0.0, dot(normalize(vec3(s.ray.x, 0.0, s.ray.z)), normalize(vec3(uSun.x, 0.0, uSun.z))));
-  float f = 1.0 - exp(-max(0.0, s.far - 22.0) * 0.0068);
-  return mix(c, mix(vec3(0.7, 0.35, 0.25), vec3(1.15, 0.52, 0.17), west), f * 0.9);
+  float f = 1.0 - exp(-max(0.0, s.far - 34.0) * 0.0062);
+  return mix(c, mix(vec3(0.78, 0.44, 0.44), vec3(1.2, 0.56, 0.2), west), f * 0.86);
 }
 vec3 matter(Surf s, float open) {
   vec3 c = lin(uPal[s.tag]);
@@ -69,8 +71,9 @@ vec3 matter(Surf s, float open) {
   if (s.tag == TREE || s.tag == PINE) c *= 0.62 + 0.76 * noise(onFace(s) * 7.0 + s.id);
   float k = max(0.0, toSun(s));
   float sh = sunOn(s);
-  vec3 sunny = vec3(4.1, 1.95, 0.7) * k * sh;
-  vec3 sky2 = mix(vec3(0.17, 0.12, 0.13), vec3(0.19, 0.24, 0.44), s.n.y * 0.5 + 0.5) * open;
+  vec3 sunny = vec3(4.2, 2.35, 1.08) * k * sh;
+  if (s.lamp) sunny = vec3(2.1, 1.75, 1.35);
+  vec3 sky2 = mix(vec3(0.17, 0.13, 0.2), vec3(0.2, 0.25, 0.5), s.n.y * 0.5 + 0.5) * open;
   vec3 bounce2 = vec3(0.3, 0.17, 0.09) * max(0.0, -s.n.y * 0.5 + 0.5) * open;
   // Light glows through leaves and canvas.
   if (s.tag == TREE || s.tag == CLOTH) sunny += vec3(0.9, 0.62, 0.2) * sh * pow(max(0.0, dot(s.ray, uSun)), 3.0);

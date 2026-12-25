@@ -4,7 +4,7 @@ import { TAG, type Solids } from "./solids";
 
 // A grid over the whole harbour holding the distance to the real shoreline.
 // Water ripples, beaches, hills and where a house may stand all read from it.
-export const GRID = { n: 420, x: -86, z: -84, size: 176 };
+export const GRID = { n: 480, x: -90, z: -84, size: 200 };
 const CELL = GRID.size / GRID.n;
 export const BASE = 0.3;
 export const STEP = 0.34;
@@ -45,6 +45,9 @@ const PARKS: LngLat[][] = [
   // Bondi golf links and Waverley Cemetery
   [[0.2852, 0.8826], [0.288, 0.883], [0.2874, 0.8926], [0.2846, 0.89]],
   [[0.2664, 0.9044], [0.2716, 0.905], [0.2726, 0.912], [0.2664, 0.9116]],
+  // Malabar, La Perouse and Kurnell headlands
+  [[0.2505, 0.9672], [0.262, 0.9655], [0.2545, 0.99], [0.249, 1.003], [0.2385, 1.002], [0.243, 0.985]],
+  [[0.204, 1.0], [0.236, 1.0], [0.237, 1.02], [0.222, 1.037], [0.19, 1.036], [0.186, 1.018]],
 ];
 
 const BEACHES: LngLat[][] = [
@@ -52,6 +55,9 @@ const BEACHES: LngLat[][] = [
   [[0.2708, 0.899], [0.2742, 0.8992], [0.2738, 0.9014], [0.271, 0.9014]], // Tamarama
   [[0.2666, 0.902], [0.27, 0.902], [0.2698, 0.9046], [0.2668, 0.9048]], // Bronte
   [[0.2566, 0.9196], [0.2606, 0.9198], [0.2604, 0.9244], [0.2568, 0.9244]], // Coogee
+  [[0.2545, 0.944], [0.2602, 0.9442], [0.2594, 0.9556], [0.255, 0.955]], // Maroubra
+  [[0.145, 0.954], [0.1625, 0.954], [0.1515, 0.99], [0.1425, 0.992]], // Brighton-Le-Sands
+  [[0.155, 1.0425], [0.2, 1.036], [0.2, 1.043], [0.157, 1.056], [0.151, 1.054]], // Cronulla
   [[0.288, 0.7836], [0.2935, 0.784], [0.291, 0.796], [0.2935, 0.8], [0.29, 0.8], [0.2878, 0.796]], // Manly
   [[0.2508, 0.8196], [0.254, 0.8196], [0.2532, 0.8274], [0.2506, 0.8266]], // Balmoral
   [[0.2566, 0.8706], [0.2676, 0.8704], [0.265, 0.8748], [0.258, 0.8748]], // Rose Bay
@@ -66,6 +72,8 @@ const PAVED: LngLat[][] = [
   [[0.2056, 0.8362], [0.2092, 0.836], [0.2096, 0.842], [0.206, 0.8424]],
   [[0.226, 0.8568], [0.2314, 0.8572], [0.2304, 0.8664], [0.2252, 0.866]],
   [[0.2478, 0.8898], [0.2524, 0.8896], [0.2526, 0.8926], [0.248, 0.8928]],
+  // The airport
+  [[0.166, 0.934], [0.19, 0.93], [0.2, 0.975], [0.186, 0.975], [0.184, 0.958], [0.176, 0.971], [0.167, 0.968]],
 ];
 
 // Real high ground: longitude, latitude, terraces up, and how far it spreads.
@@ -274,27 +282,54 @@ export function buildTerrain(s: Solids): Terrain {
     let run: Point[] = [];
     const lay = () => {
       if (run.length > 3) {
-        const out = run.map((q, i) => {
-          const [a, b] = [run[Math.max(0, i - 1)], run[Math.min(run.length - 1, i + 1)]];
+        // Even steps along the sand, so the slope and the waves are smooth.
+        const long = [0];
+        for (let i = 1; i < run.length; i += 1) long.push(long[i - 1] + Math.hypot(run[i].x - run[i - 1].x, run[i].z - run[i - 1].z));
+        const n = Math.max(12, Math.round(long[long.length - 1] / 0.22));
+        const line = Array.from({ length: n + 1 }, (_, k) => {
+          const d = (k / n) * long[long.length - 1];
+          const i = Math.max(1, long.findIndex((l) => l >= d - 1e-6));
+          const f = (d - long[i - 1]) / Math.max(1e-6, long[i] - long[i - 1]);
+          return { x: run[i - 1].x + (run[i].x - run[i - 1].x) * f, z: run[i - 1].z + (run[i].z - run[i - 1].z) * f };
+        });
+        const out = line.map((q, i) => {
+          const [a, b] = [line[Math.max(0, i - 3)], line[Math.min(n, i + 3)]];
           const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
           const [nx, nz] = [-(b.z - a.z) / l, (b.x - a.x) / l];
           const side = shore(q.x + nx, q.z + nz) < shore(q.x - nx, q.z - nz) ? 1 : -1;
           return { x: nx * side, z: nz * side };
         });
-        const strip = (from: number, to: number, y0: number, y1: number, tag: number, seed: number) => {
+        const ribbon = (a: number, b: number, edge: (k: number) => [near: number, far: number], y0: number, y1: number, tag: number, seed: number) => {
           s.as(tag, seed);
-          const at = (i: number, d: number, y: number) => {
-            const end = Math.min(1, Math.min(i, run.length - 1 - i) / 2.5);
-            return [run[i].x + out[i].x * d * end, y, run[i].z + out[i].z * d * end] as const;
-          };
-          s.sheet(run.flatMap((_, i) => [at(i, from, y0), at(i, to, y1)]), run.slice(1).flatMap((_, i) => [[i * 2, i * 2 + 1, i * 2 + 2], [i * 2 + 1, i * 2 + 3, i * 2 + 2]]));
+          const at = (k: number, d: number, y: number) => [line[k].x + out[k].x * d, y, line[k].z + out[k].z * d] as const;
+          const steps = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+          s.sheet(steps.flatMap((k) => { const [f, g] = edge(k); return [at(k, f, y0), at(k, g, y1)]; }), steps.slice(1).flatMap((_, i) => [[i * 2, i * 2 + 1, i * 2 + 2], [i * 2 + 1, i * 2 + 3, i * 2 + 2]]));
         };
-        strip(-0.3, 0.75, BASE + 0.012, 0.13, TAG.SAND, 1);
-        strip(0.75, 1.75, 0.13, -0.03, TAG.SAND, 1);
-        // Lines of surf rolling in.
-        strip(1.62, 1.78, 0.02, 0.035, TAG.CLOTH, 2);
-        strip(2.3, 2.44, 0.02, 0.06, TAG.CLOTH, 3);
-        strip(3.15, 3.25, 0.02, 0.06, TAG.CLOTH, 4);
+        const end = (k: number) => Math.min(1, Math.min(k, n - k) / 6);
+        ribbon(0, n, () => [-0.3, 0.03], BASE + 0.012, BASE + 0.012, TAG.SAND, 1);
+        ribbon(0, n, (k) => [0.03, 0.03 + 0.8 * end(k)], BASE + 0.012, 0.12, TAG.SAND, 1);
+        ribbon(0, n, (k) => [0.03 + 0.8 * end(k), 0.03 + 1.8 * end(k)], 0.12, -0.03, TAG.SAND, 1);
+        // Waves: rows of foam that thin out at both ends, and stop short of the rocks.
+        const foam = (from: number, to: number, d: number, wide: number, seed: number) => {
+          let [a, b] = [Math.round(from * n), Math.round(to * n)];
+          const [px, pz] = [(k: number) => line[k].x + out[k].x * d, (k: number) => line[k].z + out[k].z * d];
+          // In open water, and not where a tight bay would fold the line back on itself.
+          const clear = (k: number) => {
+            const [i, j] = [Math.max(0, k - 1), Math.min(n, k + 1)];
+            const [ux, uz] = [line[j].x - line[i].x, line[j].z - line[i].z];
+            return shore(px(k), pz(k)) < -d * 0.62 && (px(j) - px(i)) * ux + (pz(j) - pz(i)) * uz > 0.3 * (ux * ux + uz * uz);
+          };
+          while (a < b && !clear(a)) a += 1;
+          while (b > a && !clear(b)) b -= 1;
+          if (b - a < 4) return;
+          const bend = (k: number) => d + 0.13 * Math.sin(k * 0.55 + seed * 2.1) + 0.07 * Math.sin(k * 1.3 + seed);
+          ribbon(a, b, (k) => { const w = wide * Math.max(0, Math.sin((Math.PI * (k - a)) / (b - a))) ** 0.6; return [bend(k) - w * 0.35, bend(k) + w]; }, 0.024, 0.05, TAG.CLOTH, seed);
+        };
+        foam(0.03, 0.97, 1.62, 0.17, 2);
+        foam(0.08, 0.52, 2.35, 0.13, 3);
+        foam(0.55, 0.95, 2.6, 0.14, 4);
+        foam(0.22, 0.8, 3.5, 0.12, 5);
+        foam(0.1, 0.42, 4.7, 0.1, 6);
       }
       run = [];
     };

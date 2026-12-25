@@ -6,7 +6,7 @@ import {
   school, SKYLINE, slabTower, stadium, station, sydneyTower, townHall, warship, wharf, yacht,
 } from "./landmarks";
 import { rng, Solids, TAG } from "./solids";
-import { buildTerrain, GRID, type Terrain } from "./terrain";
+import { buildTerrain, type Terrain } from "./terrain";
 
 /** Turn local +z towards a compass bearing in degrees. */
 export const facing = (bearing: number) => Math.PI - (bearing * Math.PI) / 180;
@@ -162,11 +162,12 @@ export function buildCity(): City {
 
   // Red-roofed suburbs. Fewer, larger houses read better than thousands of specks.
   const pitch = 1.62;
-  const span = Math.floor(GRID.size / pitch);
+  const field = { x: -86, z: -84, size: 176 };
+  const span = Math.floor(field.size / pitch);
   for (let j = 0; j < span; j += 1) {
     for (let i = 0; i < span; i += 1) {
-      const x = GRID.x + (i + (j % 2) * 0.5 + (random() - 0.5) * 0.55) * pitch;
-      const z = GRID.z + (j + (random() - 0.5) * 0.55) * pitch;
+      const x = field.x + (i + (j % 2) * 0.5 + (random() - 0.5) * 0.55) * pitch;
+      const z = field.z + (j + (random() - 0.5) * 0.55) * pitch;
       const far = Math.hypot(x, z);
       const [r1, r2, r3] = [random(), random(), random()];
       if (far > 78 || r1 < 0.1 + Math.max(0, far - 40) * 0.012) continue;
@@ -195,11 +196,11 @@ export function buildCity(): City {
     } else s.as(TAG.TREE, seed).ball(0.34 * k, x, y + 0.3 * k, z, 0.88, 7, 4);
   };
   const tp = 0.98;
-  const ts = Math.floor(GRID.size / tp);
+  const ts = Math.floor(field.size / tp);
   for (let j = 0; j < ts; j += 1) {
     for (let i = 0; i < ts; i += 1) {
-      const x = GRID.x + (i + (random() - 0.5) * 0.9) * tp;
-      const z = GRID.z + (j + (random() - 0.5) * 0.9) * tp;
+      const x = field.x + (i + (random() - 0.5) * 0.9) * tp;
+      const z = field.z + (j + (random() - 0.5) * 0.9) * tp;
       const [r1, r2] = [random(), random()];
       const far = Math.hypot(x, z);
       if (far > 74) continue;

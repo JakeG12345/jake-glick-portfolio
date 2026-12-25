@@ -8,7 +8,7 @@ export const WATERCOLOUR: StyleDef = {
   sun: { up: 42 },
   palette: palette("#dcd3c4", {
     WATER: "#6fb2c9", LAND: "#ecdfc2", PARK: "#a9c274", SAND: "#f3dd9f", ROCK: "#cda878", PAVE: "#e9e0d0", GLASS: "#a9c3d2", TOWER: "#ded2c0", STONE: "#e3c393", TILE: "#dd8157", SLATE: "#b9b7b8", WALL: "#f3e7cf",
-    STEEL: "#7a8797", DECK: "#8d8f97", SAIL: "#fbf8f0", FOYER: "#a8703a", PODIUM: "#dcae92", TREE: "#7ea457", PINE: "#5c8a62", GOLD: "#eebb4a", WHITE: "#fbf7ee", GREEN: "#4c9072", YELLOW: "#f6d05e", RED: "#dc5b46",
+    STEEL: "#7a8797", DECK: "#8d8f97", SAIL: "#fbf8f0", FOYER: "#7189a3", PODIUM: "#dcae92", TREE: "#7ea457", PINE: "#5c8a62", GOLD: "#eebb4a", WHITE: "#fbf7ee", GREEN: "#4c9072", YELLOW: "#f6d05e", RED: "#dc5b46",
     CLOTH: "#fffdf6", DARK: "#5a5a66", GRAVE: "#f6f2e8", POOL: "#5ec3cb", ACCENT: "#ef7f55",
   }),
   ui: { bg: "rgba(253, 250, 242, 0.95)", fg: "#2f3b55", accent: "#2f7390", accentInk: "#ffffff", sky: "#f9f5ea", radius: "14px", border: "0", font: '"Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif' },
@@ -49,7 +49,7 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     line = max(e.x * 0.72, e.y * 0.42) * (0.35 + 0.65 * broken) * mix(1.0, 0.3, away);
     vec2 f = onFace(s);
     float k = max(0.0, toSun(s));
-    float sh = lit(s.p + vec3(wander(s.p.xz * 1.4).x, 0.0, wander(s.p.xz * 1.4).y) * 0.16, s.n);
+    float sh = s.lamp ? 1.0 : lit(s.p + vec3(wander(s.p.xz * 1.4).x, 0.0, wander(s.p.xz * 1.4).y) * 0.16, s.n);
     float shade = 1.0 - smoothstep(0.02, 0.5, k * sh);
     if (s.tag == WATER) {
       float d = -s.shore;

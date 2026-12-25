@@ -155,11 +155,11 @@ export class Painter {
       glslVersion: THREE.GLSL3,
       depthTest: false,
       depthWrite: false,
-      uniforms: { tP: { value: this.picture.texture }, tGlow: { value: this.glow[1].texture }, uTexel: { value: new THREE.Vector2() }, uSoft: { value: 1 }, uGlow: { value: 0 }, uTilt: { value: 0 }, tStill: { value: this.still.texture }, uReveal: { value: 1 }, uFrom: { value: new THREE.Vector2() }, uShape: { value: 1 } },
+      uniforms: { tP: { value: this.picture.texture }, tGlow: { value: this.glow[1].texture }, uTexel: { value: new THREE.Vector2() }, uSoft: { value: 1 }, uGlow: { value: 0 }, uTilt: { value: new THREE.Vector2() }, tStill: { value: this.still.texture }, uReveal: { value: 1 }, uFrom: { value: new THREE.Vector2() }, uShape: { value: 1 } },
       vertexShader: "out vec2 uv0; void main(){ uv0 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       // A small edge smoother, after Timothy Lottes' FXAA.
       fragmentShader: `
-        precision highp float; in vec2 uv0; out vec4 o; uniform sampler2D tP, tGlow; uniform vec2 uTexel; uniform float uSoft, uGlow, uTilt, uReveal, uShape; uniform sampler2D tStill; uniform vec2 uFrom;
+        precision highp float; in vec2 uv0; out vec4 o; uniform sampler2D tP, tGlow; uniform vec2 uTexel; uniform float uSoft, uGlow, uReveal, uShape; uniform vec2 uTilt; uniform sampler2D tStill; uniform vec2 uFrom;
         float l(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
         vec3 lift(vec3 c) { if (uGlow <= 0.0) return c; vec3 g = texture(tGlow, uv0).rgb * uGlow; return 1.0 - (1.0 - c) * (1.0 - min(g, 0.95)); }
         /** A new style opens in a circle over the old one. */
@@ -174,7 +174,7 @@ export class Painter {
         void main() {
           vec3 m = texture(tP, uv0).rgb;
           if (uSoft < 0.5) { o = show(lift(m)); return; }
-          float blur = uTilt * (smoothstep(0.6, 1.0, uv0.y) + smoothstep(0.34, 0.0, uv0.y) * 0.8);
+          float blur = uTilt.x * smoothstep(0.6, 1.0, uv0.y) + uTilt.y * smoothstep(0.34, 0.0, uv0.y) * 0.8;
           if (blur > 0.02) {
             vec3 sum = m; float n = 1.0;
             for (int i = 0; i < 18; i++) {
@@ -272,7 +272,6 @@ export class Painter {
     this.finish.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.finish.uniforms.uSoft.value = style.soft ?? 1;
     this.finish.uniforms.uGlow.value = style.glow ?? 0;
-    this.finish.uniforms.uTilt.value = style.tilt ?? 0;
   }
 
   /** Shadows are only drawn again when the light or the city has moved. */
@@ -320,6 +319,9 @@ export class Painter {
     this.fit(style);
     this.shadows(style);
     camera.updateMatrixWorld();
+    // The far edge only blurs from high up; lower down that is where the picture hangs.
+    const high = THREE.MathUtils.smoothstep(camera.position.y, 7, 20);
+    this.finish.uniforms.uTilt.value.set(high, 0.35 + 0.65 * high).multiplyScalar(style.tilt ?? 0);
     u.uTime.value = time;
     u.uEye.value.copy(camera.position);
     camera.getWorldDirection(u.uLook.value);
@@ -335,6 +337,7 @@ export class Painter {
     if (style.mirror) {
       const m = this.mirrorCam;
       m.copy(camera, false);
+      m.layers.mask = camera.layers.mask;
       m.position.y = -camera.position.y;
       const flip = new THREE.Matrix4().makeScale(1, -1, 1);
       // Reflect the whole view through the water, then flip sideways to keep triangles the right way round.

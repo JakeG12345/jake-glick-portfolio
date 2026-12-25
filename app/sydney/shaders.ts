@@ -28,7 +28,7 @@ struct Surf {
   float far;   // how far away
   vec3 ray;    // direction we are looking
   float shore; // distance to the shoreline, for ground and water
-  bool lamp;   // lit from within: picture frames and the face of Luna Park
+  bool lamp;   // lit from within: picture frames, the school flag and the face of Luna Park
 };
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -60,7 +60,7 @@ Surf fill(vec4 a, vec4 b, vec3 p, vec3 ray, float d) {
   s.curve = raw >> 5;
   s.id = floor(b.y * 255.0 + 0.5);
   s.uv = b.zw;
-  s.lamp = s.tag == FRAME || s.tag == SHEET || (s.id >= 156.0 && s.id <= 165.0 && (s.tag == YELLOW || s.tag == RED || s.tag == GOLD || s.tag == WHITE || s.tag == POOL));
+  s.lamp = s.tag == FRAME || s.tag == SHEET || (s.tag == ACCENT && s.id == 2.0) || (s.id >= 156.0 && s.id <= 165.0 && (s.tag == YELLOW || s.tag == RED || s.tag == GOLD || s.tag == WHITE || s.tag == POOL));
   s.n = openN(a);
   s.shore = 0.0;
   if (s.tag == LAND || s.tag == WATER || s.tag == ROCK) {

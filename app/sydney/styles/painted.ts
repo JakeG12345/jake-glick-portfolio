@@ -8,7 +8,7 @@ export const PAINTED: StyleDef = {
   sun: { up: 42 },
   palette: palette("#f7c8a0", {
     WATER: "#1b6fd0", LAND: "#f6b26b", PARK: "#3fae5a", SAND: "#ffe07a", ROCK: "#e0662e", PAVE: "#f5c9b0", GLASS: "#3aa7d8", TOWER: "#f3a7b8", STONE: "#f2a33c", TILE: "#e8452f", SLATE: "#8a6fc0", WALL: "#fff0c9",
-    STEEL: "#1a2a6c", DECK: "#22307a", SAIL: "#fffdf4", FOYER: "#ff8a2a", PODIUM: "#ef7f6a", TREE: "#1f8f5a", PINE: "#127050", GOLD: "#ffc82e", WHITE: "#fffdf4", GREEN: "#0f8a5f", YELLOW: "#ffd23f", RED: "#e8303a",
+    STEEL: "#1a2a6c", DECK: "#22307a", SAIL: "#fffdf4", FOYER: "#2a48b0", PODIUM: "#ef7f6a", TREE: "#1f8f5a", PINE: "#127050", GOLD: "#ffc82e", WHITE: "#fffdf4", GREEN: "#0f8a5f", YELLOW: "#ffd23f", RED: "#e8303a",
     CLOTH: "#fffdf4", DARK: "#18205a", GRAVE: "#fffdf4", POOL: "#19c3d6", ACCENT: "#ff5a8a",
   }),
   ui: { bg: "#fffdf4", fg: "#16205c", accent: "#d92a60", accentInk: "#ffffff", sky: "#1b6fd0", radius: "18px", border: "2.5px solid #16205c", font: '"Avenir Next", Avenir, "Segoe UI", sans-serif' },
@@ -32,9 +32,9 @@ vec3 colour(Surf s) {
     float d = -s.shore;
     c = mix(vec3(0.16, 0.78, 0.8), vec3(0.1, 0.42, 0.84), smoothstep(0.2, 2.6, d + noise(s.p.xz * 0.8)));
     c = mix(c, vec3(0.1, 0.24, 0.68), smoothstep(3.0, 9.0, d + 3.0 * noise(s.p.xz * 0.35)) * 0.75);
-    float h = noise(s.p.xz * vec2(1.3, 1.3) + 5.0);
-    c = mix(c, vec3(0.45, 0.88, 0.92), smoothstep(0.72, 0.8, h));
-    c = mix(c, vec3(1.0, 0.62, 0.66), smoothstep(0.82, 0.86, noise(s.p.xz * 1.1 + 40.0)) * 0.9);
+    float h = noise(s.p.xz * vec2(1.3, 1.3) + 5.0), close = smoothstep(46.0, 20.0, s.far);
+    c = mix(c, vec3(0.45, 0.88, 0.92), smoothstep(0.72, 0.8, h) * (0.35 + 0.65 * close));
+    c = mix(c, vec3(1.0, 0.62, 0.66), smoothstep(0.82, 0.86, noise(s.p.xz * 1.1 + 40.0)) * 0.9 * close);
     return mix(c, vec3(0.12, 0.14, 0.5), (1.0 - sh) * 0.5);
   }
   if (s.tag == LAND) c = mix(c, vec3(0.99, 0.82, 0.45), noise(s.p.xz * 0.5));
@@ -49,8 +49,10 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
   vec2 pt = gl_FragCoord.xy / uPx;
   vec3 c = colour(s) * 0.9;
   float relief = 0.0;
+  // A smaller brush for the view from high up.
+  float high = smoothstep(10.0, 34.0, uEye.y);
   for (int layer = 0; layer < 2; layer++) {
-    float size = layer == 0 ? 15.0 : 8.0;
+    float size = layer == 0 ? mix(15.0, 8.0, high) : mix(8.0, 4.6, high);
     vec2 cell = floor(pt / size);
     float top = -1.0;
     vec3 best = c;

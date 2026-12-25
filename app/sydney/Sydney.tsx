@@ -41,6 +41,7 @@ export default function Sydney() {
           if (r.moving) setMore(false);
         }, () => setMore(true), pins.current);
         tour.current = next;
+        Object.assign(window, { tour: next }); // TEMPORARY, for checks
         setStyle(first);
         setReady(true);
         if (stop > 0) next.jump(stop - 1);
@@ -105,7 +106,7 @@ export default function Sydney() {
         <div className={styles.strip} role="group" aria-label="Drawing style">
           {STYLES.map((s, i) => (
             <button key={s.id} aria-pressed={i === style} aria-label={`${i + 1}. ${s.name}`} onClick={(e) => choose(i, e)}>
-              <Image src={`/sydney/${s.id}.jpg`} alt="" width={96} height={96} unoptimized />
+              <Image src={`/sydney/${s.id}.jpg`} alt="" width={160} height={160} unoptimized />
               <b>{i + 1}</b>
             </button>
           ))}

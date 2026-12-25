@@ -17,7 +17,8 @@ export default function Lab() {
     host.current!.appendChild(painter.renderer.domElement);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.4, 600);
     const all = [CLAY, ...STYLES];
-    const draw = (eye: number[], look: number[], fov = 45, id = "clay", time = 0) => {
+    const draw = (eye: number[], look: number[], fov = 45, id = "clay", time = 0, sun = 305) => {
+      painter.bearing = sun;
       const { innerWidth: w, innerHeight: h } = window;
       painter.resize(w, h, window.devicePixelRatio);
       camera.aspect = w / h; camera.fov = fov; camera.updateProjectionMatrix();

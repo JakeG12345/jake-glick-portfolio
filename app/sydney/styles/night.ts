@@ -47,7 +47,7 @@ vec3 matter(Surf s, float open) {
   if (built(s.tag) && abs(s.n.y) < 0.5) {
     bool tall = s.tag == GLASS || s.tag == TOWER;
     vec3 w = panes(s, tall ? vec2(0.13, 0.15) : vec2(0.16, 0.19), tall ? vec2(0.12, 0.2) : vec2(0.25, 0.27));
-    float mood = hash1(s.id * 3.1), on = step(s.tag == GLASS ? 0.5 : 0.56, w.y);
+    float mood = hash1(s.id * 3.1), on = step(s.tag == GLASS ? 0.5 : s.tag == WALL ? 0.3 : 0.56, w.y);
     vec3 lamp = mix(vec3(1.0, 0.7, 0.34), mix(vec3(0.72, 0.86, 1.0), vec3(1.0, 0.86, 0.62), mood), step(0.35, mood));
     vec3 lights = lamp * (w.x * on * (0.45 + 0.75 * fract(w.y * 13.0)));
     o2 += mix(lamp * 0.2, lights, w.z);
@@ -80,8 +80,10 @@ vec3 matter(Surf s, float open) {
   }
   if (s.tag == TREE) {
     // Fairy lights in the Botanic Garden.
-    float h = hash(floor(onFace(s) * 9.0) + s.id);
-    o2 += party(h * 3.0 + s.id * 0.1) * step(0.86, h) * smoothstep(40.0, 12.0, s.far) * (0.6 + 0.4 * sin(uTime * 2.0 + h * 50.0));
+    vec2 q = onFace(s) * 5.5, i = floor(q);
+    float h = hash(i + s.id), size = max(0.09, grain(s) * 4.6);
+    float d = length(fract(q) - 0.5 - (vec2(hash(i + 3.0), hash(i + 6.0)) - 0.5) * 0.6);
+    o2 += party(h * 3.0 + s.id * 0.1) * step(0.5, h) * smoothstep(size * 1.3, size * 0.4, d) * smoothstep(34.0, 14.0, s.far) * (0.75 + 0.35 * sin(uTime * 2.0 + h * 50.0));
   }
   if (s.tag == STEEL && s.p.y > 1.2 && s.id >= 9.0 && s.id <= 15.0) {
     // Light runs along the arch of the Bridge.

@@ -94,6 +94,7 @@ export class Tour {
     this.painter = new Painter({ city: this.city.group, field: this.city.field, zones: this.city.zones });
     this.host.appendChild(this.painter.renderer.domElement);
     this.style = first;
+    this.camera.layers.enable(1);
     const used: Record<string, number> = {};
     const frame = new Solids();
     stand(frame);
@@ -104,6 +105,7 @@ export class Tour {
       const mesh = new THREE.Mesh(shared);
       mesh.visible = false;
       mesh.frustumCulled = false;
+      mesh.layers.set(1); // Seen, but casts no shadow.
       this.city.group.add(mesh);
       const sheet = new THREE.Mesh(new THREE.PlaneGeometry(PICTURE.w, PICTURE.h), this.sheetMaterial(pictureTexture(stop, () => { this.wake = 2; })));
       sheet.visible = false;
@@ -167,14 +169,16 @@ export class Tour {
     // The picture hangs in the sky; the landmark stands clear below it.
     const wideness = wide ? Math.min(0.36 * w, 0.46 * h * (PICTURE.w / PICTURE.h)) : Math.min(0.88 * w, 0.36 * h * (PICTURE.w / PICTURE.h));
     const tall = (wideness * PICTURE.h) / PICTURE.w;
-    const [fx, fy] = wide ? [0.97 - wideness / 2 / w, (92 + tall / 2) / h] : [0.5, (76 + tall / 2) / h];
+    const side = site.left ? -1 : 1;
+    const [fx, fy] = wide ? [0.5 + side * (0.47 - wideness / 2 / w), (92 + tall / 2) / h] : [0.5, (76 + tall / 2) / h];
     const free = wide ? [0.4, 0.86] : [(88 + tall) / h, 1 - 146 / h];
     const horizon = free[0] + (free[1] - free[0]) * site.sky;
-    const yaw = bearing + (wide ? Math.atan(0.3 * tan * aspect) : 0);
+    const yaw = bearing + (wide ? side * Math.atan(0.3 * tan * aspect) : 0);
     const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan((1 - 2 * horizon) * tan), -yaw, 0, "YXZ"));
     const away = PICTURE.w / ((wideness / w) * 2 * tan * aspect);
     s.hang.set((2 * fx - 1) * tan * aspect * away, (1 - 2 * fy) * tan * away, -away).applyQuaternion(turn).add(eye);
-    s.yaw = Math.atan2(eye.x - s.hang.x, eye.z - s.hang.z);
+    // Nearly square to the screen, so screenshots stay easy to read.
+    s.yaw = -yaw + (wide ? -side * 0.06 : 0);
     return { eye, turn, fov: FOV, sun: site.sun };
   }
 
@@ -343,16 +347,13 @@ export class Tour {
     this.drag.lean += (want - this.drag.lean) * Math.min(1, dt * (this.drag.on ? 14 : 5));
     this.place(this.clock.now);
 
-    let rising = false;
     this.stands.forEach((s, i) => {
       const goal = i === this.stop && this.flight.t > 0.5 ? 1 : 0;
       if (s.down === goal && goal === (s.mesh.visible ? 1 : 0)) return;
       s.down = this.calm ? goal : goal > s.down ? Math.min(1, s.down + dt * 1.1) : Math.max(0, s.down - dt * 2.4);
-      rising = true;
       s.mesh.visible = s.sheet.visible = s.down > 0;
       this.hang(s);
     });
-    if (rising) this.painter.redrawShadows();
     if (!this.calm) sail(this.city.boats, this.clock.now);
     this.painter.render(this.style, this.camera, this.clock.now, dt);
     this.pin();

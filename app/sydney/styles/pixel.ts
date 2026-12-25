@@ -10,7 +10,7 @@ export const PIXEL: StyleDef = {
   sun: { up: 42 },
   palette: palette("#c9c2b4", {
     WATER: "#2f7fd0", LAND: "#8fc85a", PARK: "#5fb04a", SAND: "#f6dd8c", ROCK: "#a8754a", PAVE: "#cfc9bd", GLASS: "#6fb0e6", TOWER: "#d9d4cc", STONE: "#d8a868", TILE: "#e2603c", SLATE: "#8b90a6", WALL: "#fbeccb",
-    STEEL: "#5b6b8c", DECK: "#4b5168", SAIL: "#ffffff", FOYER: "#a5622c", PODIUM: "#d98d6c", TREE: "#3f9440", PINE: "#2a7048", GOLD: "#f8c23a", WHITE: "#ffffff", GREEN: "#1f7a52", YELLOW: "#ffd84a", RED: "#e23c36",
+    STEEL: "#5b6b8c", DECK: "#4b5168", SAIL: "#ffffff", FOYER: "#46598c", PODIUM: "#d98d6c", TREE: "#3f9440", PINE: "#2a7048", GOLD: "#f8c23a", WHITE: "#ffffff", GREEN: "#1f7a52", YELLOW: "#ffd84a", RED: "#e23c36",
     CLOTH: "#ffffff", DARK: "#33354a", GRAVE: "#f2f2f8", POOL: "#4fdcf0", ACCENT: "#ff7a3a",
   }),
   ui: { bg: "#ffffff", fg: "#23263d", accent: "#cf2f2a", accentInk: "#ffffff", sky: "#5aa7ec", radius: "0px", border: "3px solid #23263d", font: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' },

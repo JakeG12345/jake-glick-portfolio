@@ -13,6 +13,8 @@ export type Site = {
   sun: number;
   /** Steps forward on a wide screen, where there is room to be closer. */
   step?: number;
+  /** Hang the picture on the left on a wide screen, when something tall stands on the right. */
+  left?: boolean;
 };
 
 // Real lookouts, chosen so every stop has one unmistakable piece of Sydney in front of us.
@@ -24,14 +26,14 @@ export const SITES: Record<string, Site[]> = {
   flagship: [
     { eye: [-26.4, -16.8], high: 3.2, look: 116, sun: 340, sky: 0.14, step: 6 }, // The Bridge from Balls Head
     { eye: [-29, -3.6], high: 2.4, look: 140, sun: 285, sky: 0.5, step: 3 }, // Barangaroo from the west
-    { eye: [-7.2, -2], high: 1.9, look: 11, sun: 225, sky: 0.3, step: 2 }, // Luna Park
+    { eye: [-7.2, -2], high: 1.9, look: 11, sun: 225, sky: 0.3, step: 2, left: true }, // Luna Park
     { eye: [31, -7], high: 2.6, look: 246, sun: 30, sky: 0.3, step: 4 }, // The whole skyline from Taronga
     { eye: [36, 6], high: 3, look: 256, sun: 30, sky: 0.35 }, // Spare: Double Bay
     { eye: [49, -8], high: 3.4, look: 254, sun: 30, sky: 0.3 }, // Spare: Nielsen Park
   ],
   education: [
     { eye: [46.4, 62.2], high: 3.4, look: 318, sun: 100, sky: 0.12, step: 1 }, // Moriah College on Queens Park, with the city behind
-    { eye: [66.4, 49.4], high: 2.6, look: 320, sun: 100, sky: 0.1, step: 2 }, // Bondi Beach
+    { eye: [67.6, 50.8], high: 3.7, look: 312.5, sun: 72, sky: 0.12, step: 3 }, // Bondi Beach from the sea, with the city on the horizon
     { eye: [28, 62], high: 4, look: 322, sun: 100, sky: 0.14 }, // Spare: Centennial Park
   ],
   old: [{ eye: [57, 62.6], high: 3.2, look: 313, sun: 90, sky: 0.12, step: 2 }], // Waverley Cemetery, on the cliffs
