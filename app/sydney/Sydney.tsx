@@ -46,19 +46,18 @@ export default function Sydney() {
     const stop = Number(query.get("stop") ?? 0);
     Promise.all([import("./tour"), refreshGap()]).then(([{ Tour: Engine }, beat]) => {
       if (!live || !host.current) return;
-      try {
-        const next = new Engine(host.current, stopInfo, districtInfo, STYLES[first], (r) => {
-          setReport(r);
-          if (r.moving) setMore(false);
-        }, () => setMore(true), pins.current, beat);
-        tour.current = next;
-        setStyle(first);
-        setReady(true);
-        if (stop > 0) next.jump(stop - 1);
-        void next.warm(STYLES.filter((_, i) => i !== first));
-      } catch {
-        setFailed(true);
-      }
+      const next = new Engine(host.current, stopInfo, districtInfo, STYLES[first], (r) => {
+        setReport(r);
+        if (r.moving) setMore(false);
+      }, () => setMore(true), pins.current, beat);
+      tour.current = next;
+      setStyle(first);
+      setReady(true);
+      if (stop > 0) next.jump(stop - 1);
+      void next.warm(STYLES.filter((_, i) => i !== first));
+    }).catch(() => {
+      // No 3D on this device, or the connection dropped while loading.
+      if (live) setFailed(true);
     });
     return () => {
       live = false;
@@ -95,7 +94,7 @@ export default function Sydney() {
     <main className={styles.page} style={vars} data-stop={report.stop} data-moving={report.moving} data-ready={ready}>
       <div ref={host} className={styles.stage} aria-label={`Sydney Harbour, drawn as: ${STYLES[style].name}`} role="img" />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden />
-      {failed && <p className={styles.failed}>This browser could not start 3D. <Link href="/">See the projects instead</Link></p>}
+      {failed && <p className={styles.failed}>The map could not start here. <Link href="/">See the projects instead</Link></p>}
 
       {districtInfo.map((d, i) => {
         const src = pinImage(d.id);
