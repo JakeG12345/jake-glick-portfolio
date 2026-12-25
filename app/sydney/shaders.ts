@@ -8,13 +8,11 @@ out vec4 o;
 uniform sampler2D tN, tI, tD, mN, mI, mD, tField, tZone;
 uniform sampler2DShadow tShade;
 uniform mat4 uInv, uVP, uInvM, uMVP, uSunVP;
-uniform vec3 uEye, uSun;
+uniform vec3 uEye, uSun, uLook;
 uniform vec2 uRes;
-uniform float uPx, uTime, uFar, uNear, uGlow;
+uniform float uPx, uTime, uFar, uNear, uUnit;
 uniform vec4 uGrid;
 uniform vec3 uPal[32];
-uniform vec4 uZoneAt[4];
-uniform vec3 uZoneCol[4];
 
 const int SKY = 0, WATER = 1, LAND = 2, PARK = 3, SAND = 4, ROCK = 5, PAVE = 6, GLASS = 7, TOWER = 8, STONE = 9, TILE = 10, SLATE = 11,
   WALL = 12, STEEL = 13, DECK = 14, SAIL = 15, FOYER = 16, PODIUM = 17, TREE = 18, PINE = 19, GOLD = 20, WHITE = 21, GREEN = 22,
@@ -22,6 +20,7 @@ const int SKY = 0, WATER = 1, LAND = 2, PARK = 3, SAND = 4, ROCK = 5, PAVE = 6, 
 
 struct Surf {
   int tag;     // what it is made of
+  int curve;   // 0 flat, 1 an arc, 3 a full circle
   float id;    // which object
   vec2 uv;     // where on it
   vec3 n;      // which way it faces
@@ -29,6 +28,7 @@ struct Surf {
   float far;   // how far away
   vec3 ray;    // direction we are looking
   float shore; // distance to the shoreline, for ground and water
+  bool lamp;   // lit from within: picture frames and the face of Luna Park
 };
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -55,16 +55,21 @@ Surf fill(vec4 a, vec4 b, vec3 p, vec3 ray, float d) {
   s.ray = ray;
   s.p = p;
   s.far = length(p - uEye);
-  s.tag = d >= 1.0 ? SKY : int(b.x * 255.0 + 0.5);
+  int raw = int(b.x * 255.0 + 0.5);
+  s.tag = d >= 1.0 ? SKY : raw & 31;
+  s.curve = raw >> 5;
   s.id = floor(b.y * 255.0 + 0.5);
   s.uv = b.zw;
+  s.lamp = s.tag == FRAME || s.tag == SHEET || (s.id >= 156.0 && s.id <= 165.0 && (s.tag == YELLOW || s.tag == RED || s.tag == GOLD || s.tag == WHITE || s.tag == POOL));
   s.n = openN(a);
   s.shore = 0.0;
   if (s.tag == LAND || s.tag == WATER || s.tag == ROCK) {
-    s.shore = shoreAt(p.xz);
+    vec2 q = (p.xz - uGrid.xy) / uGrid.z;
+    bool known = q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0;
+    // Past the edge of the map it is simply sea, or simply land.
+    s.shore = s.tag == WATER ? (known ? min(0.0, shoreAt(p.xz)) : -9.0) : (known ? shoreAt(p.xz) : 9.0);
     if (s.tag == LAND) {
-      vec2 q = (p.xz - uGrid.xy) / uGrid.z;
-      if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) {
+      if (known) {
         vec3 z = texture(tZone, q).rgb;
         if (z.g > 0.5 && s.shore < 1.25) s.tag = SAND;
         else if (z.r > 0.5) s.tag = PARK;
@@ -105,9 +110,11 @@ float lit(vec3 p, vec3 n) {
   s += texture(tShade, vec3(c.xy + vec2(0.6, 0.6) * t, c.z));
   return s * 0.25;
 }
+float toSun(Surf s) { return s.lamp ? 0.92 : dot(s.n, uSun); }
+float sunOn(Surf s) { return s.lamp ? 1.0 : lit(s.p, s.n); }
 /** x: outline against something further off, y: a crease or a change of material. */
-vec2 edges(Surf s, float w) {
-  ivec2 px = ivec2(gl_FragCoord.xy);
+vec2 edges(Surf s, vec2 at, float w) {
+  ivec2 px = ivec2(at);
   int r = max(1, int(w + 0.5));
   ivec2 step4[4] = ivec2[4](ivec2(r, 0), ivec2(-r, 0), ivec2(0, r), ivec2(0, -r));
   float sil = 0.0, crease = 0.0;
@@ -117,11 +124,11 @@ vec2 edges(Surf s, float w) {
     if (q.tag == SKY || s.tag == SKY) { sil = 1.0; continue; }
     float gap = abs(dot(s.n, q.p - s.p));
     float reach = s.far * 0.012 + 0.03;
-    float jump = smoothstep(reach, reach * 2.2, gap);
-    sil = max(sil, jump);
-    float turn = smoothstep(0.12, 0.45, 1.0 - dot(s.n, q.n));
-    float swap = s.tag != q.tag || s.id != q.id ? 1.0 : 0.0;
-    crease = max(crease, max(turn, swap));
+    sil = max(sil, smoothstep(reach, reach * 2.2, gap));
+    // Curved things such as sails and leaves only show their outline.
+    bool same = s.tag == q.tag && s.id == q.id;
+    float turn = smoothstep(0.12, 0.45, 1.0 - dot(s.n, q.n)) * (same && (s.tag == SAIL || s.tag == TREE) ? 0.0 : 1.0);
+    crease = max(crease, max(turn, same ? 0.0 : 1.0));
   }
   return vec2(sil, crease);
 }
@@ -141,5 +148,34 @@ float hollow(Surf s, float radius) {
   }
   return clamp(1.0 - a / 9.0 * 2.4, 0.0, 1.0);
 }
+/** Along a wall and up it; flat ground uses east and south. */
+vec2 onFace(Surf s) {
+  if (abs(s.n.y) > 0.7) return s.p.xz;
+  if (s.curve > 0) return vec2(s.uv.x * (s.curve == 3 ? 4.8 : 1.6), s.p.y);
+  vec2 t = normalize(vec2(-s.n.z, s.n.x));
+  return vec2(dot(s.p.xz, t), s.p.y);
+}
+/** World size of one screen pixel on this surface. */
+float grain(Surf s) { return s.far * uUnit / max(0.12, abs(dot(s.n, s.ray))); }
+/** Windows: x is glass, y is a random number for that window, z fades out when they get too small to draw. */
+vec3 panes(Surf s, vec2 pitch, vec2 frame) {
+  vec2 c = onFace(s) / pitch;
+  float g = grain(s);
+  vec2 w = g / pitch, f = abs(fract(c) - 0.5);
+  vec2 m = smoothstep(0.5 - frame + w, 0.5 - frame - w, f);
+  return vec3(m.x * m.y, hash(floor(c) + s.id * 3.7), 1.0 - smoothstep(0.35, 0.8, max(w.x, w.y)));
+}
+/**
+ * Pen strokes locked to the surface but a steady distance apart on the page.
+ * c runs across the strokes; every second one fades as we move away.
+ */
+float strokes(float c, float g, float gap, float weight) {
+  float l = log2(max(1e-6, gap * uPx * g)), k = exp2(floor(l)), t = fract(l);
+  float x = c / k, i = floor(x + 0.5), d = abs(x - i) * k / g;
+  float w = weight * uPx * (mod(i, 2.0) > 0.5 ? 1.0 - t : 1.0);
+  return w < 0.05 ? 0.0 : clamp(w * 0.5 + 0.5 - d, 0.0, 1.0) * min(1.0, w);
+}
 vec3 mixs(vec3 a, vec3 b, float t) { return mix(a, b, clamp(t, 0.0, 1.0)); }
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+bool built(int t) { return t == GLASS || t == TOWER || t == STONE || t == WALL; }
 `;

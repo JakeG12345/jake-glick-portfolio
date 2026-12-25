@@ -27,6 +27,7 @@ export function sydneyTower(s: Solids) {
 /** The twisting three-petal tower at Barangaroo. */
 export function crownTower(s: Solids) {
   const h = 6.7;
+  s.wrap = true;
   s.as(TAG.GLASS, 60).patch(36, 22, (u, v) => {
     const y = v * h;
     const a = u * Math.PI * 2;
@@ -37,6 +38,7 @@ export function crownTower(s: Solids) {
     const slope = v > 0.93 ? ((v - 0.93) / 0.07) * 0.5 * Math.max(0, Math.cos(a - 2.4)) : 0;
     return [Math.cos(a) * r, y + slope, -Math.sin(a) * r];
   });
+  s.wrap = false;
   s.as(TAG.WHITE, 61).cyl(0.36, 0.44, 0.12, 0, h - 0.06, 0, 16);
   s.as(TAG.STONE, 62).prism(poly(18, 1.45), 0, 0.62);
   s.prism(poly(18, 1.2), 0.62, 0.82);
@@ -116,7 +118,7 @@ export const SKYLINE: [name: string, lng: number, lat: number, draw: (s: Solids)
   ["International 3", 0.2023, 0.8667, (s) => slabTower(s, 1.2, 1.45, 3.9, TAG.GLASS, 111, 1)],
   ["Suncorp", 0.2071, 0.8662, (s) => slabTower(s, 1.15, 1.1, 4.7, TAG.TOWER, 113, 4)],
   ["Martin Place", 0.2110, 0.8693, (s) => slabTower(s, 1.05, 1.0, 4.0, TAG.GLASS, 115, 3)],
-  ["Blues Point", 0.2036, 0.8490, (s) => slabTower(s, 0.5, 0.62, 1.95, TAG.TOWER, 117, 3)],
+  ["Blues Point", 0.2027, 0.8474, (s) => slabTower(s, 0.5, 0.62, 1.95, TAG.TOWER, 117, 3)],
   ["UTS", 0.2010, 0.8838, (s) => slabTower(s, 1.1, 1.0, 3.1, TAG.TOWER, 119, 1)],
 ];
 

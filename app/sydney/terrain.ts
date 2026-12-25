@@ -44,7 +44,7 @@ const PARKS: LngLat[][] = [
   [[0.2596, 0.812], [0.276, 0.8052], [0.2756, 0.8126], [0.2614, 0.8184]],
   // Bondi golf links and Waverley Cemetery
   [[0.2852, 0.8826], [0.288, 0.883], [0.2874, 0.8926], [0.2846, 0.89]],
-  [[0.2676, 0.9046], [0.2716, 0.9056], [0.2722, 0.9104], [0.2672, 0.9098]],
+  [[0.2664, 0.9044], [0.2716, 0.905], [0.2726, 0.912], [0.2664, 0.9116]],
 ];
 
 const BEACHES: LngLat[][] = [
@@ -249,7 +249,8 @@ export function buildTerrain(s: Solids): Terrain {
     if (d <= 0.2) return 0;
     let h = 0;
     for (const hill of hills) {
-      const q = ((x - hill.x) ** 2 + (z - hill.z) ** 2) / hill.r;
+      // Pushed about a little so no hill is a perfect circle.
+      const q = (((x - hill.x) ** 2 + (z - hill.z) ** 2) / hill.r) * (1 + 0.3 * Math.sin(x * 0.33 + z * 0.19 + hill.x) + 0.24 * Math.sin(z * 0.41 - x * 0.23 + hill.z));
       if (q < 6) h = Math.max(h, hill.h * Math.exp(-q * 0.75));
     }
     // The ocean side drops away as a cliff; the harbour side slopes.
@@ -267,6 +268,40 @@ export function buildTerrain(s: Solids): Terrain {
   });
 
   const [parks, beaches, paved] = [world(PARKS), world(BEACHES), world(PAVED)];
+  // Beaches run down into the water instead of ending in a wall.
+  const inBeach = (q: Point) => beaches.some((ring) => inside(ring, q.x, q.z));
+  for (const ring of LAND) {
+    let run: Point[] = [];
+    const lay = () => {
+      if (run.length > 3) {
+        const out = run.map((q, i) => {
+          const [a, b] = [run[Math.max(0, i - 1)], run[Math.min(run.length - 1, i + 1)]];
+          const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          const [nx, nz] = [-(b.z - a.z) / l, (b.x - a.x) / l];
+          const side = shore(q.x + nx, q.z + nz) < shore(q.x - nx, q.z - nz) ? 1 : -1;
+          return { x: nx * side, z: nz * side };
+        });
+        const strip = (from: number, to: number, y0: number, y1: number, tag: number, seed: number) => {
+          s.as(tag, seed);
+          const at = (i: number, d: number, y: number) => {
+            const end = Math.min(1, Math.min(i, run.length - 1 - i) / 2.5);
+            return [run[i].x + out[i].x * d * end, y, run[i].z + out[i].z * d * end] as const;
+          };
+          s.sheet(run.flatMap((_, i) => [at(i, from, y0), at(i, to, y1)]), run.slice(1).flatMap((_, i) => [[i * 2, i * 2 + 1, i * 2 + 2], [i * 2 + 1, i * 2 + 3, i * 2 + 2]]));
+        };
+        strip(-0.3, 0.75, BASE + 0.012, 0.13, TAG.SAND, 1);
+        strip(0.75, 1.75, 0.13, -0.03, TAG.SAND, 1);
+        // Lines of surf rolling in.
+        strip(1.62, 1.78, 0.02, 0.035, TAG.CLOTH, 2);
+        strip(2.3, 2.44, 0.02, 0.06, TAG.CLOTH, 3);
+        strip(3.15, 3.25, 0.02, 0.06, TAG.CLOTH, 4);
+      }
+      run = [];
+    };
+    for (const q of ring) { if (inBeach(q)) run.push(q); else lay(); }
+    lay();
+  }
+
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1024;
   const c = canvas.getContext("2d")!;

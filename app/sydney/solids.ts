@@ -32,6 +32,10 @@ export class Solids {
   private m = { x: 0, y: 0, z: 0, c: 1, s: 0, k: 1 };
   tag: number = TAG.WALL;
   seed = 1;
+  /** Set while drawing a patch that closes on itself, such as a round tower. */
+  wrap = false;
+  /** Written into the spare bits of the tag: 32 for a curved surface, 96 for a full circle. */
+  private curve = 0;
 
   /** Draw inside a moved, turned and scaled frame. */
   at(x: number, y: number, z: number, ry: number, fn: () => void, k = 1) {
@@ -78,7 +82,7 @@ export class Solids {
     this.nor[i * 4] = Math.round((n[0] * c + n[2] * s) * 127);
     this.nor[i * 4 + 1] = Math.round(n[1] * 127);
     this.nor[i * 4 + 2] = Math.round((-n[0] * s + n[2] * c) * 127);
-    this.inf[i * 4] = this.tag;
+    this.inf[i * 4] = this.tag | this.curve;
     this.inf[i * 4 + 1] = this.seed;
     this.inf[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(u * 255)));
     this.inf[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(v * 255)));
@@ -176,8 +180,10 @@ export class Solids {
         const [c, s] = [Math.cos(a), Math.sin(a)];
         return this.vert([x + c * r, yy, z - s * r], [c / l, lean / l, -s / l], i / seg, v);
       });
+    this.curve = 96;
     const low = ringOf(rb, y, 0);
     const high = ringOf(Math.max(rt, 0.0001), y + h, 1);
+    this.curve = 0;
     for (let i = 0; i < seg; i += 1) this.index.push(low[i], low[i + 1], high[i + 1], low[i], high[i + 1], high[i]);
     if (rt > 0.001) {
       const tag = this.tag;
@@ -196,6 +202,7 @@ export class Solids {
   /** Smooth patch from a function of u and v, each 0 to 1. Normals follow the shape. */
   patch(nu: number, nv: number, f: (u: number, v: number) => V3, flip = false) {
     const e = 0.002;
+    this.curve = this.wrap ? 96 : 32;
     const rows: number[][] = [];
     for (let j = 0; j <= nv; j += 1) {
       rows.push([]);
@@ -214,6 +221,7 @@ export class Solids {
         rows[j].push(this.vert(f(u, v), [n[0] / l, n[1] / l, n[2] / l], u, v));
       }
     }
+    this.curve = 0;
     for (let j = 0; j < nv; j += 1) {
       for (let i = 0; i < nu; i += 1) {
         const [a, b, c, d] = [rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]];

@@ -57,7 +57,7 @@ function sails(s: Solids, shell: Shell, seed: number) {
     const e = point(0.94, 0.04 + v * 0.96, 1);
     const across = u * 2 - 1;
     const flare = (1 - v) ** 2.2 * 0.17 * (1 - across ** 2 * 0.55);
-    return [e[0] * across * 0.98, e[1], e[2] + flare - 0.02];
+    return [e[0] * across * 0.95, e[1] * 0.965, e[2] + flare - 0.03];
   });
   return { foot, back: shell.back };
 }

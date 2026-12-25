@@ -81,7 +81,7 @@ export function buildCity(): City {
   on(0.1995, 0.8765, 0, 1.7, () => { s.as(TAG.GLASS, 122).box(2.2, 0.75, 1.3, 0, 0, 0, 0, TAG.WHITE); });
 
   // North side.
-  on(0.21, 0.8472, 150, 2.5, () => lunaPark(s));
+  on(0.21, 0.8472, 186, 2.5, () => lunaPark(s));
   const northTowers: [number, number, number, number][] = [
     [0.2066, 0.8386, 3.5, 1], [0.2078, 0.8378, 3.9, 0], [0.2089, 0.8391, 2.9, 1], [0.206, 0.8369, 2.7, 0], [0.2072, 0.84, 2.6, 1], [0.2082, 0.841, 2.0, 0], [0.2096, 0.8375, 2.2, 0], [0.2074, 0.836, 3.0, 1], [0.2056, 0.84, 1.9, 0],
   ];
@@ -101,7 +101,7 @@ export function buildCity(): City {
   on(0.2253, 0.889, 10, 2.1, () => stadium(s, 1.5, 1.8, 0.14, 160));
   on(0.2247, 0.8925, 10, 1.9, () => stadium(s, 1.5, 1.6, 0, 164));
   const college = place(0.2522, 0.9008);
-  s.at(college.x, height(college.x, college.z), college.z, facing(330), () => school(s), 1.1);
+  s.at(college.x, height(college.x, college.z), college.z, facing(150), () => school(s), 1.1);
   hold(college.x, college.z, 3.4);
   on(0.2776, 0.8896, 160, 1.9, () => bondi(s), 0.95);
   on(0.2744, 0.8951, 60, 1.2, () => icebergs(s), 0.95);
@@ -113,10 +113,10 @@ export function buildCity(): City {
   // Headstones on the cliff at Waverley, facing the sea.
   const yard: { x: number; y: number; z: number; r: number }[] = [];
   const centre = place(0.2694, 0.9074);
-  for (let i = -7; i <= 7; i += 1) {
-    for (let j = -8; j <= 8; j += 1) {
-      const [x, z] = [centre.x + i * 0.52 + (random() - 0.5) * 0.12, centre.z + j * 0.6 + (random() - 0.5) * 0.14];
-      if (shore(x, z) < 0.5 || Math.abs(i) === 2 || random() < 0.12) continue;
+  for (let i = -9; i <= 9; i += 1) {
+    for (let j = -11; j <= 11; j += 1) {
+      const [x, z] = [centre.x + i * 0.44 + (random() - 0.5) * 0.1, centre.z + j * 0.5 + (random() - 0.5) * 0.12];
+      if (shore(x, z) < 0.42 || Math.abs(i) === 3 || random() < 0.1) continue;
       if (!zone(x, z).park) continue;
       yard.push({ x, y: height(x, z), z, r: random() });
     }
@@ -140,6 +140,25 @@ export function buildCity(): City {
       hold(x, z, 0.46);
     }
   }
+
+  // The Rocks and Garden Island: low sandstone, brick and sheds.
+  const low = (x0: number, z0: number, x1: number, z1: number, turn: number, step: number) => {
+    for (let x = x0; x <= x1; x += step) {
+      for (let z = z0; z <= z1; z += step * 0.86) {
+        const [px, pz] = [x + (random() - 0.5) * 0.3, z + (random() - 0.5) * 0.3];
+        if (shore(px, pz) < 0.62 || !free(px, pz, 0.5) || !zone(px, pz).paved || random() < 0.12) continue;
+        const [r1, r2] = [random(), random()];
+        s.at(px, height(px, pz), pz, turn, () => {
+          const [w, d, h] = [0.72 + r1 * 0.34, 0.56 + r2 * 0.2, 0.3 + r1 * 0.34];
+          s.as(r2 < 0.55 ? TAG.STONE : TAG.WALL, 30 + r1 * 200).box(w, h, d, 0, 0, 0, 0, TAG.SLATE);
+          s.as(r1 < 0.6 ? TAG.TILE : TAG.SLATE, 30 + r2 * 200).gable(w + 0.06, 0.2, d + 0.06, 0, h, 0, TAG.WALL);
+        });
+        hold(px, pz, 0.4);
+      }
+    }
+  };
+  low(-16, 0.8, -5, 7.4, 0.15, 1.16);
+  low(17, 5, 26, 21, -0.22, 1.5);
 
   // Red-roofed suburbs. Fewer, larger houses read better than thousands of specks.
   const pitch = 1.62;
