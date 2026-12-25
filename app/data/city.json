@@ -16,7 +16,8 @@
         "Local README privacy model"
       ],
       "color": "#22d66f"
-    }
+    },
+    "district": "flagship"
   },
   {
     "id": "jashby",
@@ -26,7 +27,8 @@
     "content": {
       "zone": "Bondi Junction spreadsheet campus",
       "detail": "Jashby gets the spreadsheet campus: the long-running founder thread around turning Excel and Google Sheets learning into levels, daily challenges, onboarding, analytics, and real user loops."
-    }
+    },
+    "district": "flagship"
   },
   {
     "id": "quantium-work-experience",
@@ -55,7 +57,8 @@
       "source": "Attached DOCX",
       "color": "#2f8ec7",
       "links": []
-    }
+    },
+    "district": "about"
   },
   {
     "id": "dover-heights-home",
@@ -113,7 +116,8 @@
       "source": "User request",
       "color": "#2f68c8",
       "links": []
-    }
+    },
+    "district": "education"
   },
   {
     "id": "bondi-beach",
@@ -183,7 +187,8 @@
       "zone": "Dover garage",
       "detail": "Car Lifestory sits by the Dover Heights home marker because the product starts from a real car-history problem: ownership paperwork, service records, costs, exports, and scan-to-form entry."
     },
-    "hidden": true
+    "hidden": true,
+    "district": "flagship"
   },
   {
     "id": "what-the-puck",
@@ -193,7 +198,8 @@
     "content": {
       "zone": "Sports field",
       "detail": "What The Puck sits beside the football pitch as the public-game landmark: Unity, C#, mobile launch work, and the first project here that shipped to app stores."
-    }
+    },
+    "district": "flagship"
   },
   {
     "id": "moriah-jiu-jitsu",
@@ -203,7 +209,8 @@
     "content": {
       "zone": "Queens Park school block",
       "detail": "The Moriah Jiu-Jitsu tool is placed in the Queens Park school block because it is an operational Moriah sport system: divisions, athletes, scoring, leaderboards, and live competition admin."
-    }
+    },
+    "district": "flagship"
   },
   {
     "id": "degree6",
@@ -214,7 +221,8 @@
       "zone": "Network interchange",
       "detail": "Degree6 becomes the network interchange: a D3 graph tool for searching and exploring degrees of separation through LinkedIn-style relationship data."
     },
-    "hidden": true
+    "hidden": true,
+    "district": "old"
   },
   {
     "id": "idea-aid",
@@ -224,7 +232,8 @@
     "content": {
       "zone": "AI workshop",
       "detail": "Idea Aid stays as the early AI workshop: a CS50 Flask app where prompts, SQL, auth, Bootstrap, and the OpenAI API first became an actual user-facing generator."
-    }
+    },
+    "district": "education"
   },
   {
     "id": "portfolio",
@@ -237,7 +246,8 @@
       "zone": "Sydney CBD",
       "detail": "The portfolio itself is the town hall, sitting in the city core: a live map of the work, the Sydney context, the contact route, and the archive underneath it.",
       "category": "Landmark"
-    }
+    },
+    "district": "about"
   },
   {
     "id": "project-graveyard",
@@ -259,6 +269,7 @@
       "source": "",
       "color": "#7d8178",
       "links": []
-    }
+    },
+    "district": "old"
   }
 ]

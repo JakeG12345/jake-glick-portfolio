@@ -33,6 +33,8 @@ import {
   findWalkableRoute,
   isEditableTarget,
   type MapPoint,
+  districts,
+  districtOf,
 } from "./cityModel";
 
 declare global {
@@ -175,6 +177,22 @@ function addFlatShape(
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
+}
+
+/** Convex hull of map points (monotone chain), counter-clockwise. */
+function convexHull(points: MapPoint[]): MapPoint[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.z - b.z);
+  const cross = (o: MapPoint, a: MapPoint, b: MapPoint) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+  const build = (list: MapPoint[]) => {
+    const hull: MapPoint[] = [];
+    list.forEach((point) => {
+      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();
+      hull.push(point);
+    });
+    hull.pop();
+    return hull;
+  };
+  return [...build(sorted), ...build([...sorted].reverse())];
 }
 
 function addFlatDisc(
@@ -1459,8 +1477,11 @@ export default function CityScene({
   activeId,
   onInspectProject,
   onNearbyProjectChange,
+  travel,
 }: {
   activeId: string;
+  /** A guided move: bump `n` to send the ball to stop `id`, even mid-play. */
+  travel?: { id: string; n: number };
   onInspectProject: (id: string) => void;
   onNearbyProjectChange: (id: string | null) => void;
 }) {
@@ -1472,6 +1493,7 @@ export default function CityScene({
   const didRunInitialFocusRef = useRef(false);
   const runtimeRef = useRef<{
     focusProject: (id: string) => void;
+    travelTo: (id: string) => void;
     captureMetrics: () => { active: string; objects: number; pixelReady: boolean };
   } | null>(null);
 
@@ -1925,6 +1947,48 @@ export default function CityScene({
     const projectStops = new Map<string, { position: THREE.Vector3; radius: number }>();
     const loader = new THREE.TextureLoader();
 
+    // Each district gets a soft tinted ground under its stops, so the four
+    // parts of the city read as places without any lettering on the map.
+    districts.forEach((district) => {
+      const stops = mapItems.filter((item) => districtOf(item.id) === district.id && item.id !== GRAVEYARD_ID);
+      if (!stops.length) return;
+      const rim: MapPoint[] = stops.flatMap((stop) =>
+        Array.from({ length: 16 }, (_, index) => ({
+          x: stop.x + Math.cos((index / 16) * Math.PI * 2) * 4.6,
+          z: stop.z + 0.6 + Math.sin((index / 16) * Math.PI * 2) * 4.2,
+        })),
+      );
+      const hull = convexHull(rim);
+      const centre = hull.reduce((sum, point) => ({ x: sum.x + point.x / hull.length, z: sum.z + point.z / hull.length }), { x: 0, z: 0 });
+      // A faint wash with a brighter border band, like a zone marked on a plan.
+      const wash = addFlatShape(
+        scene,
+        hull,
+        new THREE.MeshBasicMaterial({ color: district.color, transparent: true, opacity: 0.1, depthWrite: false }),
+        0.035,
+      );
+      wash.receiveShadow = false;
+      wash.renderOrder = 1;
+      const outer = new THREE.Shape(hull.map((point) => new THREE.Vector2(point.x, -point.z)));
+      outer.holes.push(
+        new THREE.Path(
+          hull.map((point) => {
+            const distance = Math.hypot(point.x - centre.x, point.z - centre.z) || 1;
+            const scale = (distance - 0.32) / distance;
+            return new THREE.Vector2(centre.x + (point.x - centre.x) * scale, -(centre.z + (point.z - centre.z) * scale));
+          }),
+        ),
+      );
+      const border = new THREE.Mesh(
+        new THREE.ShapeGeometry(outer),
+        new THREE.MeshBasicMaterial({ color: district.color, transparent: true, opacity: 0.85, depthWrite: false }),
+      );
+      border.rotation.x = -Math.PI / 2;
+      border.position.y = 0.04;
+      border.renderOrder = 2;
+      scene.add(border);
+    });
+
     mapItems.forEach((project) => {
       const group = new THREE.Group();
       group.position.set(project.x, 0, project.z);
@@ -2332,6 +2396,12 @@ export default function CityScene({
 
     runtimeRef.current = {
       focusProject,
+      // The tour takes the ball back from the player and rolls it to the stop.
+      travelTo: (id: string) => {
+        playerControlled = false;
+        nearbyIdRef.current = null;
+        focusProject(id);
+      },
       captureMetrics: () => {
         const context = renderer.getContext();
         return {
@@ -2461,6 +2531,12 @@ export default function CityScene({
     }
     runtimeRef.current?.focusProject(activeId);
   }, [activeId]);
+
+  const travelId = travel?.id;
+  const travelCount = travel?.n ?? 0;
+  useEffect(() => {
+    if (travelId && travelCount > 0) runtimeRef.current?.travelTo(travelId);
+  }, [travelId, travelCount]);
 
   if (webglUnavailable) {
     return (

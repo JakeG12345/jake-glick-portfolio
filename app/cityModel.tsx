@@ -205,7 +205,8 @@ export const cityProjectPlots = {
   carLifestory: nudgePoint(sydneyPlaces.doverHeights, 2.45, -2.45),
   whatThePuck: nudgePoint(sydneyPlaces.sportsField, 7.3, 4.8),
   moriahJiuJitsu: nudgePoint(sydneyPlaces.queensPark, -0.9, -2.5),
-  moriahCollege: nudgePoint(sydneyPlaces.bondiJunction, 4.5, 1.25),
+  // South with Idea Aid, so school and courses form one education district.
+  moriahCollege: { x: -6.2, z: 13.2 },
   degree6: nudgePoint(sydneyPlaces.centralStation, -7.25, -2.85),
   ideaAid: nudgePoint(sydneyPlaces.queensPark, -7.9, 6.2),
   // Town Hall, in the city core where a town hall belongs.
@@ -223,6 +224,8 @@ export type CityEntry = {
   heading?: number;
   /** Set from /studio ("Show on map"): the stop is left off the map. */
   hidden?: boolean;
+  /** Which district the stop belongs to (see site.json districts). */
+  district?: string;
   content: Record<string, unknown>;
 };
 
@@ -245,6 +248,21 @@ export const cityItems: Project[] = (cityData as CityEntry[]).flatMap((entry) =>
 });
 
 export const cityItemIds = new Set(cityItems.map((item) => item.id));
+
+// Districts group the stops into the four parts of the tour. Labels, colours
+// and order live in site.json; each stop's district lives in city.json.
+export const districts = siteData.districts;
+const stopDistricts = new Map(
+  (cityData as CityEntry[]).filter((entry) => entry.district).map((entry) => [entry.id, entry.district as string]),
+);
+export const districtOf = (id: string) => stopDistricts.get(id) ?? null;
+// The guided tour: every stop that belongs to a district, district by district.
+// A district's landmark (Town Hall for About me) opens it.
+export const tourStops: Project[] = districts.flatMap((district) =>
+  cityItems
+    .filter((item) => stopDistricts.get(item.id) === district.id)
+    .sort((a, b) => Number(b.category === "Landmark") - Number(a.category === "Landmark")),
+);
 
 // Every project without its own stop is shown on the graveyard's display wall.
 export const archiveProjects = projects.filter((project) => !cityItemIds.has(project.id));

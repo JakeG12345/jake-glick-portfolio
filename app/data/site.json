@@ -98,5 +98,27 @@
       "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e"
     }
   ],
-  "homeLayout": "projects"
+  "homeLayout": "projects",
+  "districts": [
+    {
+      "id": "about",
+      "label": "About me",
+      "color": "#f2c14e"
+    },
+    {
+      "id": "flagship",
+      "label": "Flagship projects",
+      "color": "#18b96f"
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "color": "#c8102e"
+    },
+    {
+      "id": "old",
+      "label": "Old projects",
+      "color": "#8b93a7"
+    }
+  ]
 }

@@ -307,6 +307,12 @@ function CityForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
             }
           />
         </label>
+        <Select
+          label="District (map tour)"
+          value={str(value.district) || "none"}
+          options={["none", "about", "flagship", "education", "old"]}
+          onChange={(v) => onChange(v === "none" ? omit(value, "district") : { ...value, district: v })}
+        />
         <Text label="ID" value={str(value.id)} readOnly />
         <Text label="Plot" value={str(value.plot)} readOnly />
         <Text
@@ -380,7 +386,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Select
           label="Home page layout"
           value={str(value.homeLayout) || "city"}
-          options={["projects", "city"]}
+          options={["projects", "city", "map"]}
           onChange={(v) => onChange({ ...value, homeLayout: v })}
         />
         <Text label="Opening line (projects layout)" wide value={str(hero.line)} onChange={(v) => onChange({ ...value, hero: { ...hero, line: v } })} />
@@ -436,6 +442,26 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
             </div>
           </div>
         ))}
+      </div>
+
+      <p className={styles.groupTitle}>Districts — the four parts of the map tour, in tour order</p>
+      <div className={styles.chips}>
+        {(Array.isArray(value.districts) ? (value.districts as Json[]) : []).map((item, index, all) => {
+          const update = (key: string, next: string) => {
+            const copy = [...all];
+            copy[index] = { ...item, [key]: next };
+            onChange({ ...value, districts: copy });
+          };
+          return (
+            <div className={styles.subCard} key={index}>
+              <div className={styles.grid}>
+                <Text label="ID (used by map stops)" value={str(item.id)} readOnly />
+                <Text label="Label" value={str(item.label)} onChange={(v) => update("label", v)} />
+                <Text label="Colour" value={str(item.color)} onChange={(v) => update("color", v)} />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <p className={styles.groupTitle}>Courses — finished courses, not tutorials</p>
