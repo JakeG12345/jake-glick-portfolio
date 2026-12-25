@@ -1493,11 +1493,10 @@ body.has-project-modal {
 .city-overlay-bar {
   position: absolute;
   top: 14px;
-  left: 50%;
+  left: 14px;
   z-index: 6;
   display: flex;
   gap: 8px;
-  transform: translateX(-50%);
 }
 
 .city-overlay-bar button {
@@ -1552,4 +1551,11 @@ body.has-project-modal {
   .work-city-tile .work-thumb {
     aspect-ratio: 16 / 9;
   }
+}
+
+.city-canvas-loading {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 700;
 }
