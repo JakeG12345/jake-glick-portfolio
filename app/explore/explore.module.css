@@ -1,0 +1,69 @@
+.page { position: fixed; inset: 0; overflow: hidden; background: var(--sky); color: var(--fg); font-family: var(--font); user-select: none; -webkit-user-select: none; }
+.page :where(button) { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.page button:focus-visible, .page a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.stage { position: absolute; inset: 0; }
+.stage canvas { display: block; }
+.veil { position: absolute; inset: 0; background: var(--sky); opacity: 0; pointer-events: none; transition: opacity 0.45s, background 0.2s; }
+.veilOn { opacity: 1; transition-duration: 0.15s; }
+.failed { position: absolute; inset: 40% 24px auto; text-align: center; font-size: 17px; }
+.failed a { text-decoration: underline; }
+
+/* Looking through a pair of binoculars */
+.scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 43%, transparent min(56vw, 44vh), rgba(8, 10, 16, 0.3) calc(min(56vw, 44vh) + 3px)); }
+
+.top { position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.pick { pointer-events: auto; display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 48px; padding: 6px 11px 6px 7px; background: var(--bg); border: var(--border); border-radius: var(--radius); font-size: 14px; line-height: 1.15; text-align: left; }
+.pick b { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: calc(var(--radius) * 0.7); background: var(--accent); color: var(--accent-ink); font-size: 16px; }
+.pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick small { display: block; font-size: 11px; opacity: 0.65; }
+.pick svg { flex: none; }
+
+.shade { position: absolute; inset: 0; z-index: 4; }
+.sheet { position: absolute; z-index: 5; top: calc(max(12px, env(safe-area-inset-top)) + 56px); left: 12px; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 150px); overflow: auto; padding: 6px; background: var(--bg); border: var(--border); border-radius: var(--radius); }
+.right { left: auto; right: 12px; }
+.sheet button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px; border-radius: calc(var(--radius) * 0.7); text-align: left; font-size: 13px; line-height: 1.35; }
+.sheet button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.sheet img { flex: none; width: 104px; height: 66px; object-fit: cover; border-radius: calc(var(--radius) * 0.5); }
+.sheet i { flex: none; display: grid; place-items: center; width: 52px; height: 52px; }
+.sheet strong { display: block; margin-bottom: 2px; font-size: 15px; }
+
+.bottom { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.bottom > * { pointer-events: auto; }
+.bottom .hint { pointer-events: none; padding: 8px 14px; background: var(--fg); color: var(--sky); border-radius: var(--radius); font-size: 14px; }
+.page .go { width: 58px; font-size: 18px; font-weight: 700; touch-action: none; transition: transform 0.12s; }
+.page .go:active { transform: scale(0.93); }
+
+.card { width: min(440px, 100%); padding: 12px 12px 12px 16px; background: var(--bg); border: var(--border); border-radius: var(--radius); animation: rise 0.28s ease-out; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head h1 { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; }
+.head p { margin-top: 2px; font-size: 13px; opacity: 0.7; }
+.head button { flex: none; min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+.head .cta { padding: 0 16px; background: var(--accent); color: var(--accent-ink); border-radius: calc(var(--radius) * 0.7); font-size: 15px; font-weight: 600; }
+.open { max-height: calc(100dvh - 160px); overflow: auto; overscroll-behavior: contain; }
+.body { display: grid; gap: 12px; margin-top: 10px; padding-right: 4px; font-size: 15px; line-height: 1.45; }
+.body > img { width: 100%; height: auto; border-radius: calc(var(--radius) * 0.5); }
+.jobs { list-style: none; display: grid; gap: 7px; font-size: 14px; }
+.jobs li { display: flex; justify-content: space-between; gap: 12px; }
+.jobs span { opacity: 0.7; text-align: right; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links a { display: grid; place-items: center; min-height: 42px; padding: 0 14px; border: 1.5px solid currentColor; border-radius: calc(var(--radius) * 0.7); font-size: 14px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+.grid img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: calc(var(--radius) * 0.4); }
+.grid span { display: block; margin-top: 3px; }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; width: min(440px, 100%); padding: 4px; background: var(--bg); border: var(--border); border-radius: var(--radius); }
+.nav > div { display: flex; justify-content: space-around; flex: 1; min-width: 0; }
+.nav > div button { min-height: 44px; padding: 0 7px; font-size: 13.5px; border-bottom: 2px solid transparent; opacity: 0.72; }
+.nav > div button[aria-current="true"] { opacity: 1; font-weight: 700; border-bottom-color: var(--accent); }
+.nav .arrow { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: var(--accent); color: var(--accent-ink); border-radius: calc(var(--radius) * 0.7); }
+
+@media (min-width: 800px) {
+  .top { justify-content: flex-start; }
+  .right { left: 230px; right: auto; }
+}
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+/* With room to spare the card sits beside the districts, clear of the picture. */
+@media (min-width: 1000px) {
+  .card { position: absolute; left: 0; bottom: 0; width: min(380px, calc(50% - 234px)); }
+}
