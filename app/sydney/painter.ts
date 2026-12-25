@@ -28,19 +28,23 @@ export type StyleDef = {
   tilt?: number;
   /** Size of one drawn pixel in screen points, for the game look. */
   cell?: number;
+  /** Most pixels per screen point worth drawing. Loose brushwork looks the same with fewer. */
+  sharp?: number;
   ui: { bg: string; fg: string; accent: string; accentInk: string; sky: string; radius: string; border: string; font: string };
 };
 
 const triangle = new THREE.BufferGeometry();
 triangle.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 
+// The three corners of a triangle always carry the same tag, so it needs no `flat`,
+// which iPhones can only draw by rewriting every triangle first.
 const facts = (clip: boolean) =>
   new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     side: THREE.DoubleSide,
     vertexShader: `
       in vec4 info;
-      out vec3 vN; out vec3 vW; out vec2 vUv; flat out vec2 vId;
+      out vec3 vN; out vec3 vW; out vec2 vUv; out vec2 vId;
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vW = w.xyz;
@@ -53,7 +57,7 @@ const facts = (clip: boolean) =>
       precision highp float;
       layout(location = 0) out vec4 g0;
       layout(location = 1) out vec4 g1;
-      in vec3 vN; in vec3 vW; in vec2 vUv; flat in vec2 vId;
+      in vec3 vN; in vec3 vW; in vec2 vUv; in vec2 vId;
       vec2 split(float v) { float s = clamp(v, 0.0, 1.0) * 65535.0; float hi = floor(s / 256.0); return vec2(hi, s - hi * 256.0) / 255.0; }
       void main() {
         ${clip ? "if (vW.y < 0.01) discard;" : ""}
@@ -117,6 +121,8 @@ export class Painter {
     this.renderer.autoClear = false;
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.setClearColor(0x000000, 0);
+    // A phone can take the graphics away from a page left in the background.
+    this.renderer.domElement.addEventListener("webglcontextrestored", () => { this.shadowFor = NaN; });
     this.scene.matrixAutoUpdate = false;
     this.scene.add(world.city);
     this.quad.frustumCulled = false;
@@ -252,7 +258,7 @@ export class Painter {
   }
 
   private fit(style: StyleDef) {
-    const k = style.cell ? 1 / style.cell : this.size.ratio;
+    const k = style.cell ? 1 / style.cell : Math.min(this.size.ratio, style.sharp ?? 2);
     const [w, h] = [Math.max(2, Math.round(this.size.w * k)), Math.max(2, Math.round(this.size.h * k))];
     if (this.front.width !== w || this.front.height !== h) {
       this.front.setSize(w, h);
@@ -290,10 +296,6 @@ export class Painter {
     this.renderer.clear(true, true, false);
     this.renderer.render(this.scene, this.sunCam);
     this.scene.overrideMaterial = null;
-  }
-
-  redrawShadows() {
-    this.shadowFor = NaN;
   }
 
   /** True while one style is opening over another. */

@@ -8,13 +8,24 @@ import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { contactLinks, experiences } from "../cityModel";
 import { projectImageSrc } from "../data/projects";
 import siteData from "../data/site.json";
-import { districtInfo, oldProjects, stopInfo } from "../explore/stops";
+import { districtInfo, oldProjects } from "../explore/stops";
+import { schoolProjects, stopInfo } from "./stops";
 import { STYLES } from "./styles";
 import type { Report, Tour } from "./tour";
 import styles from "./sydney.module.css";
 
 const SHORT: Record<string, string> = { about: "About", flagship: "Projects", education: "Education", old: "Old" };
 const pinImage = (id: string) => stopInfo.find((s) => s.district === id && s.images.length)?.images[0];
+
+/** Milliseconds between screen refreshes while nothing is drawn. Low Power Mode halves the rate, which is not slowness. */
+const refreshGap = () => new Promise<number>((done) => {
+  const times: number[] = [];
+  const count = (now: number) => {
+    if (times.push(now) < 9) requestAnimationFrame(count);
+    else done(times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b)[2]);
+  };
+  requestAnimationFrame(count);
+});
 
 export default function Sydney() {
   const host = useRef<HTMLDivElement>(null);
@@ -33,15 +44,14 @@ export default function Sydney() {
     const wanted = query.get("style")?.toLowerCase() ?? "";
     const first = Math.max(0, STYLES.findIndex((s, i) => s.id === wanted || String(i + 1) === wanted));
     const stop = Number(query.get("stop") ?? 0);
-    import("./tour").then(({ Tour: Engine }) => {
+    Promise.all([import("./tour"), refreshGap()]).then(([{ Tour: Engine }, beat]) => {
       if (!live || !host.current) return;
       try {
         const next = new Engine(host.current, stopInfo, districtInfo, STYLES[first], (r) => {
           setReport(r);
           if (r.moving) setMore(false);
-        }, () => setMore(true), pins.current);
+        }, () => setMore(true), pins.current, beat);
         tour.current = next;
-        Object.assign(window, { tour: next }); // TEMPORARY, for checks
         setStyle(first);
         setReady(true);
         if (stop > 0) next.jump(stop - 1);
@@ -79,6 +89,7 @@ export default function Sydney() {
   const stop = report.stop >= 0 ? stopInfo[report.stop] : null;
   const isOld = stop?.id === "project-graveyard";
   const isMe = stop?.id === "portfolio";
+  const made = isOld ? oldProjects : stop?.id === "moriah-college" ? schoolProjects : [];
 
   return (
     <main className={styles.page} style={vars} data-stop={report.stop} data-moving={report.moving} data-ready={ready}>
@@ -128,7 +139,7 @@ export default function Sydney() {
             </div>
             {more && (
               <div className={styles.body}>
-                {!isOld && !isMe && stop.images[0] && <Image src={stop.images[0]} alt="" width={828} height={520} />}
+                {!made.length && !isMe && stop.images[0] && <Image src={stop.images[0]} alt="" width={828} height={520} />}
                 <p>{stop.line}</p>
                 {isMe && (
                   <>
@@ -145,9 +156,9 @@ export default function Sydney() {
                     ))}
                   </div>
                 )}
-                {isOld && (
+                {made.length > 0 && (
                   <div className={styles.grid}>
-                    {oldProjects.map((p) => (
+                    {made.map((p) => (
                       <a key={p.id} href={`/projects/${p.id}`}><Image src={projectImageSrc(p)} alt="" width={320} height={200} /><span>{p.title}</span></a>
                     ))}
                   </div>

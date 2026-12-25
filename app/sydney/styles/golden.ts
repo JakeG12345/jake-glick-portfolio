@@ -11,7 +11,7 @@ export const GOLDEN: StyleDef = {
   sun: { up: 19 },
   palette: palette("#cbbfae", {
     LAND: "#a9ac78", PARK: "#6f9148", SAND: "#f0dcae", ROCK: "#b98f66", PAVE: "#c0b6a8", GLASS: "#54748f", TOWER: "#cbbfb0", STONE: "#d2a873", TILE: "#c4552f", SLATE: "#83838c", WALL: "#efe4d2",
-    STEEL: "#6b7078", DECK: "#55565e", SAIL: "#fbf6ec", FOYER: "#6b4322", PODIUM: "#c4937c", TREE: "#5d8240", PINE: "#3c6444", GOLD: "#dba43a", WHITE: "#f6f2ea", GREEN: "#22624a", YELLOW: "#efc04a",
+    STEEL: "#474c55", DECK: "#43444c", SAIL: "#fbf6ec", FOYER: "#6b4322", PODIUM: "#c4937c", TREE: "#5d8240", PINE: "#3c6444", GOLD: "#dba43a", WHITE: "#f6f2ea", GREEN: "#22624a", YELLOW: "#efc04a",
     RED: "#d0402e", CLOTH: "#fffaf0", DARK: "#2c2a2e", GRAVE: "#f3eee4", POOL: "#3fb3bd", ACCENT: "#f28a3a", WATER: "#0f3d4a", FRAME: "#f4e6d0",
   }),
   ui: { bg: "rgba(45, 29, 52, 0.86)", fg: "#fff0e4", accent: "#ffa04a", accentInk: "#2c1508", sky: "#c98f9c", radius: "16px", border: "0", font: '-apple-system, "Segoe UI", Roboto, sans-serif' },

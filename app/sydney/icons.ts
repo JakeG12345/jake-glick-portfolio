@@ -99,11 +99,14 @@ export function operaHouse(s: Solids) {
   }, 0.62);
 }
 
-export const BRIDGE = { span: 10.8, rise: 3.35, deck: 1.36, width: 0.98, approach: 6.4 };
+export const BRIDGE = { span: 10.8, rise: 3.35, deck: 1.36, width: 0.98, approach: 6.4, ramp: 5 };
+
+/** Seed for stone that has no windows. */
+const PLAIN = 0;
 
 /** Local +x runs north along the deck, centred on the arch, y = 0 at the water. */
 export function harbourBridge(s: Solids) {
-  const { span, rise, deck, width, approach } = BRIDGE;
+  const { span, rise, deck, width, approach, ramp } = BRIDGE;
   const half = span / 2;
   const metre = rise / 134;
   const panels = 28;
@@ -148,11 +151,11 @@ export function harbourBridge(s: Solids) {
     for (const end of [-1, 1]) {
       for (let i = 0; i < 4; i += 1) {
         const x = end * (half + 1.7 + i * 1.35);
-        s.as(TAG.STONE, 30 + i).box(0.16, deck - 0.2, 0.3, x, 0, side * (width / 2 - 0.08));
+        s.as(TAG.STONE, PLAIN).box(0.16, deck - 0.2, 0.3, x, 0, side * (width / 2 - 0.08));
       }
       // Granite pylons, stepped in towards the top.
       const [px, pz] = [end * (half + 0.48), side * (width / 2 + 0.36)];
-      s.as(TAG.STONE, 34 + side + end * 2);
+      s.as(TAG.STONE, PLAIN);
       s.box(0.98, deck + 0.02, 0.62, px, 0, pz);
       s.box(0.8, 0.72, 0.5, px, deck, pz);
       s.box(0.9, 0.07, 0.58, px, deck + 0.7, pz);
@@ -162,8 +165,18 @@ export function harbourBridge(s: Solids) {
       s.box(0.82, 0.34, 0.12, px, deck + 0.28, pz);
     }
   }
+  // Beyond the last pier the road comes down to the streets between stone walls.
+  for (const end of [-1, 1]) {
+    const [a, b, w] = [end * reach, end * (reach + ramp), (width + 0.34) / 2];
+    s.as(TAG.DECK, 20).quad([a, deck, -w], [b, 0.3, -w], [b, 0.3, w], [a, deck, w]);
+    s.as(TAG.STONE, PLAIN).quad([a, 0, -w], [a, 0, w], [a, deck - 0.05, w], [a, deck - 0.05, -w]);
+    for (const z of [-w, w]) {
+      s.as(TAG.STONE, PLAIN).quad([a, 0, z], [b, 0, z], [b, 0.3, z], [a, deck, z]);
+      s.beam([a, deck + 0.03, z], [b, 0.33, z], 0.07, 0.1);
+    }
+  }
   // Abutment faces under the deck, where the arch pushes back.
-  for (const end of [-1, 1]) s.as(TAG.STONE, 44 + end).box(0.94, deck - 0.12, width + 0.1, end * (half + 0.48), 0, 0);
+  for (const end of [-1, 1]) s.as(TAG.STONE, PLAIN).box(0.94, deck - 0.12, width + 0.1, end * (half + 0.48), 0, 0);
   // Two flags at the crown.
   for (const side of [-1, 1]) {
     s.as(TAG.WHITE, 46).beam([0, rise, side * 0.3], [0, rise + 0.62, side * 0.3], 0.028);

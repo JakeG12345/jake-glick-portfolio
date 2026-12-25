@@ -23,7 +23,10 @@ function pictureTexture(stop: StopInfo, changed: () => void) {
   c.fillRect(0, 0, 1200, 750);
   const texture = new THREE.CanvasTexture(canvas);
   texture.anisotropy = 4;
-  const many = stop.images.length > 1;
+  const count = Math.min(6, stop.images.length);
+  const many = count > 1;
+  const across = count > 4 ? 3 : many ? 2 : 1;
+  const [w, h] = [1200 / across, 750 / Math.max(1, Math.ceil(count / across))];
   if (!stop.images.length) {
     // No screenshot exists for this one, so a plain sign instead of a made-up one.
     c.fillStyle = "rgba(255,255,255,.92)";
@@ -35,11 +38,10 @@ function pictureTexture(stop: StopInfo, changed: () => void) {
       c.fillRect(875, 338, 20, 188);
     } else [160, 262, 212, 362, 438].forEach((h, i) => c.fillRect(288 + i * 131, 588 - h, 92, h));
   }
-  stop.images.slice(0, many ? 6 : 1).forEach((src, i) => {
+  stop.images.slice(0, count).forEach((src, i) => {
     const image = new Image();
     image.onload = () => {
-      const [w, h] = many ? [400, 375] : [1200, 750];
-      const [x, y] = many ? [(i % 3) * 400, Math.floor(i / 3) * 375] : [0, 0];
+      const [x, y] = [(i % across) * w, Math.floor(i / across) * h];
       const shape = image.width / image.height;
       const whole = !many && shape > 1.25 && shape < 2.4;
       const scale = (whole ? Math.min : Math.max)(w / image.width, h / image.height);
@@ -72,7 +74,8 @@ export class Tour {
   private stop = -1;
   private drag = { on: false, x: 0, y: 0, dx: 0, dy: 0, at: 0, lean: 0, id: -1 };
   private wheel = { sum: 0, until: 0 };
-  private clock = { last: 0, now: 0, drawn: 0, slow: 0, count: 0 };
+  private clock = { last: 0, now: 0 };
+  private gaps: number[] = [];
   private ratio = 1;
   private frame = 0;
   private wake = 0;
@@ -88,6 +91,8 @@ export class Tour {
     private onReport: (r: Report) => void,
     private onPicture: () => void,
     private pins: (HTMLElement | null)[],
+    /** Milliseconds between screen refreshes when nothing is drawn. */
+    private beat = 17,
   ) {
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.city = buildCity();
@@ -371,15 +376,14 @@ export class Tour {
     s.sheet.translateZ(0.012);
   }
 
-  /** Drop the resolution a little if this device cannot keep up. */
+  /** Drop the resolution a little if this device cannot keep up with its own screen. */
   private pace(gap: number, busy: boolean) {
-    if (!busy || gap > 200) return;
-    this.clock.count += 1;
-    this.clock.slow += gap;
-    if (this.clock.count < 24) return;
-    const mean = this.clock.slow / this.clock.count;
-    this.clock.count = this.clock.slow = 0;
-    if (mean > 27 && this.ratio > 1) {
+    if (!busy || gap > 500) return;
+    if (this.gaps.push(gap) < 24) return;
+    // The middle one, so a hiccup while something loads does not count.
+    const usual = this.gaps.sort((a, b) => a - b)[12];
+    this.gaps = [];
+    if (usual > Math.max(27, this.beat * 1.6) && this.ratio > 1) {
       this.ratio = Math.max(1, this.ratio * 0.84);
       this.apply();
     }

@@ -159,6 +159,7 @@ vec2 onFace(Surf s) {
 float grain(Surf s) { return s.far * uUnit / max(0.12, abs(dot(s.n, s.ray))); }
 /** Windows: x is glass, y is a random number for that window, z fades out when they get too small to draw. */
 vec3 panes(Surf s, vec2 pitch, vec2 frame) {
+  if (s.id < 0.5) return vec3(0.0, 0.0, 1.0); // Solid stone, such as the pylons of the Bridge.
   vec2 c = onFace(s) / pitch;
   float g = grain(s);
   vec2 w = g / pitch, f = abs(fract(c) - 0.5);

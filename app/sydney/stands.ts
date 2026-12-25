@@ -21,11 +21,11 @@ export type Site = {
 export const SITES: Record<string, Site[]> = {
   about: [
     { eye: [19.8, 8.4], high: 3.5, look: 296, sun: 70, sky: 0.12, step: 2 }, // Opera House and Bridge from Mrs Macquarie's Point
-    { eye: [1.6, -9.4], high: 2.3, look: 190, sun: 45, sky: 0.5, step: 0 }, // Circular Quay from the ferry
+    { eye: [1.6, -9.4], high: 2.3, look: 190, sun: 45, sky: 0.5, step: 0, left: true }, // Circular Quay from the ferry
   ],
   flagship: [
     { eye: [-26.4, -16.8], high: 3.2, look: 116, sun: 340, sky: 0.14, step: 6 }, // The Bridge from Balls Head
-    { eye: [-29, -3.6], high: 2.4, look: 140, sun: 285, sky: 0.5, step: 3 }, // Barangaroo from the west
+    { eye: [-33, 20.4], high: 3.8, look: 55.5, sun: 280, sky: 0.3, step: 4 }, // Barangaroo from Pyrmont, between the Bridge and the Opera House
     { eye: [-7.2, -2], high: 1.9, look: 11, sun: 225, sky: 0.3, step: 2, left: true }, // Luna Park
     { eye: [31, -7], high: 2.6, look: 246, sun: 30, sky: 0.3, step: 4 }, // The whole skyline from Taronga
     { eye: [36, 6], high: 3, look: 256, sun: 30, sky: 0.35 }, // Spare: Double Bay

@@ -4,6 +4,7 @@ import { palette } from "./tools";
 // Loud harbour colour laid on with a fat brush.
 export const PAINTED: StyleDef = {
   id: "painted",
+  sharp: 1.5,
   name: "Painted",
   sun: { up: 42 },
   palette: palette("#f7c8a0", {
