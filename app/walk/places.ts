@@ -2,13 +2,16 @@ import type { StopInfo } from "../explore/geography";
 import type { Plan } from "../sydney/city";
 import { Solids, TAG, type V3 } from "../sydney/solids";
 import type { Part } from "./person";
+import { roo } from "./pet";
 
-// The nine places that belong to Jake, the only things in the city drawn in
+// The places that belong to Jake, the only things in the city drawn in
 // colour. Which ones appear, and their words and pictures, still comes from
 // Studio. This file only says where each one stands and what it looks like.
 
 /** Which way the camera faces the city, measured round from due south towards the east. */
 export const YAW = (40 * Math.PI) / 180;
+/** The lawn at Mrs Macquarie's Point, with the Opera House and the Bridge behind. Where it begins, and where it ends. */
+export const LOOKOUT = { x: 13.6, z: 13.3 };
 
 type Board = { x: number; z?: number; w: number; h: number; turn?: number; /** Height of its lower edge. */ up?: number };
 type Site = {
@@ -56,6 +59,16 @@ const ball = (s: Solids, x: number, y: number, z: number, rx: number, ry = rx, r
   });
 /** A flat panel facing us, standing a little proud of whatever is behind it. */
 const panel = (s: Solids, hex: string, x: number, y: number, z: number, w: number, h: number) => s.dye(hex).box(w, h, 0.05, x, y, z);
+
+/** Someone from a game made of blocks. */
+function blocky(s: Solids, shirt: string, legs: string) {
+  for (const x of [-0.065, 0.065]) s.dye(legs).box(0.12, 0.24, 0.12, x, 0, 0);
+  s.dye(shirt).box(0.26, 0.26, 0.13, 0, 0.24, 0);
+  for (const x of [-0.185, 0.185]) s.dye("#ffd34d").box(0.1, 0.25, 0.11, x, 0.25, 0);
+  s.dye("#ffd34d").cyl(0.1, 0.1, 0.18, 0, 0.51, 0, 12);
+  for (const x of [-0.035, 0.035]) s.dye(INK).box(0.022, 0.045, 0.02, x, 0.6, 0.092);
+  s.box(0.075, 0.018, 0.02, 0, 0.56, 0.092);
+}
 
 /** Spilt paint under each place, so the colour looks as if it is soaking into the paper. */
 function puddle(s: Solids, hex: string, r: number, seed: number) {
@@ -286,6 +299,175 @@ const SITES: Record<string, Site> = {
       }
     },
   },
+  // Darling Point, across the bay from the first place. Everything watched and listened to, on one shelf.
+  "signal-shelf": {
+    at: [30.4, 24.2], room: 3.1, colour: "#4a5cff", part: "book", spot: [0.15, 2.0], drop: [-1.4, 4.45, -0.3],
+    board: { x: 1.4, z: -0.2, w: 2.8, h: 1.57, up: 0.6 },
+    draw: (s) => {
+      s.at(-1.4, 0, -0.35, 0.16, () => {
+        const [W, D] = [2.2, 0.66];
+        s.dye("#d7dcff").box(W - 0.1, 2.72, 0.08, 0, 0.02, -D / 2 + 0.05);
+        for (const x of [-1, 1]) s.dye("#3340c9").box(0.11, 2.74, D, x * (W / 2 - 0.055), 0.02, 0);
+        for (const y of [0.02, 0.92, 1.82, 2.7]) s.dye("#4a5cff").box(W + (y > 2.6 ? 0.18 : 0), 0.1, D + (y > 2.6 ? 0.14 : 0), 0, y, 0.01);
+        const spines = ["#ffc93c", "#ff5b8a", "#ffffff", "#25d366", "#ff7a2f", "#5fb2ea", "#a35cf5", "#ef3f3f"];
+        const row = (y: number, from: number, to: number, first: number) => {
+          for (let [x, i] = [from, first]; ; i += 1) {
+            const [w, h, hex] = [0.115 + ((i * 7) % 5) * 0.02, 0.5 + ((i * 5) % 7) * 0.036, spines[(i * 3) % 8]];
+            if (x + w > to) return;
+            s.dye(hex).box(w - 0.014, h, 0.42, x + w / 2, y, 0.04);
+            s.dye(mix(hex, INK, 0.45)).box(w - 0.012, 0.045, 0.43, x + w / 2, y + h * 0.74, 0.04);
+            x += w;
+          }
+        };
+        /** Something to watch. */
+        const film = (x: number, y: number, hex: string) => {
+          s.dye(hex).box(0.84, 0.56, 0.12, x, y, 0.1);
+          s.dye(WHITE).tri([x - 0.11, y + 0.13, 0.17], [x + 0.17, y + 0.28, 0.17], [x - 0.11, y + 0.43, 0.17]);
+        };
+        row(0.12, -0.98, 0.08, 1);
+        film(0.54, 0.12, "#ef3f3f");
+        row(1.02, -0.98, -0.3, 4);
+        film(0.16, 1.02, "#1b2440");
+        row(1.02, 0.62, 0.98, 2);
+        row(1.92, -0.98, 0.36, 9);
+        // Something to listen to.
+        s.dye(INK).cyl(0.17, 0.19, 0.05, 0.66, 1.92, 0.08, 14).cyl(0.03, 0.03, 0.2, 0.66, 1.96, 0.08, 8).cyl(0.13, 0.1, 0.2, 0.66, 2.12, 0.08, 14);
+        ball(s.dye("#ff7a2f"), 0.66, 2.4, 0.08, 0.15);
+        // Its own sign: how good was it, in five bars.
+        for (let i = 0; i < 5; i += 1) s.dye("#2f6bff").box(0.24, 0.22 + i * 0.19, 0.3, -0.64 + i * 0.32, 2.8, 0);
+        for (const x of [-0.96, -0.6]) s.dye("#c98f5e").beam([x, 0.02, 1.02], [x, 2.72, 0.42], 0.065);
+        for (let i = 1; i < 8; i += 1) s.dye("#a8724a").beam([-0.96, i * 0.34, 1.02 - i * 0.0755], [-0.6, i * 0.34, 1.02 - i * 0.0755], 0.05);
+        ([["#25d366", 0.1], ["#ffc93c", -0.2], ["#ff5b8a", 0.25]] as const).forEach(([hex, turn], i) => s.dye(hex).box(0.56, 0.1, 0.4, 0.1, 0.02 + i * 0.1, 0.8, turn));
+      });
+    },
+  },
+  // Up at the zoo in Taronga: a world made of blocks, and someone in it who would like to come along.
+  roblox: {
+    at: [38.2, -17.6], room: 3.4, colour: "#12b5ab", part: "pet", spot: [0.8, 2.55], drop: [0.6, 3.5, -0.4],
+    board: { x: 1.75, z: -0.75, w: 2.8, h: 1.57, up: 0.6 },
+    draw: (s) => {
+      s.at(-1.2, 0, -0.05, 0.12, () => {
+        s.dye("#57c06a").box(3.1, 0.17, 2.7, 0, 0.02, 0);
+        const volcano = ([[1.6, 0.42], [1.22, 0.4], [0.86, 0.36], [0.52, 0.28]] as const);
+        for (let i = 0; i < 10; i += 1) for (let j = 0; j < 9; j += 1) {
+          const [x, z] = [-1.4 + i * 0.311, -1.2 + j * 0.3];
+          if (z < 0.2 && (Math.abs(x + 0.68) < 0.85 || Math.abs(x - 0.86) < 0.6)) continue;
+          s.cyl(0.085, 0.085, 0.045, x, 0.19, z, 8);
+        }
+        let y = 0.19;
+        volcano.forEach(([w, h], k) => {
+          const [x, z, d] = [-0.68, -0.52, w * 0.84];
+          s.dye(k % 2 ? "#94705f" : "#7d5c4e").box(w, h, d, x, y, z);
+          // Lava down the front, step by step.
+          const flow = x + [0.16, 0.04, -0.06, 0][k];
+          s.dye(k % 2 ? "#ff8a1f" : "#ff6a1f").box(0.24, h + 0.02, 0.05, flow, y, z + d / 2 + 0.01).box(0.24, 0.03, 0.2, flow, y + h, z + d / 2 - 0.09);
+          y += h;
+        });
+        s.dye("#ffc21f").box(0.4, 0.07, 0.32, -0.68, y, -0.52);
+        ([[-0.9, 0.34, 0.15], [-0.52, 0.52, 0.19], [-0.72, 0.86, 0.13], [-0.28, 0.24, 0.11], [-1.12, 0.66, 0.1]] as const).forEach(([x, h, k], i) => s.dye(i % 2 ? "#ffc21f" : "#ff6a1f").box(k, k, k, x, y + h, -0.52, i));
+        // The card shop.
+        s.at(0.86, 0.19, -0.66, 0, () => {
+          s.dye("#6a3fd0").box(1.08, 0.86, 0.8, 0, 0, 0);
+          panel(s, "#2a1b57", 0, 0.24, 0.41, 0.82, 0.42);
+          s.dye("#fbefd6").box(0.94, 0.07, 0.22, 0, 0.2, 0.46);
+          for (let i = 0; i < 6; i += 1) {
+            const x = -0.6 + i * 0.2;
+            s.dye(i % 2 ? WHITE : "#a06bf2").quad([x, 0.7, 0.72], [x + 0.2, 0.7, 0.72], [x + 0.2, 0.94, 0.36], [x, 0.94, 0.36]);
+            s.quad([x, 0.6, 0.72], [x + 0.2, 0.6, 0.72], [x + 0.2, 0.7, 0.72], [x, 0.7, 0.72]);
+          }
+          // A pack of cards on the roof, torn open at the top.
+          s.dye("#ff5b8a").box(0.5, 0.62, 0.12, 0, 0.86, 0);
+          s.dye("#ffd34d").box(0.4, 0.2, 0.05, 0.02, 1.4, 0.0);
+          ball(s.dye("#ffd34d"), 0, 1.16, 0.06, 0.13, 0.13, 0.03, 5, 4);
+        });
+        s.at(0.62, 0.19, 0.6, -0.12, () => roo(s, "#12b5ab"), 1.7);
+        s.at(1.24, 0.19, 0.95, -0.5, () => roo(s, "#ffd34d"), 0.9);
+        s.at(-0.35, 0.19, 0.72, 0.15, () => blocky(s, "#ef3f3f", "#2f5fc0"), 1.12);
+        s.at(-1.05, 0.19, 0.95, 0.4, () => blocky(s, "#ffffff", "#1b2440"), 1.12);
+      });
+    },
+  },
+  // Pyrmont, where there is always something going up. This one is a film studio.
+  "studio-kit": {
+    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", part: "hat", spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
+    draw: (s) => {
+      const [steel, slab] = ["#ffc414", "#ece6da"];
+      const lattice = (a: V3, b: V3, r: number, n: number, bar = 0.05) => {
+        // Four rails with a zigzag between them, along x or y.
+        const up = Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]);
+        const at = (t: number, i: number, j: number): V3 => up ? [a[0] + i * r, a[1] + (b[1] - a[1]) * t, a[2] + j * r] : [a[0] + (b[0] - a[0]) * t, a[1] + i * r, a[2] + j * r];
+        s.dye(steel);
+        for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.beam(at(0, i, j), at(1, i, j), bar);
+        for (let k = 0; k < n; k += 1) for (const j of [-1, 1]) {
+          const m = k % 2 ? 1 : -1;
+          s.beam(at(k / n, m, j), at((k + 1) / n, -m, j), bar * 0.7);
+          if (up) s.beam(at(k / n, j, m), at((k + 1) / n, j, -m), bar * 0.7);
+        }
+      };
+      s.at(0, 0, -0.35, 0.1, () => {
+        // Three floors so far.
+        s.at(-1.2, 0, 0, 0, () => {
+          for (let f = 0; f < 3; f += 1) {
+            s.dye(slab).box(2.3, 0.12, 1.6, 0, 0.02 + f * 0.8, 0);
+            for (const x of [-1.02, 0, 1.02]) for (const z of [-0.66, 0.66]) {
+              if (f === 2 && x > 0.5) continue;
+              s.dye("#d8cfc0").box(0.15, f === 2 ? 0.4 : 0.68, 0.15, x, 0.14 + f * 0.8, z);
+              if (f === 2) for (const d of [-0.04, 0.04]) s.dye("#8a5a3c").box(0.02, 0.24, 0.02, x + d, 2.14, z);
+            }
+          }
+          // Brickwork, with the next course still to go on.
+          s.dye("#e07a4b").box(0.88, 0.68, 0.1, -0.51, 0.14, 0.66).box(0.88, 0.36, 0.1, 0.51, 0.14, 0.66);
+          s.dye("#f0a27c").box(0.44, 0.18, 0.1, 0.29, 0.5, 0.66).box(0.88, 0.4, 0.1, -0.51, 0.94, 0.66);
+          s.dye("#7fd0ee").box(0.42, 0.38, 0.04, -0.51, 0.32, 0.7);
+          s.dye(WHITE).box(0.035, 0.38, 0.05, -0.51, 0.32, 0.705).box(0.42, 0.035, 0.05, -0.51, 0.49, 0.705);
+          // A film light, already up there.
+          s.dye(INK).beam([-0.6, 1.74, 0.3], [-0.5, 2.3, 0.2], 0.035).beam([-0.32, 1.74, 0.3], [-0.5, 2.3, 0.2], 0.035).beam([-0.5, 1.74, -0.05], [-0.5, 2.3, 0.2], 0.035).box(0.34, 0.28, 0.26, -0.5, 2.26, 0.2);
+          panel(s, "#fff0a8", -0.5, 2.3, 0.35, 0.27, 0.2);
+        });
+        // The crane, and what it is lowering.
+        s.at(1.45, 0, -0.45, 0, () => {
+          s.dye("#cfc8ba").box(0.95, 0.24, 0.95, 0, 0.02, 0);
+          lattice([0, 0.26, 0], [0, 3.0, 0], 0.17, 7);
+          s.dye("#ff8a1f").box(0.46, 0.12, 0.46, 0, 3.0, 0);
+          s.at(0, 0, 0, 0.42, () => {
+            s.dye(steel).box(0.36, 0.38, 0.4, 0.02, 3.12, 0.3);
+            panel(s, "#bfe8f7", 0.02, 3.2, 0.5, 0.28, 0.22);
+            lattice([-2.6, 3.36, 0], [1.05, 3.36, 0], 0.13, 12, 0.045);
+            s.dye(steel).beam([-0.1, 3.44, 0], [0, 4.0, 0], 0.07).beam([0.1, 3.44, 0], [0, 4.0, 0], 0.07);
+            s.dye(INK).beam([0, 3.98, 0], [-1.95, 3.5, 0], 0.025).beam([0, 3.98, 0], [0.95, 3.5, 0], 0.025);
+            s.dye("#a9a294").box(0.42, 0.42, 0.4, 0.86, 2.9, 0);
+            s.dye(INK).box(0.24, 0.1, 0.3, -1.4, 3.14, 0).beam([-1.4, 3.14, 0], [-1.4, 2.68, 0], 0.025).beam([-1.4, 2.7, 0], [-1.72, 2.42, 0], 0.02).beam([-1.4, 2.7, 0], [-1.08, 2.42, 0], 0.02);
+            // A clapperboard, open.
+            s.at(-1.4, 1.5, 0, -0.42, () => {
+              s.dye(INK).box(1.1, 0.7, 0.1, 0, 0, 0);
+              for (const y of [0.15, 0.36]) panel(s, "#f4f4f4", 0, y, 0.05, 0.92, 0.03);
+              for (const x of [-0.15, 0.15]) panel(s, "#f4f4f4", x, 0.15, 0.05, 0.03, 0.22);
+              for (let i = 0; i < 5; i += 1) {
+                const [x0, x1] = [-0.55 + i * 0.22, -0.33 + i * 0.22];
+                s.dye(i % 2 ? INK : WHITE).box(0.22, 0.14, 0.12, (x0 + x1) / 2, 0.7, 0);
+                const lift = (x: number) => 0.86 + (x + 0.55) * 0.3;
+                s.dye(i % 2 ? WHITE : INK);
+                for (const m of [1, -1]) {
+                  const [a, b] = m > 0 ? [x0, x1] : [x1, x0];
+                  s.quad([a, lift(a), 0.06 * m], [b, lift(b), 0.06 * m], [b, lift(b) + 0.15, 0.06 * m], [a, lift(a) + 0.15, 0.06 * m]);
+                }
+                s.quad([x0, lift(x0) + 0.15, 0.06], [x1, lift(x1) + 0.15, 0.06], [x1, lift(x1) + 0.15, -0.06], [x0, lift(x0) + 0.15, -0.06]);
+              }
+            });
+          });
+        });
+      });
+      // Keep out, for now.
+      for (const [x, z, turn] of [[-1.75, 1.35, 0.12], [1.75, 1.1, -0.2]] as const) s.at(x, 0, z, turn, () => {
+        for (const m of [-0.5, 0.5]) s.dye("#8d5f3f").box(0.07, 0.62, 0.07, m, 0.02, 0).box(0.07, 0.05, 0.42, m, 0.02, 0);
+        for (let i = 0; i < 6; i += 1) for (const y of [0.24, 0.48]) s.dye((i + (y > 0.3 ? 1 : 0)) % 2 ? WHITE : "#ef3f3f").box(0.21, 0.15, 0.06, -0.525 + i * 0.21, y, 0.04);
+      });
+      for (const [x, z] of [[-0.72, 1.45], [-2.55, 0.75], [2.55, 0.5]]) {
+        s.dye("#ff6a1f").box(0.34, 0.04, 0.34, x, 0.02, z).cyl(0.035, 0.12, 0.42, x, 0.06, z, 10);
+        s.dye(WHITE).cyl(0.071, 0.088, 0.09, x, 0.23, z, 10);
+      }
+    },
+  },
   // Waverley Cemetery, on the cliffs. Every stone is the colour of an old project.
   "project-graveyard": {
     at: [48.4, 53.0], room: 3.4, colour: "#ff5b8a", part: "stripes", spot: [0.4, 2.6], drop: [0, 4.4, -1.0],
@@ -309,7 +491,7 @@ function graves(s: Solids, stones: string[]) {
 }
 
 /** Somewhere to put a stop that Studio adds later. */
-const SPARE: [number, number][] = [[8.3, 51.6], [-9.5, 46], [33, -14], [23.5, 30], [-26, 22], [46, 14]];
+const SPARE: [number, number][] = [[8.3, 51.6], [-9.5, 46], [45, 16], [14, -31], [-34, 42], [20, 36]];
 
 export function buildPlaces(stops: StopInfo[], stones: string[]): { places: Place[]; plan: Plan } {
   let spare = 0;
@@ -333,7 +515,7 @@ export function buildPlaces(stops: StopInfo[], stones: string[]): { places: Plac
     };
   });
   const plan: Plan = {
-    clear: places.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })),
+    clear: [...places.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })), { x: LOOKOUT.x, z: LOOKOUT.z + 0.4, r: 2.2 }],
     draw: (s, ground) => places.forEach(({ x, z, room, board, colour, draw }, i) => {
       s.at(x, ground.height(x, z), z, YAW, () => {
         puddle(s, colour, room, i * 1.7);

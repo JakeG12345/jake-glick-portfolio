@@ -386,7 +386,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         <Select
           label="Home page layout"
           value={str(value.homeLayout) || "city"}
-          options={["projects", "city", "map"]}
+          options={["walk", "projects", "city", "map"]}
           onChange={(v) => onChange({ ...value, homeLayout: v })}
         />
         <Text label="Opening line (projects layout)" wide value={str(hero.line)} onChange={(v) => onChange({ ...value, hero: { ...hero, line: v } })} />

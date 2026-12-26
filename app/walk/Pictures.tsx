@@ -9,7 +9,7 @@ import type { Shot } from "./shots";
 import styles from "./walk.module.css";
 
 /** More pictures than this are hung on a wall instead of shown one by one. */
-export const MANY = 8;
+export const MANY = 10;
 
 function Wall({ shots, onPick }: { shots: Shot[]; onPick: (i: number) => void }) {
   return (

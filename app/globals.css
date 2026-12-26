@@ -1359,6 +1359,11 @@ body.has-project-modal {
   text-decoration: none;
 }
 
+.project-page .project-links a:first-child {
+  background: var(--ink);
+  color: var(--paper-strong);
+}
+
 /* On a touch screen a vertical swipe that starts on the map scrolls the page;
    full screen takes every gesture for the map. */
 @media (hover: none) {

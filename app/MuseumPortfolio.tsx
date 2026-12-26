@@ -1,11 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowUpRight, Maximize2, MapPin, Minimize2, Search, X } from "lucide-react";
 import { type Project, projects, projectImageSrc, projectImageAlt, isSvgImage } from "./data/projects";
 import siteData from "./data/site.json";
+import { WALK } from "./home";
+import Mark from "./walk/Mark";
 import {
   contactLinks,
   GRAVEYARD_ID,
@@ -33,7 +36,7 @@ const CityScene = dynamic(() => import("./CityScene"), {
   loading: () => <div className="city-canvas city-canvas-loading" role="status">Loading the city…</div>,
 });
 
-export default function MuseumPortfolio({ layout }: { layout?: string } = {}) {
+export default function MuseumPortfolio({ layout, look }: { layout?: string; /** "ink": the list drawn to match the walk, which it leads back to. */ look?: "ink" } = {}) {
   // "map": the city is the whole site, toured district by district.
   // "projects": photo and lead projects first, the city behind a tile.
   // anything else: the original city hero with the sections below it.
@@ -225,14 +228,19 @@ export default function MuseumPortfolio({ layout }: { layout?: string } = {}) {
     goToStop(tourList[(next + tourList.length) % tourList.length].id);
   };
   const activeDistrict = districts.find((district) => district.id === districtOf(activeId)) ?? null;
+  const marks = contactLinks.map(({ label, href }) => <Mark key={href} href={href} label={label} />);
   const ribbon = (
         <nav className="contact-ribbon" aria-label="Primary navigation">
-          <a className="brand-lockup" href="#top" aria-label="Jake Glick home">
-            <span>JG</span>
-            <strong>Jake Glick</strong>
-          </a>
+          {look ? (
+            <Link className="walk-back" href={WALK} aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={194} unoptimized priority /></Link>
+          ) : (
+            <a className="brand-lockup" href="#top" aria-label="Jake Glick home">
+              <span>JG</span>
+              <strong>Jake Glick</strong>
+            </a>
+          )}
           <div className="contact-links">
-            {contactLinks.map(({ label, href, Icon }) => (
+            {look ? marks : contactLinks.map(({ label, href, Icon }) => (
               <a key={href} href={href} target={href.startsWith("mailto:") ? undefined : "_blank"} rel={href.startsWith("mailto:") ? undefined : "noreferrer"}>
                 <Icon size={17} aria-hidden="true" />
                 {label}
@@ -409,7 +417,7 @@ export default function MuseumPortfolio({ layout }: { layout?: string } = {}) {
           <h2 id="contact-title">{siteData.sections.contact.heading}</h2>
         </div>
         <div className="contact-card">
-          {contactLinks.map(({ label, href, Icon }) => (
+          {look ? marks : contactLinks.map(({ label, href, Icon }) => (
             <a key={href} href={href} target={href.startsWith("mailto:") ? undefined : "_blank"} rel={href.startsWith("mailto:") ? undefined : "noreferrer"}>
               <Icon size={20} aria-hidden="true" />
               {label}
@@ -428,7 +436,7 @@ export default function MuseumPortfolio({ layout }: { layout?: string } = {}) {
   );
 
   return (
-    <main className={`city-page${mapFirst ? " map-page" : ""}`} id="top">
+    <main className={`city-page${mapFirst ? " map-page" : ""}`} data-look={look} id="top">
       {mapFirst ? (
         <section className="map-hero" id="museum" aria-label="Portfolio city">
           {stage}
@@ -511,13 +519,21 @@ export default function MuseumPortfolio({ layout }: { layout?: string } = {}) {
                 </button>
               );
             })}
-            <button className="work-card work-city-tile" type="button" onClick={() => setCityOpen(true)}>
-              <span className="work-thumb">
-                <Image src="/projects/city-tile.jpg" alt="" width={1280} height={580} sizes="(max-width: 760px) 92vw, 1220px" />
-              </span>
-              <strong>Explore the 3D city</strong>
-              <span className="work-line">A mini Sydney built from these projects. Press Next to tour it, or roll the ball yourself.</span>
-            </button>
+            {look ? (
+              <Link className="work-card work-city-tile" href={WALK} aria-label="Hop around Sydney">
+                <span className="work-thumb">
+                  <Image src="/walk/share.jpg" alt="" width={1200} height={630} sizes="(max-width: 760px) 92vw, 1220px" />
+                </span>
+              </Link>
+            ) : (
+              <button className="work-card work-city-tile" type="button" onClick={() => setCityOpen(true)}>
+                <span className="work-thumb">
+                  <Image src="/projects/city-tile.jpg" alt="" width={1280} height={580} sizes="(max-width: 760px) 92vw, 1220px" />
+                </span>
+                <strong>Explore the 3D city</strong>
+                <span className="work-line">A mini Sydney built from these projects. Press Next to tour it, or roll the ball yourself.</span>
+              </button>
+            )}
           </div>
           {cityOpen ? (
             <div className="city-overlay" role="dialog" aria-modal="true" aria-label="3D city">

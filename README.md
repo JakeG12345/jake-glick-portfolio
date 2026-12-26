@@ -48,6 +48,21 @@ ulimit -n 8192 && npm run dev
 - The coastline, shallows and woodland are generated from the land polygons, so
   reshaping the land reshapes them too.
 
+## The walk (`/walk`)
+
+Sydney in ink, with only Jake's own places in colour. A small person hops
+between them, starts out blank and gains one more part of their outfit at each
+place. Once everything has been seen there are fireworks over the Bridge.
+
+- The places are the map's stops plus the newest projects in
+  `app/walk/stops.ts`. Hide a project in `/studio` and its place goes with it.
+- Where a place stands and what it looks like: `app/walk/places.ts`.
+  The person: `app/walk/person.ts`.
+- `/walk?at=<project id>` leaps straight to that place.
+- To make it the home page, set "Home page layout" to `walk` in `/studio`
+  (`homeLayout` in `app/data/site.json`). The tab icon, the share picture and
+  every link follow, and the list of projects is at `/projects`.
+
 ## Editing content
 
 With the dev server running, open `http://localhost:3000/studio`.

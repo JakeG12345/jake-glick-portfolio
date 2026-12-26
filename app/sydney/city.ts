@@ -61,6 +61,7 @@ export function buildCity(plan?: Plan): City {
   /** Put something down at real coordinates, on the ground (or the water). */
   const on = (lng: number, lat: number, bearing: number, r: number, fn: () => void, k = 1, y?: number) => {
     const p = place(lng, lat);
+    if (plan?.clear.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r + r * 0.4)) return;
     s.at(p.x, y ?? height(p.x, p.z), p.z, facing(bearing), fn, k);
     if (r) hold(p.x, p.z, r);
   };
