@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { cross, len, Solids, sub, TAG, type V3 } from "../sydney/solids";
+import { moving } from "./paint";
 
 // The little person: a paper cut-out version of Jake. To put someone else in,
 // change LOOK, or redraw a piece below. Everything else only asks for a pose
@@ -30,24 +31,40 @@ const HEAD = 0.27;
 type Run = { part: Part | null; from: number; to: number; rgb: THREE.Vector3 };
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3(n >> 16, (n >> 8) & 255, n & 255); };
 
-/** One moving piece, remembering which corners belong to which part so they can be coloured in later. */
-function piece(draw: (paint: (part: Part | null, hex: string) => Solids) => void) {
+/**
+ * One moving piece, remembering which corners belong to which part so they can
+ * be coloured in later. Its tag tells the ink to shade it with straight strokes
+ * that go along with the body.
+ */
+export function piece(draw: (paint: (part: Part | null, hex: string) => Solids) => void) {
   const s = new Solids();
   const runs: Run[] = [];
   const close = () => { if (runs.length) runs[runs.length - 1].to = s.corners; };
   draw((part, hex) => {
     close();
     runs.push({ part, from: s.corners, to: s.corners, rgb: rgb(hex) });
-    return s.dye(part ? PAPER : hex, TAG.WALL);
+    return s.dye(part ? PAPER : hex, TAG.ACCENT);
   });
   close();
-  const mesh = new THREE.Mesh(s.geometry());
-  mesh.layers.set(1); // Seen, but left out of the city's shadows, which are drawn only once.
-  mesh.frustumCulled = false;
-  return { mesh, runs };
+  return { mesh: moving(new THREE.Mesh(s.geometry())), runs };
 }
 
-const blob = (s: Solids, x: number, y: number, z: number, rx: number, ry: number, rz: number, seg = 14, rows = 9) =>
+/** Give one part of a piece some of its colour, from 0 (blank paper) to 1. */
+export function tinted({ mesh, runs }: ReturnType<typeof piece>, part: Part, k: number) {
+  const info = mesh.geometry.attributes.info as THREE.BufferAttribute;
+  for (const run of runs) {
+    if (run.part !== part) continue;
+    const [r, g, b] = [run.rgb.x, run.rgb.y, run.rgb.z].map((c) => Math.round(255 + (c - 255) * k));
+    for (let i = run.from; i < run.to; i += 1) {
+      info.array[i * 4 + 1] = r;
+      info.array[i * 4 + 2] = g;
+      info.array[i * 4 + 3] = b;
+    }
+    info.needsUpdate = true;
+  }
+}
+
+export const blob = (s: Solids, x: number, y: number, z: number, rx: number, ry: number, rz: number, seg = 14, rows = 9) =>
   s.patch(seg, rows, (u, v) => {
     const [a, b] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
     return [x + Math.sin(a) * Math.cos(b) * rx, y + Math.sin(b) * ry, z + Math.cos(a) * Math.cos(b) * rz];
@@ -116,6 +133,14 @@ export type Pose = {
   still: number;
   /** Arms in the air, 0 to 1. */
   joy: number;
+  /** Sprinting, 0 to 1. */
+  dash: number;
+  /** Sitting on the kangaroo, 0 to 1. */
+  ride: number;
+  /** Picked up by the scruff of the neck, 0 to 1. */
+  held: number;
+  /** Pulled back in the slingshot, 0 to 1. */
+  pull: number;
   time: number;
 };
 
@@ -123,6 +148,8 @@ export class Person {
   /** Stands at the feet, faces +z. */
   readonly group = new THREE.Group();
   readonly boat: THREE.Mesh;
+  /** Strokes of the pen behind someone going very fast. */
+  private streaks: THREE.Mesh;
   private lift = new THREE.Group();
   private head = new THREE.Group();
   private eyes: THREE.Mesh;
@@ -248,8 +275,9 @@ export class Person {
     });
     wear("phones", skull, [0, HEAD * 0.4, 0], (paint) => {
       const phones = paint(LOOK.phones);
+      // The band leans back, clear of the tuft.
       for (let i = 0; i < 16; i += 1) {
-        const at = (t: number): V3 => { const a = Math.PI * (0.02 + 0.96 * t); return [Math.cos(a) * HEAD * 1.17, Math.sin(a) * HEAD * 1.2, -0.02]; };
+        const at = (t: number): V3 => { const a = Math.PI * (0.02 + 0.96 * t); return [Math.cos(a) * HEAD * 1.17, Math.sin(a) * HEAD * 1.2, -0.02 - 0.05 * Math.sin(a)]; };
         phones.beam(at(i / 16), at((i + 1) / 16), 0.05, 0.026);
       }
       for (const x of [-1, 1]) blob(phones, x * HEAD * 1.14, -0.015, -0.01, 0.048, 0.088, 0.082, 12, 8);
@@ -291,6 +319,16 @@ export class Person {
       }
       s.quad([0, 0.3, 0.92], [0.2, 0.02, 0], [0, 0.3, -0.92], [-0.2, 0.02, 0]);
     });
+    const dashes = piece((paint) => {
+      const pen = paint(null, LINE);
+      const rows = [[-0.36, 0.3, 1.5], [0.4, 0.44, 1.15], [-0.3, 0.72, 0.95], [0.34, 0.86, 1.6], [-0.38, 1.08, 1.3], [0.26, 1.24, 0.85], [0.04, 0.12, 0.9]];
+      // Pointed at the far end, like a flick of the wrist.
+      for (const [x, y, l] of rows) for (const [w, h] of [[0.017, 0], [0, 0.017]]) pen.tri([x - w, y - h, -0.34], [x + w, y + h, -0.34], [x, y, -0.34 - l]);
+    });
+    this.streaks = dashes.mesh;
+    this.streaks.visible = false;
+    this.group.add(this.streaks);
+
     this.boat = hull.mesh;
     this.boat.visible = false;
     this.group.add(this.boat);
@@ -311,34 +349,20 @@ export class Person {
       }
       return;
     }
-    for (const { mesh, runs } of this.pieces) {
-      const info = mesh.geometry.attributes.info as THREE.BufferAttribute;
-      let touched = false;
-      for (const run of runs) {
-        if (run.part !== part) continue;
-        touched = true;
-        const [r, g, b] = [run.rgb.x, run.rgb.y, run.rgb.z].map((c) => Math.round(255 + (c - 255) * k));
-        for (let i = run.from; i < run.to; i += 1) {
-          info.array[i * 4 + 1] = r;
-          info.array[i * 4 + 2] = g;
-          info.array[i * 4 + 3] = b;
-        }
-      }
-      if (touched) info.needsUpdate = true;
-    }
+    this.pieces.forEach((p) => tinted(p, part, k));
   }
 
   pose(p: Pose) {
-    const { hop, leap, time, afloat } = p;
+    const { hop, leap, time, afloat, dash, ride, held, pull } = p;
     const air = hop === null ? 0 : Math.sin(Math.PI * hop);
     const breath = Math.sin(time * 2.3);
-    const idle = hop === null && leap === null;
+    const idle = hop === null && leap === null && !held && !pull;
     // Squash on the ground, stretch on the way up.
-    const press = Math.max(p.land * 0.34, hop === null ? 0 : 0.2 * Math.max(0, 1 - hop * 7) + 0.14 * Math.max(0, (hop - 0.9) * 10));
-    const tall = 1 - press + (hop === null ? 0 : 0.07 * Math.max(0, Math.sin(Math.PI * 2 * hop))) + (leap === null ? 0 : 0.1 * Math.sin(Math.PI * leap)) + (idle ? 0.012 * breath : 0);
+    const press = Math.max(p.land * 0.34, pull * 0.3, hop === null ? 0 : 0.2 * Math.max(0, 1 - hop * 7) + 0.14 * Math.max(0, (hop - 0.9) * 10));
+    const tall = 1 - press + (hop === null ? 0 : 0.07 * Math.max(0, Math.sin(Math.PI * 2 * hop))) + (leap === null ? 0 : 0.1 * Math.sin(Math.PI * leap)) + (idle ? 0.012 * breath : 0) + 0.06 * held;
     this.lift.scale.set(1 + (1 - tall) * 0.55, tall, 1 + (1 - tall) * 0.55);
-    this.lift.rotation.x = leap === null ? (hop === null ? 0 : 0.12 + 0.12 * p.speed) : 0.35 * Math.sin(Math.PI * leap);
-    this.lift.rotation.z = idle && afloat ? Math.sin(time * 1.3) * 0.05 : 0;
+    this.lift.rotation.x = (leap === null ? (hop === null ? 0 : 0.12 + 0.12 * p.speed + 0.24 * dash) : 0.35 * Math.sin(Math.PI * leap)) - 0.42 * pull;
+    this.lift.rotation.z = (idle && afloat && !ride ? Math.sin(time * 1.3) * 0.05 : 0) + held * 0.12 * Math.sin(time * 5.2);
     this.lift.position.y = afloat * 0.02;
 
     // A wave now and then for anyone who is just looking.
@@ -346,21 +370,32 @@ export class Person {
     const wave = idle && p.still > 1.2 && turn < 0.26 ? Math.sin((turn / 0.26) * Math.PI) ** 0.5 : 0;
     this.arms.forEach((arm, i) => {
       const side = i ? 1 : -1;
-      const out = leap === null ? 0.16 + air * 1.15 + 0.03 * breath + afloat * 0.5 : 0.3 + 2.45 * Math.sin(Math.PI * Math.min(1, leap * 1.3 + 0.08)) ** 0.7;
-      const swing = hop === null ? 0 : -side * p.lead * 0.5 * Math.cos(Math.PI * hop);
-      const w = Math.max(p.joy, i ? wave : 0);
+      const out = leap === null ? 0.16 + air * (1.15 - 0.75 * dash) + 0.03 * breath + afloat * 0.5 * (1 - ride) : 0.3 + 2.45 * Math.sin(Math.PI * Math.min(1, leap * 1.3 + 0.08)) ** 0.7;
+      const swing = (hop === null ? 0 : -side * p.lead * (0.5 + 0.8 * dash) * Math.cos(Math.PI * hop)) + pull * 1.25;
+      const w = Math.max(p.joy, i ? wave : 0, held);
       arm.rotation.set(swing * (1 - w), 0, side * (out * (1 - w) + w * (2.55 - 0.45 * p.joy + 0.32 * Math.sin(time * 11 + 2 * i * p.joy))));
+      if (!ride) return;
+      // Both hands on the scarf, and one in the air when it goes fast.
+      const up = Math.max(w, i ? p.speed * dash : 0);
+      const [x, z] = [-1.05 + 0.1 * breath * (1 - up), side * 0.12];
+      arm.rotation.x += (x * (1 - up) - arm.rotation.x) * ride;
+      arm.rotation.z += (z * (1 - up) + side * up * (2.5 + 0.3 * Math.sin(time * 12)) - arm.rotation.z) * ride;
     });
     this.legs.forEach((leg, i) => {
       const side = i ? 1 : -1;
-      const split = hop === null ? 0 : side * p.lead * 0.75 * air;
-      leg.rotation.set(leap === null ? -split + air * 0.12 : 0.5 * Math.sin(Math.PI * leap) + side * 0.16, 0, side * 0.03);
+      const split = hop === null ? 0 : side * p.lead * (0.75 + 0.4 * dash) * air;
+      leg.rotation.set((leap === null ? -split + air * 0.12 : 0.5 * Math.sin(Math.PI * leap) + side * 0.16) * (1 - ride) - 0.5 * ride + held * 0.5 * Math.sin(time * 9 + i * Math.PI) - 0.3 * pull, 0, side * (0.03 + 0.82 * ride));
       leg.position.y = HIP + (hop === null ? 0 : air * 0.03);
     });
     // Standing still, they look up at whoever is watching.
-    this.head.rotation.set((leap === null ? 0 : -0.3 * Math.sin(Math.PI * leap)) + (hop === null ? 0.02 * breath - 0.17 * Math.min(1, p.still * 3) : -0.08 * p.speed - 0.1 * air), idle && !wave ? 0.24 * Math.sin(time * 0.5) * Math.min(1, p.still * 0.4) : 0, wave * -0.12);
+    this.head.rotation.set((leap === null ? 0 : -0.3 * Math.sin(Math.PI * leap)) + (hop === null ? 0.02 * breath - 0.17 * Math.min(1, p.still * 3) : -0.08 * p.speed - 0.1 * air - 0.22 * dash) + 0.3 * pull, idle && !wave ? 0.24 * Math.sin(time * 0.5) * Math.min(1, p.still * 0.4) : 0, wave * -0.12);
     const blink = (time * 0.31) % 1;
     this.eyes.scale.y = blink < 0.035 ? 0.12 : 1;
+    // They come and go with every stride.
+    const rush = dash * (0.55 + 0.45 * Math.abs(Math.sin(time * 9.5)));
+    this.streaks.visible = rush > 0.05;
+    this.streaks.scale.set(1 + 0.5 * ride, 1 - 0.3 * ride, rush * (1 + 0.9 * ride));
+    this.streaks.position.z = -0.5 * ride;
     this.boat.visible = afloat > 0.01;
     this.boat.scale.setScalar(Math.max(0.01, afloat));
   }
@@ -368,5 +403,6 @@ export class Person {
   dispose() {
     this.pieces.forEach((p) => p.mesh.geometry.dispose());
     this.boat.geometry.dispose();
+    this.streaks.geometry.dispose();
   }
 }
