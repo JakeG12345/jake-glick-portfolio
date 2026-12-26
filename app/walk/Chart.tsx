@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, type MouseEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { LAND } from "../sydney/geo";
 import styles from "./walk.module.css";
 
@@ -9,6 +9,8 @@ import styles from "./walk.module.css";
 
 const BOX = { x: -37, z: -37, size: 109 };
 const at = (x: number, z: number) => ({ left: `${((x - BOX.x) / BOX.size) * 100}%`, top: `${((z - BOX.z) / BOX.size) * 100}%` });
+/** The place in the city under a point on the map. */
+const inCity = (e: { clientX: number; clientY: number }, box: DOMRect) => [BOX.x + ((e.clientX - box.left) / box.width) * BOX.size, BOX.z + ((e.clientY - box.top) / box.height) * BOX.size] as const;
 /** Where the marker goes, as a share of the map. */
 export const onChart = (x: number, z: number) => [(x - BOX.x) / BOX.size, (z - BOX.z) / BOX.size] as const;
 
@@ -53,21 +55,66 @@ function patch(pins: Pin[], i: number) {
   }).join(" ");
 }
 
-export default function Chart({ pins, seen, near, marker, onPin, onSpot }: {
+export default function Chart({ pins, seen, near, marker, onPin, onSpot, onCarry, onDrop }: {
   pins: Pin[];
   seen: string[];
   near: string | null;
   marker: RefObject<HTMLSpanElement | null>;
   onPin: (id: string) => void;
   onSpot: (x: number, z: number) => void;
+  /** Pick the little person up off the map, and put them down again. */
+  onCarry?: (x: number, z: number) => void;
+  onDrop?: () => void;
 }) {
-  const click = (e: MouseEvent<SVGSVGElement>) => {
+  const click = (e: MouseEvent<SVGSVGElement>) => onSpot(...inCity(e, e.currentTarget.getBoundingClientRect()));
+  /** The drag going on: where it began, how far the marker is from the finger, and whether it has them yet. */
+  const grab = useRef<{ x: number; y: number; dx: number; dy: number; on: boolean } | null>(null);
+  const dropped = useRef(false);
+  /** The place whose picture they are being held over. */
+  const [over, setOver] = useState<string | null>(null);
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    dropped.current = false;
+    if (!onCarry || !e.isPrimary || e.button) return;
+    const you = marker.current?.getBoundingClientRect();
+    const [dx, dy] = you ? [you.left - e.clientX, you.top - e.clientY] : [0, 0];
+    // Taken by the head, they stay where they are under the finger. From anywhere else they come to it, just above so that they can be seen.
+    const held = Math.abs(dx) < 40 && dy > -26 && dy < 66;
+    grab.current = { x: e.clientX, y: e.clientY, dx: held ? dx : 0, dy: held ? dy : e.pointerType === "mouse" ? 0 : -22, on: false };
+  };
+  const drag = (e: PointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    if (!g || !e.isPrimary) return;
+    if (!g.on && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 7) return;
+    if (!g.on) { g.on = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset.held = "true"; }
     const box = e.currentTarget.getBoundingClientRect();
-    onSpot(BOX.x + ((e.clientX - box.left) / box.width) * BOX.size, BOX.z + ((e.clientY - box.top) / box.height) * BOX.size);
+    // Held over the picture of a place, they snap to it.
+    let to: Pin | null = null;
+    let reach = (e.currentTarget.querySelector("button")?.offsetWidth ?? 0) / 2;
+    for (const p of pins) {
+      const [u, v] = onChart(p.x, p.z);
+      const far = Math.hypot(box.left + u * box.width - e.clientX, box.top + v * box.height - e.clientY);
+      if (far < reach) { reach = far; to = p; }
+    }
+    setOver(to?.id ?? null);
+    onCarry?.(...(to ? [to.x, to.z] as const : inCity({ clientX: e.clientX + g.dx, clientY: e.clientY + g.dy }, box)));
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    if (grab.current?.on) { dropped.current = true; onDrop?.(); }
+    grab.current = null;
+    setOver(null);
+    delete e.currentTarget.dataset.held;
   };
   const patches = useMemo(() => pins.map((_, i) => patch(pins, i)), [pins]);
   return (
-    <div className={styles.chart}>
+    <div
+      className={styles.chart}
+      onPointerDown={down}
+      onPointerMove={drag}
+      onPointerUp={up}
+      onPointerCancel={up}
+      // The end of a drag is not a click on whatever is under it.
+      onClickCapture={(e) => { if (dropped.current) { dropped.current = false; e.stopPropagation(); } }}
+    >
       <svg viewBox={`${BOX.x} ${BOX.z} ${BOX.size} ${BOX.size}`} onClick={click} aria-hidden>
         <defs>
           <path id="walk-coast" d={LANDS} />
@@ -102,6 +149,7 @@ export default function Chart({ pins, seen, near, marker, onPin, onSpot }: {
           style={{ ...at(p.x, p.z), "--c": p.colour } as React.CSSProperties}
           data-seen={seen.includes(p.id)}
           data-near={near === p.id}
+          data-over={over === p.id}
           aria-label={`Go to ${p.title}`}
           onClick={() => onPin(p.id)}
         >

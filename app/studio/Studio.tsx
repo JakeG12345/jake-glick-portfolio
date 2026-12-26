@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { WAY_IDS, WAYS } from "../walk/ways";
 import styles from "./studio.module.css";
 
 type Json = Record<string, unknown>;
@@ -77,11 +78,14 @@ function Select({
   label,
   value,
   options,
+  names = {},
   onChange,
 }: {
   label: string;
   value: string;
   options: string[];
+  /** What to call an option, where its own name would not say much. */
+  names?: Record<string, string>;
   onChange: (next: string) => void;
 }) {
   return (
@@ -91,7 +95,7 @@ function Select({
         {options.includes(value) ? null : <option value={value}>{value || "—"}</option>}
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {names[option] ?? option}
           </option>
         ))}
       </select>
@@ -388,6 +392,13 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
           value={str(value.homeLayout) || "city"}
           options={["walk", "projects", "city", "map"]}
           onChange={(v) => onChange({ ...value, homeLayout: v })}
+        />
+        <Select
+          label="Walk: how you get around (see them all at /ways)"
+          value={str(value.walkWay) || "foot"}
+          options={WAY_IDS}
+          names={Object.fromEntries(WAY_IDS.map((id, i) => [id, `${i + 1}. ${WAYS[id].name}`]))}
+          onChange={(v) => onChange({ ...value, walkWay: v })}
         />
         <Text label="Opening line (projects layout)" wide value={str(hero.line)} onChange={(v) => onChange({ ...value, hero: { ...hero, line: v } })} />
         <Text label="Photo (projects layout)" value={str(hero.photo)} onChange={(v) => onChange({ ...value, hero: { ...hero, photo: v } })} />

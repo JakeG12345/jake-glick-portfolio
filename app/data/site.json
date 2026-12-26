@@ -99,6 +99,7 @@
     }
   ],
   "homeLayout": "projects",
+  "walkWay": "foot",
   "districts": [
     {
       "id": "about",

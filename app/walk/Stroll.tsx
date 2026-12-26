@@ -9,15 +9,20 @@ import { contactLinks } from "../cityModel";
 import siteData from "../data/site.json";
 import { LIST } from "../home";
 import Chart, { onChart, type Pin } from "./Chart";
-import type { Saved, Walk } from "./engine";
+import Dock from "./Dock";
+import type { Saved, Stick, Walk } from "./engine";
 import Mark from "./Mark";
 import Pictures, { Look, MANY } from "./Pictures";
 import { buildPlaces } from "./places";
 import { shotsOf, type Shot } from "./shots";
-import { linksOf, oldProjects, stopInfo } from "./stops";
+import { linksOf, madeAt, oldProjects, stopInfo } from "./stops";
+import Switch from "./Switch";
 import styles from "./walk.module.css";
+import { wayOf, type WayId } from "./ways";
 
 const KEEP = "walk";
+/** Studio says which way of getting about people start with. */
+const chosen = wayOf(siteData.walkWay) ?? "foot";
 const stones = oldProjects.map((p) => p.color);
 const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) => !src.endsWith(".svg")).slice(0, 12);
 const { places } = buildPlaces(stopInfo, stones);
@@ -35,6 +40,10 @@ const pins: Pin[] = places.map((p) => ({
   id: p.stop.id, title: p.stop.title, colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
   cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
 }));
+
+/** For going through them one after another: Jake first, then the newest, and all the old projects last. */
+const age = ({ stop }: (typeof places)[number]) => (stop.id === "project-graveyard" ? 0 : Math.max(1, ...(stop.year.match(/\d{4}/g) ?? []).map(Number)));
+const row = [places[0], ...places.slice(1).sort((a, b) => age(b) - age(a) || +madeAt.has(b.stop.id) - +madeAt.has(a.stop.id))].map((p) => pins[places.indexOf(p)]);
 
 function saved(): Saved | null {
   try {
@@ -54,15 +63,36 @@ const refreshGap = () => new Promise<number>((done) => {
   requestAnimationFrame(count);
 });
 
+/** What a wordless hint shows, where it is not the usual one. */
+const HINTS: Partial<Record<WayId, string>> = {
+  sling: "Pull back anywhere and let go to fly the other way",
+  map: "Drag the face on the map to pick yourself up, and let go to drop in",
+  swipe: "Swipe, or use the arrow keys, to leap to the next place",
+};
+
+/** The ring round a finger that is steering, or the band of the slingshot. */
+function show(el: HTMLElement, at: Stick | null) {
+  el.dataset.kind = at?.kind ?? "";
+  if (!at) return;
+  const [x, y] = [at.x - at.x0, at.y - at.y0];
+  el.style.translate = `${at.x0}px ${at.y0}px`;
+  el.style.setProperty("--x", `${x}px`);
+  el.style.setProperty("--y", `${y}px`);
+  el.style.setProperty("--far", `${Math.hypot(x, y)}px`);
+  el.style.setProperty("--turn", `${Math.atan2(y, x)}rad`);
+}
+
 const Links = ({ links, always }: { links: { label: string; href: string }[]; always: boolean }) => (
   <p className={styles.links} data-always={always}>{links.map((link) => <Mark key={link.href} href={link.href} label={link.label} />)}</p>
 );
 
-export default function Stroll() {
+/** `choose` adds a switch for trying every way of getting about. */
+export default function Stroll({ choose = false }: { choose?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLElement>(null);
   const card = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const stick = useRef<HTMLDivElement>(null);
   const walk = useRef<Walk | null>(null);
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -75,15 +105,22 @@ export default function Stroll() {
   const [look, setLook] = useState<number | "wall" | null>(null);
   /** Everything has been seen: the last card is on its way, or has been closed. */
   const [party, setParty] = useState(false);
+  const [way, setWay] = useState<WayId>(chosen);
+  /** The place they are at, or on their way to, for the row of places along the bottom. */
+  const [goal, setGoal] = useState(0);
+  const heading = useRef(0);
 
   useEffect(() => {
     let live = true;
     const keep = () => { if (walk.current) sessionStorage.setItem(KEEP, JSON.stringify(walk.current.saved)); };
+    const params = new URLSearchParams(window.location.search);
+    const first = wayOf(params.get("way")) ?? chosen;
+    const head = (i: number) => { heading.current = i; setGoal(i); };
     Promise.all([import("./engine"), refreshGap()]).then(([{ Walk: Engine }, beat]) => {
       if (!live || !host.current) return;
       const old = saved();
       const next = new Engine(host.current, stopInfo, stones, wall, {
-        near: (i) => { setNear(i); if (i >= 0) setMap(false); },
+        near: (i) => { setNear(i); if (i >= 0) { setMap(false); head(row.indexOf(pins[i])); } },
         seen: (ids) => { setSeen(ids); keep(); },
         moved: () => setMoved(true),
         pick: (i) => setLook(opening(places[i]?.stop.id)),
@@ -94,11 +131,15 @@ export default function Stroll() {
           marker.current.style.left = `${(u * 100).toFixed(2)}%`;
           marker.current.style.top = `${(v * 100).toFixed(2)}%`;
         },
-      }, old, beat);
+        stick: (at) => { if (stick.current) show(stick.current, at); },
+        swipe: (by) => { const i = (heading.current + by + row.length) % row.length; head(i); next.go(row[i].id); },
+        go: (id) => { head(row.findIndex((p) => p.id === id)); next.go(id); },
+      }, old, beat, first);
       walk.current = next;
+      setWay(first);
       if (old) { setSeen(old.seen); setMoved(true); setParty(old.seen.length === places.length); }
       setReady(true);
-      const wanted = new URLSearchParams(window.location.search).get("at");
+      const wanted = params.get("at");
       if (wanted) next.go(wanted);
     }).catch(() => {
       if (!live) return;
@@ -121,19 +162,31 @@ export default function Stroll() {
     const measure = () => {
       const wide = window.matchMedia("(min-width: 900px)").matches;
       const [w, h] = [window.innerWidth, window.innerHeight];
-      const right = wide && side.current ? w - side.current.getBoundingClientRect().left : 0;
-      const bottom = !wide && card.current ? Math.min(h * 0.5, h - card.current.getBoundingClientRect().top) : 0;
+      const [low, high] = [document.querySelector(`.${styles.dock}, [data-way="map"] .${styles.chart}`), card.current];
+      const over = (el: Element | null, most: number) => (el ? Math.min(h * most, h - el.getBoundingClientRect().top) : 0);
+      const covered = way !== "swipe" || high ? side.current : null;
+      const right = wide && covered ? w - covered.getBoundingClientRect().left : 0;
+      // A big map takes up more of a phone than a card does.
+      const bottom = wide ? (way === "swipe" ? over(low, 0.3) : way === "map" ? over(high, 0.42) : 0) : Math.max(over(high, way === "map" ? 0.68 : 0.5), way === "map" || way === "swipe" ? over(low, 0.6) : 0);
       walk.current?.setInset(right, bottom);
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [near, ready, party]);
+  }, [near, ready, party, way]);
 
   useEffect(() => { walk.current?.rest(look !== null); }, [look]);
 
   const go = useCallback((id: string) => { setMap(false); walk.current?.go(id); }, []);
   const fly = useCallback((x: number, z: number) => { setMap(false); walk.current?.fly({ x, z }); }, []);
+  const change = (to: WayId) => {
+    setWay(to);
+    setMoved(false);
+    setMap(false);
+    walk.current?.setWay(to);
+    window.history.replaceState(null, "", `?way=${to}`);
+  };
+  const restart = () => { setParty(false); setMoved(false); walk.current?.restart(); };
 
   const stop = near >= 0 ? places[near]?.stop : null;
   const last = party && !stop;
@@ -141,7 +194,7 @@ export default function Stroll() {
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
 
   return (
-    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length}>
+    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way}>
       <div ref={host} className={styles.stage} role="img" aria-label="Sydney drawn in ink, with a small person hopping through it" />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
         {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
@@ -158,19 +211,30 @@ export default function Stroll() {
       </header>
 
       {ready && !moved && (
-        <p className={styles.hint} role="img" aria-label="Hop with the arrow keys, or drag with a finger">
-          <span className={styles.keys}><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+        <p className={styles.hint} role="img" aria-label={HINTS[way] ?? "Hop with the arrow keys, or drag with a finger. Hold shift, or drag further, to sprint"}>
+          {!HINTS[way] && <span className={styles.keys}><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>⇧</kbd></span>}
           <span className={styles.finger}><Pointer size={38} strokeWidth={1.6} /></span>
         </p>
       )}
+      <div ref={stick} className={styles.stick} aria-hidden><i /><b /></div>
+      {choose && ready && <Switch way={way} onWay={change} onRestart={restart} />}
 
-      <aside ref={side} className={styles.side} data-map={map}>
-        <div className={styles.fold}>
-          <Chart pins={pins} seen={seen} near={stop?.id ?? null} marker={marker} onPin={go} onSpot={fly} />
-          <button className={styles.unfold} onClick={() => setMap(!map)} aria-expanded={map} aria-label={map ? "Close the map" : "Open the map"}>
-            {map ? <X size={18} aria-hidden /> : <MapIcon size={16} aria-hidden />}
-          </button>
-        </div>
+      <aside ref={side} className={styles.side} data-map={map || way === "map"} data-calm={moved}>
+        {way === "swipe"
+          ? <Dock pins={row} seen={seen} goal={goal} onPick={(i) => { heading.current = i; setGoal(i); go(row[i].id); }} />
+          : (
+            <div className={styles.fold}>
+              <Chart
+                pins={pins} seen={seen} near={stop?.id ?? null} marker={marker} onPin={go} onSpot={fly}
+                {...(way === "map" && { onCarry: (x: number, z: number) => walk.current?.carry({ x, z }), onDrop: () => walk.current?.release() })}
+              />
+              {way !== "map" && (
+                <button className={styles.unfold} onClick={() => setMap(!map)} aria-expanded={map} aria-label={map ? "Close the map" : "Open the map"}>
+                  {map ? <X size={18} aria-hidden /> : <MapIcon size={16} aria-hidden />}
+                </button>
+              )}
+            </div>
+          )}
         {(stop || last) && (
           <article ref={card} key={stop?.id ?? "end"} className={styles.card} data-end={!stop} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
             {shots.length > 0 && <Pictures shots={shots} onPick={setLook} />}

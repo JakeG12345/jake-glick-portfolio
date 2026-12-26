@@ -12,16 +12,17 @@ export const INK: StyleDef = {
 const vec3 PEN = vec3(0.09, 0.12, 0.2);
 #ifdef WALKER
 uniform vec4 uWho; // Where the little person's feet are, and how tall they stand.
+uniform vec4 uRings[4]; // Rings spreading over the water: the middle, how wide, and how dark.
 /** Their shadow, worked out from their shape because the city's own shadows are only drawn once. */
 float figure(Surf s) {
   vec2 to = uWho.xz - s.p.xz, lean = uSun.xz / uSun.y;
-  if (uWho.w <= 0.0 || (s.dyed && dot(to, to) < 0.4)) return 0.0;
-  float lo = max(0.0, uWho.y + 0.1 - s.p.y), hi = uWho.y + uWho.w * 0.82 - s.p.y;
+  if (uWho.w <= 0.0 || (s.dyed && dot(to, to) < 0.244 * uWho.w * uWho.w)) return 0.0;
+  float lo = max(0.0, uWho.y + 0.08 * uWho.w - s.p.y), hi = uWho.y + uWho.w * 0.82 - s.p.y;
   if (hi <= lo) return 0.0;
   float h = clamp(dot(to, lean) / dot(lean, lean), lo, hi);
   // The head is wider than the legs.
   float r = uWho.w * mix(0.1, 0.2, smoothstep(0.3, 0.6, (h + s.p.y - uWho.y) / uWho.w));
-  return 1.0 - smoothstep(r - 0.03, r + 0.03, length(to - lean * h));
+  return 1.0 - smoothstep(r - 0.024 * uWho.w, r + 0.024 * uWho.w, length(to - lean * h));
 }
 float shade(Surf s) { return min(sunOn(s), 1.0 - figure(s)); }
 #else
@@ -77,11 +78,24 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     float h = hash(cell);
     float wave = abs(f2.y + 0.1 * sin(f2.x * 9.0 + h * 6.0)) * 0.77 / g;
     mark = max(mark, step(0.72, h) * step(abs(f2.x), 0.24) * clamp(uPx * 0.4 + 0.5 - wave, 0.0, 1.0) * smoothstep(1.6, 4.0, d) * 0.45);
+#ifdef WALKER
+    for (int i = 0; i < 4; i++) {
+      vec4 r = uRings[i];
+      if (r.w <= 0.0) continue;
+      float q = length(s.p.xz - r.xy), wob = 1.0 + 0.03 * sin(atan(s.p.z - r.y, s.p.x - r.x) * 5.0 + r.z);
+      float e = min(abs(q * wob - r.z), min(abs(q * wob - r.z * 0.66), abs(q * wob - r.z * 0.36))) / g;
+      mark = max(mark, clamp(uPx * 0.75 + 0.5 - e, 0.0, 1.0) * r.w);
+    }
+#endif
   } else if (s.dyed) {
     // Real colour, laid on like watercolour under the same pen.
     float light = max(0.0, toSun(s)) * shade(s);
     float tone = (1.0 - smoothstep(0.02, 0.5, light)) * 0.52 + (1.0 - hollow(s, 0.4)) * 0.3;
     vec2 f = onFace(s);
+#ifdef WALKER
+    // Round, and on the move: strokes straight across, as seen from here, that go along with the body.
+    if (s.tag == ACCENT) { vec3 q = s.p - uWho.xyz; f = vec2(dot(q.xz, normalize(vec2(-uLook.z, uLook.x))), q.y); g = s.far * uUnit; }
+#endif
     float pool = noise(f * 1.7 + s.id) * 0.65 + noise(f * 5.0 + 3.0) * 0.35;
     c = mix(s.dye, paper, 0.2 * smoothstep(0.52, 0.9, pool)) * (0.95 + 0.07 * tooth);
     // White paper stays white, even in the shade.

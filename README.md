@@ -59,6 +59,11 @@ place. Once everything has been seen there are fireworks over the Bridge.
 - Where a place stands and what it looks like: `app/walk/places.ts`.
   The person: `app/walk/person.ts`.
 - `/walk?at=<project id>` leaps straight to that place.
+- There are six ways to get around (`app/walk/ways.ts`): on foot, as a giant,
+  on a kangaroo, by slingshot, by dragging the person across a big map, or by
+  swiping from place to place. `/ways` has a switch for trying them all, and
+  "Walk: how you get around" in `/studio` (`walkWay` in `app/data/site.json`)
+  says which one people get. `/walk?way=<name or number>` shows one of them.
 - To make it the home page, set "Home page layout" to `walk` in `/studio`
   (`homeLayout` in `app/data/site.json`). The tab icon, the share picture and
   every link follow, and the list of projects is at `/projects`.

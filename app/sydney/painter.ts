@@ -38,15 +38,23 @@ triangle.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3
 
 // The three corners of a triangle always carry the same tag, so it needs no `flat`,
 // which iPhones can only draw by rewriting every triangle first.
-const facts = (clip: boolean) =>
+const facts = (clip: boolean, press: THREE.IUniform<THREE.Vector4[]>) =>
   new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     side: THREE.DoubleSide,
+    uniforms: { uPress: press },
     vertexShader: `
       in vec4 info;
+      uniform vec4 uPress[2];
       out vec3 vN; out vec3 vW; out vec2 vUv; out vec2 vId;
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
+        // Whatever stands still is pushed down by a heavy foot, and springs back after.
+        if (modelMatrix[3].x == 0.0 && modelMatrix[3].z == 0.0) for (int i = 0; i < 2; i++) {
+          vec4 p = uPress[i];
+          float d = p.w > 0.0 ? max(0.0, length(w.xz - p.xz) / p.w - 1.0) : 9.0;
+          w.y = min(w.y, max(p.y, 0.0) + 0.05 + d * d * 7.0);
+        }
         vW = w.xyz;
         vN = mat3(modelMatrix) * normal;
         vUv = info.zw / 255.0;
@@ -92,8 +100,10 @@ export class Painter {
   readonly scene = new THREE.Scene();
   /** Drawn on top of the finished picture at full sharpness: project screenshots. */
   readonly sheets = new THREE.Scene();
-  private facts = facts(false);
-  private below = facts(true);
+  /** Feet heavy enough to flatten what they land on: where, how high, and how wide. A width of 0 is no foot. */
+  readonly press = [new THREE.Vector4(), new THREE.Vector4()];
+  private facts = facts(false, { value: this.press });
+  private below = facts(true, { value: this.press });
   private quad = new THREE.Mesh(triangle);
   private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private stage = new THREE.Scene();
