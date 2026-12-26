@@ -112,8 +112,8 @@ export default function Chart({ pins, seen, near, marker, onPin, onSpot }: {
       ))}
       {/* You, with as much colour as you have picked up. */}
       <span ref={marker} className={styles.you} aria-hidden>
-        <Image src="/walk/head-blank.webp" alt="" width={96} height={100} unoptimized />
-        <Image src="/walk/head-full.webp" alt="" width={96} height={100} unoptimized style={{ opacity: seen.length / pins.length }} />
+        <Image src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized />
+        <Image src="/walk/head-full.webp" alt="" width={100} height={97} unoptimized style={{ opacity: seen.length / pins.length }} />
       </span>
     </div>
   );

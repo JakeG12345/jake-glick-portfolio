@@ -6,18 +6,21 @@
 .veil { position: absolute; inset: 0; background: #f6f1e6; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
 .veilOn { opacity: 1; }
 /* The same small person, hopping on the spot until the city is drawn. */
-.hopper { position: absolute; left: calc(50% - 32px); top: calc(50% - 40px); width: 64px; height: auto; transform-origin: 50% 100%; }
+.hopper { position: absolute; left: calc(50% - 41px); top: calc(50% - 46px); width: 82px; height: auto; transform-origin: 50% 100%; }
 .veilOn .hopper { animation: hop 0.62s infinite; }
 @keyframes hop { 0%, 100% { transform: scale(1.1, 0.88); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(-34px) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }
 .failed { position: absolute; inset: 40% 24px auto; text-align: center; font-size: 17px; }
 .failed a { text-decoration: underline; }
 
-.top { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); padding: 8px 14px 10px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
-.name { display: block; font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+.top { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: grid; grid-template-columns: auto 44px; column-gap: 8px; padding: 8px 4px 10px 14px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
+.name { font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
 /* A paint box: one well for each place, filled when you have been there. */
-.wells { list-style: none; display: flex; gap: 4px; margin-top: 5px; }
-.wells li { width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background 0.5s 0.1s; }
+.wells { grid-column: 1; list-style: none; display: grid; grid-template-columns: repeat(var(--across), 13px); gap: 4px; margin-top: 6px; }
+.wells li { height: 13px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background 0.5s 0.1s; }
 .wells li[data-on="true"] { background: var(--c); }
+/* Straight to the list, for anyone in a hurry. */
+.page .all { grid-area: 1 / 2 / 3 / 3; align-self: center; height: 44px; display: grid; place-items: center; border-radius: 4px; transition: background 0.16s; }
+.all:hover { background: #f3b53a; }
 
 .hint { position: absolute; z-index: 2; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); animation: rise 0.4s 3.2s ease-out backwards; pointer-events: none; }
 .keys { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; }
@@ -55,14 +58,16 @@
 .pin[data-near="true"] > * { transform: scale(1.2); }
 .you { position: absolute; width: 0; height: 0; pointer-events: none; }
 .you::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); border: 1.5px solid #fff; }
-.you img { position: absolute; left: -14px; bottom: 4px; width: 28px; height: auto; max-width: none; transition: opacity 0.6s; }
+.you img { position: absolute; left: -17px; bottom: 4px; width: 34px; height: auto; max-width: none; transition: opacity 0.6s; }
 
 /* The card for the place you are standing at: its pictures, then its name */
 .card { position: relative; display: flex; flex-direction: column; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; overflow: hidden; animation: rise 0.3s ease-out; }
+/* The sky first, then the last card. */
+.card[data-end="true"] { animation: rise 0.4s 2.4s ease-out backwards; }
 .head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-top: 5px solid var(--c); }
 .card > .head:first-child { border-top: 0; box-shadow: inset 5px 0 0 var(--c); padding-left: 18px; }
 .title { flex: 1; min-width: 0; }
-.title h1 { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.title h2 { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
 .title p { margin-top: 2px; font-size: 14px; opacity: 0.8; }
 .line { padding: 0 16px 14px 18px; font-size: 15px; line-height: 1.4; box-shadow: inset 5px 0 0 var(--c); }
 .links { flex: none; display: flex; gap: 6px; }
@@ -72,7 +77,7 @@
 /* The last card: them, in all their colours, and where to find Jake */
 .end { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; box-shadow: inset 5px 0 0 var(--c); }
 .end img { width: 74px; height: auto; animation: cheer 0.9s infinite; transform-origin: 50% 100%; }
-.end h1 { font-size: 24px; letter-spacing: -0.01em; margin-bottom: 8px; }
+.end h2 { font-size: 24px; letter-spacing: -0.01em; margin-bottom: 8px; }
 .end .links { display: flex; }
 @keyframes cheer { 0%, 100% { transform: scale(1.05, 0.93); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(-9px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }
 .page .close { position: absolute; top: 4px; right: 4px; }
@@ -116,6 +121,11 @@
   .unfold, .page .open, .thumb { display: none; }
   .card { min-height: 0; }
 }
+/* A narrow panel has no room for four logos beside something else. */
+@media (min-width: 900px) and (max-width: 1220px) {
+  .end .links { flex-wrap: wrap; max-width: 92px; }
+  .card .head { flex-wrap: wrap; }
+}
 
 /* On a phone it is a small map in the corner that opens up. */
 @media (max-width: 899px) {
@@ -142,4 +152,4 @@
 }
 
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .card, .hint, .look, .veilOn .hopper, .end img, .keys kbd:last-child, .finger::before, .finger svg { animation: none; } .veil, .soak, .fold { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .keys kbd:last-child, .finger::before, .finger svg { animation: none; } .veil, .soak, .fold { transition: none; } }

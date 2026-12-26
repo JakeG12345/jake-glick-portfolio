@@ -1,0 +1,67 @@
+/* The list of projects in the walk's ink and paper, with pictures before
+   words. Everything is held inside data-look, so other pages keep their own. */
+[data-look="ink"] {
+  --paper: #fbf8f0;
+  --paper-strong: #fbf8f0;
+  --ink: #16203a;
+  --line: #16203a;
+  --cream: #16203a;
+  --muted: #56607a;
+  --panel: transparent;
+  --yellow: #f3b53a;
+  --green: #f3b53a;
+  --font-geist-sans: Georgia, "Iowan Old Style", serif;
+  --font-geist-mono: Georgia, "Iowan Old Style", serif;
+  color: var(--ink);
+  font-family: var(--font-geist-sans);
+}
+body:has([data-look="ink"]) { background: #f6f1e6; }
+
+[data-look="ink"] :is(.eyebrow, .work-line, .footer) { display: none; }
+[data-look="ink"] :is(h1, h2, h3) { letter-spacing: -0.02em; }
+[data-look="ink"] :is(.work-thumb, .archive-thumb, .course-card, .experience-row, .archive-more, .search-box, .filter-row button) { border: 1.5px solid var(--ink); border-radius: 5px; }
+[data-look="ink"] :is(.archive-year, .course-meta, .experience-row span, .experience-row div p) { color: var(--muted); font-size: 0.86rem; letter-spacing: 0; text-transform: none; }
+
+[data-look="ink"] :is(.contact-links, .contact-card) { display: flex; flex-flow: row; gap: 8px; }
+[data-look="ink"] :is(.contact-links, .contact-card) a { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: none; }
+[data-look="ink"] :is(.contact-links, .contact-card) a:hover { background: var(--yellow); }
+[data-look="ink"] :is(.contact-links, .contact-card) svg { display: block; }
+
+[data-look="ink"] .work-hero { padding-top: 14px; padding-bottom: 10px; }
+[data-look="ink"] .walk-back { display: block; margin-left: -4px; }
+[data-look="ink"] .walk-back img { width: 62px; height: auto; transition: transform 0.18s; }
+[data-look="ink"] .walk-back:hover img { transform: translateY(-5px); }
+[data-look="ink"] .work-intro { margin: 26px 0 32px; }
+[data-look="ink"] .work-photo { border: 2px solid var(--ink); }
+[data-look="ink"] .work-intro p { color: var(--ink); }
+[data-look="ink"] .work-thumb { background: var(--paper); }
+[data-look="ink"] .work-city-tile .work-thumb { aspect-ratio: 2 / 1; }
+
+[data-look="ink"] :is(.archive-section, .courses-section, .experience-section, .contact-section) { padding-top: 56px; padding-bottom: 0; }
+[data-look="ink"] :is(.archive-section, .courses-section, .experience-section) .section-copy + * { margin-top: 18px; }
+[data-look="ink"] .contact-section { padding-bottom: 64px; }
+[data-look="ink"] .filter-row button.is-active { background: var(--ink); color: var(--paper); }
+[data-look="ink"] .archive-grid { border: 0; background: none; gap: 18px; }
+[data-look="ink"] .archive-card { padding: 0; background: none; }
+[data-look="ink"] :is(.archive-card, .filter-row button, .contact-links a, .contact-card a):hover { transform: none; box-shadow: none; }
+[data-look="ink"] .archive-card:hover .archive-thumb img { transform: scale(1.04); }
+[data-look="ink"] .archive-thumb { background: var(--paper); }
+[data-look="ink"] .archive-thumb img { transition: transform 0.25s; }
+[data-look="ink"] :is(.experience-row, .course-card) { background: var(--paper); }
+[data-look="ink"] .experience-thumb { background: #cde4ea; border-radius: 3px; }
+[data-look="ink"] .experience-thumb b { color: var(--ink); }
+
+[data-look="ink"].project-page { padding-top: 14px; }
+[data-look="ink"].project-page h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+[data-look="ink"] .status-line { margin-top: 6px; color: var(--muted); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+[data-look="ink"] :is(.project-page-images img, .inspector-media, .project-links a) { border: 1.5px solid var(--ink); border-radius: 5px; }
+[data-look="ink"] .chip-list span { border: 1.5px solid var(--ink); border-radius: 5px; background: none; color: var(--ink); font-size: 0.86rem; }
+
+@media (max-width: 760px) {
+  [data-look="ink"] .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  [data-look="ink"] .work-card strong { font-size: 1.05rem; }
+  [data-look="ink"] .archive-grid { gap: 14px; }
+  [data-look="ink"] .work-city-tile .work-thumb { aspect-ratio: 16 / 9; }
+  [data-look="ink"] :is(.experience-list, .courses-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  [data-look="ink"] :is(.experience-row h3, .course-card strong) { font-size: 1.05rem; }
+}

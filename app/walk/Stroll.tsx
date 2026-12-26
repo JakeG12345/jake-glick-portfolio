@@ -2,19 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Images, MapIcon, Pointer, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Images, LayoutGrid, MapIcon, Pointer, X } from "lucide-react";
 import { contactLinks } from "../cityModel";
-import { projectById } from "../data/projects";
 import siteData from "../data/site.json";
-import { oldProjects } from "../explore/stops";
-import { stopInfo } from "../sydney/stops";
+import { LIST } from "../home";
 import Chart, { onChart, type Pin } from "./Chart";
 import type { Saved, Walk } from "./engine";
 import Mark from "./Mark";
 import Pictures, { Look, MANY } from "./Pictures";
 import { buildPlaces } from "./places";
 import { shotsOf, type Shot } from "./shots";
+import { linksOf, oldProjects, stopInfo } from "./stops";
 import styles from "./walk.module.css";
 
 const KEEP = "walk";
@@ -23,6 +23,12 @@ const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) =
 const { places } = buildPlaces(stopInfo, stones);
 const pictures = new Map<string, Shot[]>(places.map((p) => [p.stop.id, shotsOf(p.stop.id)]));
 const NONE: Shot[] = [];
+/** Round the colour wheel from red, for a paint box in rainbow order. */
+const hue = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) + Math.PI * 2) % (Math.PI * 2);
+};
+const wells = [...places].sort((a, b) => hue(a.colour) - hue(b.colour));
 /** What to open for a place: the wall if it has a lot of pictures, or else the first one. */
 const opening = (id = "") => { const n = pictures.get(id)?.length ?? 0; return n > MANY ? "wall" : n ? 0 : null; };
 const pins: Pin[] = places.map((p) => ({
@@ -33,7 +39,8 @@ const pins: Pin[] = places.map((p) => ({
 function saved(): Saved | null {
   try {
     const old = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
-    return old && Array.isArray(old.seen) && Array.isArray(old.at) ? old : null;
+    // Only places that are still on the map.
+    return old && Array.isArray(old.seen) && Array.isArray(old.at) ? { ...old, seen: places.map((p) => p.stop.id).filter((id) => old.seen.includes(id)) } : null;
   } catch { return null; }
 }
 
@@ -57,6 +64,7 @@ export default function Stroll() {
   const card = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const walk = useRef<Walk | null>(null);
+  const router = useRouter();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -65,7 +73,8 @@ export default function Stroll() {
   const [map, setMap] = useState(false);
   /** The full-screen pictures: which one, or the whole wall. */
   const [look, setLook] = useState<number | "wall" | null>(null);
-  const [bye, setBye] = useState(false);
+  /** Everything has been seen: the last card is on its way, or has been closed. */
+  const [party, setParty] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -78,6 +87,7 @@ export default function Stroll() {
         seen: (ids) => { setSeen(ids); keep(); },
         moved: () => setMoved(true),
         pick: (i) => setLook(opening(places[i]?.stop.id)),
+        party: () => setParty(true),
         move: (x, z) => {
           if (!marker.current) return;
           const [u, v] = onChart(x, z);
@@ -86,13 +96,15 @@ export default function Stroll() {
         },
       }, old, beat);
       walk.current = next;
-      if (old) { setSeen(old.seen); setMoved(true); }
+      if (old) { setSeen(old.seen); setMoved(true); setParty(old.seen.length === places.length); }
       setReady(true);
       const wanted = new URLSearchParams(window.location.search).get("at");
       if (wanted) next.go(wanted);
     }).catch(() => {
-      // No 3D on this device, or the connection dropped while loading.
-      if (live) setFailed(true);
+      if (!live) return;
+      setFailed(true);
+      // No 3D on this device at all: the list shows the same things.
+      if (!document.createElement("canvas").getContext("webgl2")) router.replace(LIST);
     });
     window.addEventListener("pagehide", keep);
     return () => {
@@ -102,7 +114,7 @@ export default function Stroll() {
       walk.current?.dispose();
       walk.current = null;
     };
-  }, []);
+  }, [router]);
 
   // Tell the camera which part of the screen is covered.
   useEffect(() => {
@@ -116,7 +128,7 @@ export default function Stroll() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [near, ready, bye]);
+  }, [near, ready, party]);
 
   useEffect(() => { walk.current?.rest(look !== null); }, [look]);
 
@@ -124,24 +136,25 @@ export default function Stroll() {
   const fly = useCallback((x: number, z: number) => { setMap(false); walk.current?.fly({ x, z }); }, []);
 
   const stop = near >= 0 ? places[near]?.stop : null;
-  const all = seen.length === places.length;
-  const last = useMemo(() => all && !stop && !bye, [all, stop, bye]);
+  const last = party && !stop;
   const shots = (stop && pictures.get(stop.id)) || NONE;
-  const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : projectById.get(stop.id)?.links ?? [];
+  const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
 
   return (
     <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length}>
       <div ref={host} className={styles.stage} role="img" aria-label="Sydney drawn in ink, with a small person hopping through it" />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
-        {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={96} height={100} unoptimized priority />}
+        {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
       </div>
-      {failed && <p className={styles.failed}>The map could not start here. <Link href="/">See the projects instead</Link></p>}
+      {failed && <p className={styles.failed}>The map could not start here. <Link href={LIST}>See the projects instead</Link></p>}
 
       <header className={styles.top}>
-        <Link href="/" className={styles.name}>{siteData.hero.name}</Link>
-        <ul className={styles.wells} aria-label={`${seen.length} of ${places.length} places visited`}>
-          {places.map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
+        <h1 className={styles.name}>{siteData.hero.name}</h1>
+        <ul className={styles.wells} style={{ "--across": wells.length > 9 ? Math.ceil(wells.length / 2) : wells.length } as React.CSSProperties} aria-label={`${seen.length} of ${places.length} places visited`}>
+          {wells.map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
         </ul>
+        {/* For anyone in a hurry. Fetched ahead only once the city has loaded. */}
+        <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
       </header>
 
       {ready && !moved && (
@@ -159,13 +172,13 @@ export default function Stroll() {
           </button>
         </div>
         {(stop || last) && (
-          <article ref={card} key={stop?.id ?? "end"} className={styles.card} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
+          <article ref={card} key={stop?.id ?? "end"} className={styles.card} data-end={!stop} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
             {shots.length > 0 && <Pictures shots={shots} onPick={setLook} />}
             {stop ? (
               <div className={styles.head}>
                 {shots.length > 0 && <Image className={styles.thumb} data-cutout={shots[0].cutout} src={shots[0].src} alt="" width={160} height={120} />}
                 <div className={styles.title}>
-                  <h1>{stop.title}</h1>
+                  <h2>{stop.title}</h2>
                   <p>{stop.year.replace(/\s*-\s*/, "–")}</p>
                 </div>
                 {links.length > 0 && <Links links={links} always={!shots.length} />}
@@ -173,12 +186,12 @@ export default function Stroll() {
               </div>
             ) : (
               <div className={styles.end}>
-                <Image src="/walk/figure.webp" alt="" width={220} height={420} unoptimized />
+                <button onClick={() => walk.current?.celebrate()} aria-label="Fireworks again"><Image src="/walk/figure.webp" alt="" width={263} height={460} unoptimized /></button>
                 <div>
-                  <h1>Say hi</h1>
+                  <h2>Say hi</h2>
                   <Links links={contactLinks} always />
                 </div>
-                <button className={styles.close} onClick={() => setBye(true)} aria-label="Close"><X size={18} aria-hidden /></button>
+                <button className={styles.close} onClick={() => setParty(false)} aria-label="Close"><X size={18} aria-hidden /></button>
               </div>
             )}
             {stop?.id === "portfolio" && <p className={styles.line}>{stop.line}</p>}

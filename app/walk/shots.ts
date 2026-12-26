@@ -1,7 +1,7 @@
-import { projectById, projectImageSrc, type Project, type ProjectLink } from "../data/projects";
+import { projectById, type Project, type ProjectLink } from "../data/projects";
 import siteData from "../data/site.json";
-import { oldProjects } from "../explore/stops";
 import { schoolProjects } from "../sydney/stops";
+import { madeAt, oldProjects, picturesOf } from "./stops";
 
 /** One picture to look at, what it shows and where it leads. */
 export type Shot = {
@@ -15,14 +15,11 @@ export type Shot = {
   cutout?: boolean;
 };
 
-const of = (p: Project): Shot[] =>
-  [projectImageSrc(p), ...(p.gallery ?? [])]
-    .filter((src) => !src.startsWith("/projects/generated/"))
-    .map((src) => ({ src, title: p.title, year: p.year, links: p.links, page: `/projects/${p.id}` }));
+const of = (p: Project): Shot[] => picturesOf(p).map((src) => ({ src, title: p.title, year: p.year, links: p.links, page: `/projects/${p.id}` }));
 const cover = (p: Project) => of(p).slice(0, 1);
 
 /** The best looking old projects, in the order they hang. Any others follow, newest first. */
-const BEST = ["blender-donut", "pack-town", "degree6", "city-sights", "dungeon-game", "last-harvest", "decentralised-twitter", "car-lifestory-web", "kwizi", "the-internet", "swiftui-foundations-data", "space-invaders", "story-videos", "quant-trading-bot", "bellevue-mower", "tasman-land", "ios-calculator", "pragma", "signal-shelf", "simplesheets", "atari-breakout"];
+const BEST = ["blender-donut", "degree6", "city-sights", "dungeon-game", "decentralised-twitter", "car-lifestory-web", "kwizi", "the-internet", "swiftui-foundations-data", "space-invaders", "quant-trading-bot", "bellevue-mower", "ios-calculator", "pragma", "simplesheets", "atari-breakout"];
 const rank = (p: Project) => (BEST.indexOf(p.id) + BEST.length + 1) % (BEST.length + 1);
 // A few prototypes only borrow a picture from a later version, so they stay off the wall.
 const hung = oldProjects.filter((p) => p.image).sort((a, b) => rank(a) - rank(b));
@@ -34,8 +31,11 @@ export function shotsOf(id: string): Shot[] {
   if (id === "project-graveyard") return hung.flatMap(cover);
   // Jiu-jitsu has its own place next door, so its picture goes last here.
   if (id === "moriah-college") return [...schoolProjects].sort((a, b) => +(a.id === "moriah-jiu-jitsu") - +(b.id === "moriah-jiu-jitsu")).flatMap(cover);
-  // Nothing to show from a week at someone else's office, so the model stands in.
+  // Nothing to show from a week at someone else's office, or from something half built, so the model stands in.
   if (id === "quantium-work-experience") return [{ src: "/walk/quantium-work-experience-large.webp", title: "Quantium", year: "2024", links: [], cutout: true }];
+  if (id === "studio-kit") return [{ src: "/walk/studio-kit-large.webp", title: "studio-kit", year: "2026", links: [], page: "/projects/studio-kit", cutout: true }];
+  const several = madeAt.get(id) ?? [];
+  if (several.length > 1) return [...several.flatMap(cover), ...several.flatMap((p) => of(p).slice(1))];
   const project = projectById.get(id);
   const shots = project ? of(project) : [];
   if (id === "idea-aid") {

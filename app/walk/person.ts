@@ -5,8 +5,8 @@ import { cross, len, Solids, sub, TAG, type V3 } from "../sydney/solids";
 // change LOOK, or redraw a piece below. Everything else only asks for a pose
 // and for how much colour each part has.
 
-/** What each place on the map gives them. They begin as a blank figure: four of these are coloured in, and the rest are put on. */
-export const PARTS = ["head", "tie", "phones", "trousers", "shoes", "belt", "jacket", "pack", "stripes"] as const;
+/** What each place on the map gives them. They begin as a blank figure: four of these are coloured in, and the rest are put on. The pet walks by itself. */
+export const PARTS = ["head", "tie", "phones", "trousers", "shoes", "belt", "jacket", "pack", "stripes", "book", "hat", "pet"] as const;
 export type Part = (typeof PARTS)[number];
 /** The most colour a part has before it is earned. */
 export const WASH = 0.34;
@@ -14,7 +14,7 @@ export const WASH = 0.34;
 const LOOK = {
   skin: "#f3c4a0", cheek: "#ee9a84", hair: "#33241f",
   jacket: "#27407f", tie: "#5fb2ea", trousers: "#1fa565", shoes: "#e5383b",
-  belt: "#ff6a33", pack: "#a06bf2", phones: "#25d366",
+  belt: "#ff6a33", pack: "#a06bf2", phones: "#25d366", book: "#4a5cff", hat: "#ffd21a",
   stripes: ["#ff5b8a", "#ffc933", "#2fb7c4"],
 };
 const LINE = "#16203a";
@@ -114,6 +114,8 @@ export type Pose = {
   afloat: number;
   /** Seconds since they last moved. */
   still: number;
+  /** Arms in the air, 0 to 1. */
+  joy: number;
   time: number;
 };
 
@@ -199,6 +201,12 @@ export class Person {
       });
       // Bands on the sleeves, in the colours of the old projects.
       wear("stripes", arm, [0, -0.1, 0], (paint) => LOOK.stripes.forEach((hex, i) => paint(hex).cyl(0.0615, 0.063, 0.043, 0, -0.082 - i * 0.043, 0, 12)));
+      // One hand is for waving, the other for a book.
+      if (side < 0) wear("book", arm, [0.01, -0.24, 0.05], (paint) => {
+        paint(LOOK.book).box(0.2, 0.25, 0.018, 0.02, -0.36, 0.082).box(0.2, 0.25, 0.018, 0.02, -0.36, 0.036).box(0.016, 0.25, 0.064, -0.072, -0.36, 0.059);
+        paint(PAPER).box(0.18, 0.234, 0.03, 0.024, -0.352, 0.059);
+        for (let i = 0; i < 4; i += 1) paint("#ffd34d").box(0.024, 0.035 + i * 0.027, 0.008, -0.03 + i * 0.036, -0.295, 0.092);
+      });
       this.arms.push(arm);
       this.lift.add(arm);
     }
@@ -246,6 +254,23 @@ export class Person {
       }
       for (const x of [-1, 1]) blob(phones, x * HEAD * 1.14, -0.015, -0.01, 0.048, 0.088, 0.082, 12, 8);
       for (const x of [-1, 1]) blob(paint(LINE), x * HEAD * 1.03, -0.015, -0.01, 0.035, 0.094, 0.088, 12, 8);
+    });
+    // A hard hat, pushed back far enough to keep the fringe.
+    wear("hat", skull, [0, HEAD * 0.75, 0], (paint) => {
+      const low = (a: number) => 0.42 + 0.2 * Math.cos(a);
+      const on = (a: number, b: number, r: number): V3 => [Math.sin(a) * Math.cos(b) * HEAD * r, Math.sin(b) * HEAD * r * 0.97, Math.cos(a) * Math.cos(b) * HEAD * r];
+      paint(LOOK.hat).patch(30, 8, (u, v) => { const a = (u - 0.5) * Math.PI * 2; return on(a, low(a) + (Math.PI / 2 - low(a)) * v, 1.3 + 0.14 * (1 - v) ** 3); });
+      // The brim, wider over the eyes.
+      const brim = paint("#f2b90c");
+      for (const y of [0, 0.022]) brim.patch(30, 1, (u, v) => { const a = (u - 0.5) * Math.PI * 2; const p = on(a, low(a) + 0.02, 1.42 + v * (0.09 + 0.15 * Math.max(0, Math.cos(a)) ** 2)); return [p[0], p[1] + y - v * 0.02, p[2]]; });
+      brim.patch(30, 1, (u, v) => { const a = (u - 0.5) * Math.PI * 2; const p = on(a, low(a) + 0.02, 1.51 + 0.15 * Math.max(0, Math.cos(a)) ** 2); return [p[0], p[1] - 0.02 + v * 0.022, p[2]]; });
+      // Three ridges from front to back.
+      const ridge = paint("#ffe268");
+      for (const x of [-0.3, 0, 0.3]) ridge.patch(6, 18, (u, v) => {
+        const [side, c] = [x - (u - 0.5) * (x ? 0.11 : 0.17), 0.86 + v * 1.8];
+        const r = HEAD * (1.31 + 0.05 * Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)));
+        return [Math.sin(side) * r, Math.cos(side) * Math.sin(c) * r * 0.97, Math.cos(side) * Math.cos(c) * r];
+      });
     });
     this.eyes = add(skull, (paint) => {
       const line = paint(null, LINE);
@@ -323,8 +348,8 @@ export class Person {
       const side = i ? 1 : -1;
       const out = leap === null ? 0.16 + air * 1.15 + 0.03 * breath + afloat * 0.5 : 0.3 + 2.45 * Math.sin(Math.PI * Math.min(1, leap * 1.3 + 0.08)) ** 0.7;
       const swing = hop === null ? 0 : -side * p.lead * 0.5 * Math.cos(Math.PI * hop);
-      const w = i ? wave : 0;
-      arm.rotation.set(swing * (1 - w), 0, side * (out * (1 - w) + w * (2.55 + 0.32 * Math.sin(time * 11))));
+      const w = Math.max(p.joy, i ? wave : 0);
+      arm.rotation.set(swing * (1 - w), 0, side * (out * (1 - w) + w * (2.55 - 0.45 * p.joy + 0.32 * Math.sin(time * 11 + 2 * i * p.joy))));
     });
     this.legs.forEach((leg, i) => {
       const side = i ? 1 : -1;

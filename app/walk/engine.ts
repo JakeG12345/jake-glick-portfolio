@@ -5,9 +5,11 @@ import { Painter, type StyleDef } from "../sydney/painter";
 import { pictureMaterial, pictureTexture } from "../sydney/picture";
 import { Solids, TAG } from "../sydney/solids";
 import { INK } from "../sydney/styles/ink";
+import { Fireworks } from "./fireworks";
 import { AREA, buildGround, type Ground } from "./ground";
 import { PARTS, Person, TALL, WASH } from "./person";
-import { buildPlaces, YAW, type Place } from "./places";
+import { Pet } from "./pet";
+import { buildPlaces, LOOKOUT, YAW, type Place } from "./places";
 
 export type Hooks = {
   /** Arrived at a place, or left it (-1). */
@@ -20,6 +22,8 @@ export type Hooks = {
   moved: () => void;
   /** Tapped the place they are already standing at. */
   pick: (place: number) => void;
+  /** Everything has been seen and the fireworks have begun. */
+  party: () => void;
 };
 
 type Spot = { x: number; z: number };
@@ -51,6 +55,7 @@ export class Walk {
   private city: City;
   private ground: Ground;
   private person = new Person();
+  private pet: Pet;
   private camera = new THREE.PerspectiveCamera(42, 1, 0.4, 600);
   private style: StyleDef;
   private who = new THREE.Vector4();
@@ -70,7 +75,7 @@ export class Walk {
   private walked = 0;
   private colour = new Map(PARTS.map((p) => [p, 0]));
 
-  private view = { x: 0, y: 0, z: 0, dist: 11, pitch: rad(24), turn: 0, tip: 0, zoom: 1, focus: 0, right: 0, bottom: 0, intro: 1 };
+  private view = { x: 0, y: 0, z: 0, dist: 11, pitch: rad(24), turn: 0, tip: 0, zoom: 1, focus: 0, card: 0, right: 0, bottom: 0, intro: 1 };
   private inset = { right: 0, bottom: 0 };
   private keys = new Set<string>();
   private pointers = new Map<number, { x: number; y: number; x0: number; y0: number; at: number; touch: boolean; moved: boolean }>();
@@ -84,6 +89,9 @@ export class Walk {
   private off = new AbortController();
   private moved = false;
   private resting = false;
+  private fireworks: Fireworks;
+  /** The send-off: waiting for them to finish at the last place, on the way to the lookout, or watching. */
+  private show: { stage: "wait" | "fly" | "watch"; t: number } | null = null;
 
   constructor(private host: HTMLElement, stops: StopInfo[], stones: string[], wall: string[], private hooks: Hooks, saved: Saved | null, private beat = 17) {
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,7 +104,8 @@ export class Walk {
     this.style = { ...INK, id: "walk", sun: { up: 42, bearing: 75 }, glsl: `#define WALKER\n${INK.glsl}`, uniforms: { uWho: { value: this.who } } };
     host.appendChild(this.painter.renderer.domElement);
     this.camera.layers.enable(1);
-    this.city.group.add(this.person.group);
+    this.pet = new Pet(places.find((p) => p.part === "pet")?.colour ?? "#12b5ab");
+    this.city.group.add(this.person.group, this.pet.group);
 
     places.forEach((p) => {
       this.drops.push(this.seenOnly(drop(p.colour)));
@@ -114,6 +123,9 @@ export class Walk {
       this.sheets.push({ mesh, material });
     });
 
+    this.fireworks = new Fireworks(places.map((p) => p.colour), this.painter.uniforms.tD, new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW)));
+    this.painter.sheets.add(this.fireworks.group);
+
     const speck = new Solids();
     speck.dye("#ffffff").ball(0.09, 0, 0, 0, 1, 8, 6);
     const shape = speck.geometry();
@@ -126,8 +138,8 @@ export class Walk {
     for (let i = 0; i < PRINTS; i += 1) marks.dye("#ffffff", TAG.PAVE).lid(Array.from({ length: 10 }, (_, k) => [Math.cos(-k * 0.628), Math.sin(-k * 0.628)] as const), -5);
     this.prints = { mesh: this.seenOnly(new THREE.Mesh(marks.geometry())), age: Array(PRINTS).fill(99), at: Array.from({ length: PRINTS }, () => [0, -5, 0, 0]), next: 0 };
 
-    // Begin on the lawn beside the lookout, a few hops from the first place.
-    [this.me.x, this.me.z] = [13.6, 13.3];
+    // A few hops from the first place.
+    [this.me.x, this.me.z] = [LOOKOUT.x, LOOKOUT.z];
     if (saved) {
       saved.seen.forEach((id) => { const i = places.findIndex((p) => p.stop.id === id); if (i >= 0) this.seen.add(i); });
       this.walked = saved.walked;
@@ -184,6 +196,46 @@ export class Walk {
     this.leap = { from: new THREE.Vector3(m.x, m.y, m.z), to: new THREE.Vector3(spot.x, y, spot.z), t: this.calm ? 0.999 : 0, time: 0.95 + Math.min(1.75, far * 0.024), peak };
   }
 
+  /** Leap to the lookout and let off the fireworks. */
+  celebrate() {
+    this.show = { stage: "fly", t: 0 };
+    this.fly(LOOKOUT);
+    // Already there: straight to the show.
+    if (!this.leap) this.watchShow();
+  }
+
+  private watchShow() {
+    this.show = { stage: "watch", t: 0 };
+    this.keys.clear();
+    const { x, z } = this.me;
+    // The kangaroo is in the photo too.
+    this.pet.mark = { x: x - 0.95 * Math.cos(YAW), z: z + 0.95 * Math.sin(YAW) };
+    if (!this.calm) this.fireworks.start(this.clock.now);
+    this.hooks.party();
+  }
+
+  private finale(dt: number) {
+    const s = this.show;
+    if (!s) return;
+    s.t += dt;
+    const m = this.me;
+    if (s.stage === "wait") {
+      // As soon as they set off from the last place, or once they have had a good look at it.
+      if (!this.gift && !this.hop && !this.leap && !this.steering && !this.target && ((s.t > 1.5 && this.near === -1) || s.t > 9)) this.celebrate();
+    } else if (s.stage === "fly") {
+      if (!this.leap) this.watchShow();
+    } else if (s.t > 44 || (s.t > 3 && Math.hypot(m.x - LOOKOUT.x, m.z - LOOKOUT.z) > 30)) {
+      this.fireworks.stop(this.clock.now);
+      this.pet.mark = null;
+      this.show = null;
+    } else if (this.view.card === 0 && s.t > 2) this.pet.mark = null;
+    else if (!this.calm && !this.hop && !this.leap && !m.afloat && m.still > 0.35 && s.t < 30 && this.view.card > 0.4) {
+      // Jumping for joy.
+      m.goal = YAW + 0.1;
+      this.hop = { x0: m.x, y0: m.y, z0: m.z, x1: m.x, y1: m.y, z1: m.z, t: 0, time: 0.46, h: 0.62 };
+    }
+  }
+
   /** Keep the middle of the picture clear of the panel at the side and the card at the bottom. */
   setInset(right: number, bottom: number) {
     this.inset = { right, bottom };
@@ -234,6 +286,8 @@ export class Walk {
     }
     return y;
   }
+
+  private floor = (x: number, z: number) => this.ground.under(x, z, 99);
 
   /** Is someone holding a key, or dragging a finger? */
   private get steering() {
@@ -371,6 +425,8 @@ export class Walk {
     this.watch(dt);
     this.arrive(dt);
     this.colours(dt);
+    this.finale(dt);
+    this.pet.follow(dt, this.clock.now, m, this.floor);
     for (const b of this.bits) {
       if (b.life <= 0) continue;
       b.life -= dt * 1.3;
@@ -493,6 +549,7 @@ export class Walk {
         this.seen.add(place);
         this.hooks.seen([...this.seen].map((i) => this.places[i].stop.id));
         this.burst(this.places[place].colour);
+        if (this.seen.size === this.places.length) this.show = { stage: "wait", t: 0 };
       }
     }
   }
@@ -527,6 +584,13 @@ export class Walk {
       const next = dt > 5 ? goal : now + clamp(goal - now, -dt * 1.4, dt * 1.4);
       this.colour.set(part, next);
       this.person.tint(part, next);
+      if (part !== "pet") continue;
+      const size = Math.max(0, (next - WASH) / (1 - WASH));
+      if (size && !this.pet.size) {
+        const [x, z] = [this.me.x + Math.sin(this.me.yaw + 1.4) * 0.9, this.me.z + Math.cos(this.me.yaw + 1.4) * 0.9];
+        this.pet.meet(x, this.ground.under(x, z, this.me.y + 0.4), z);
+      }
+      this.pet.size = size;
     }
   }
 
@@ -555,7 +619,7 @@ export class Walk {
     const air = this.leap ? m.y - Math.min(this.leap.from.y, this.leap.to.y) : 0;
     const low = this.hop ? this.hop.y0 + (this.hop.y1 - this.hop.y0) * Math.min(1, this.hop.t) : m.y;
     let [tx, ty, tz] = [m.x + m.vx * 0.22, (this.leap ? m.y * 0.8 : low) + 1.15, m.z + m.vz * 0.22];
-    const wideness = Math.tan(rad(fov / 2)) * ((w - v.right) / h);
+    const wideness = Math.tan(rad(fov / 2)) * Math.max(0.3, (w - v.right) / h);
     let dist = (tall ? 12.4 : 11) * v.zoom + air * 0.95;
     let pitch = rad(tall ? 29 : 24) + v.tip + clamp(air * 0.035, 0, 0.32);
     if (place) {
@@ -582,6 +646,9 @@ export class Walk {
       if (top > eye) pitch = Math.max(pitch, Math.atan2(top + 0.2 - eye, d) + 0.05);
     }
     pitch = clamp(pitch, rad(8), rad(74));
+    // The postcard: them in front, and the whole sky over the Bridge.
+    const posing = this.show?.stage === "watch" && !this.steering && !this.target && Math.hypot(m.x - LOOKOUT.x, m.z - LOOKOUT.z) < 4;
+    v.card += clamp((posing ? 1 : 0) - v.card, -dt * 1.1, dt * 0.55);
     const k = soft(dt, this.leap ? 7 : 5);
     v.x += (tx - v.x) * k;
     v.y += (ty - v.y) * soft(dt, this.leap ? 7 : 3.4);
@@ -598,6 +665,14 @@ export class Walk {
       far += (tall ? 92 : 64) * e;
       tilt += (rad(50) - tilt) * e;
       side -= 0.55 * e;
+    }
+    if (v.card > 0) {
+      const e = ease(v.card);
+      const [right, up, back, low] = tall ? [-0.5, 4.8, 13.8, 5.5] : [-3.4, 4.15, 12.4, 6];
+      [ex, ez] = [ex + right * Math.cos(yaw) * e, ez - right * Math.sin(yaw) * e];
+      ey += (up - ey) * e;
+      far += (back - far) * e;
+      tilt += (rad(low) - tilt) * e;
     }
     c.position.set(ex + Math.sin(side) * Math.cos(tilt) * far, ey + Math.sin(tilt) * far, ez + Math.cos(side) * Math.cos(tilt) * far);
     c.up.copy(UP);
@@ -621,7 +696,7 @@ export class Walk {
     this.who.set(m.x, m.y, m.z, fall < 1 ? 0 : TALL);
     this.person.pose({
       hop: this.hop ? Math.min(1, this.hop.t) : null, lead: m.lead, leap: this.leap ? this.leap.t : fall < 1 ? 0.5 : null,
-      land: m.land, speed: Math.min(1, m.run / 1.5), afloat: m.boat, still: m.still, time: now,
+      land: m.land, speed: Math.min(1, m.run / 1.5), afloat: m.boat, still: m.still, joy: ease(clamp(v.card * 1.6 - 0.4, 0, 1)), time: now,
     });
 
     this.drops.forEach((mesh, i) => {
@@ -644,6 +719,7 @@ export class Walk {
     });
     this.trail(dt);
     if (!this.calm) sail(this.city.boats, now);
+    this.fireworks.draw(now, this.painter.renderer.domElement, this.ratio, this.camera.aspect * (1 - v.right / (this.host.clientWidth || 1)));
     this.painter.render(this.style, this.camera, now, dt);
     this.hooks.move(m.x, m.z);
   }
@@ -673,7 +749,7 @@ export class Walk {
     if (this.resting) return;
     const gap = now - this.clock.last;
     const m = this.me;
-    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0;
+    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0 || this.fireworks.on;
     // Boats, water and breathing only need half the frames.
     if (gap < (busy ? 7 : 31)) return;
     this.clock.last = now;
@@ -814,6 +890,8 @@ export class Walk {
     this.off.abort();
     this.sheets.forEach(({ mesh, material }) => { mesh.geometry.dispose(); material.uniforms.map.value.dispose(); material.dispose(); });
     this.person.dispose();
+    this.pet.dispose();
+    this.fireworks.dispose();
     this.city.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.painter.dispose();
   }

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isSvgImage, projectById, projectImageAlt, projectImageSrc, projects } from "../../data/projects";
+import { WALK_IS_HOME } from "../../home";
+import "../list.css";
 
 // Every project gets its own address and share image, so a single project can
 // be linked or posted without sending people through the whole site.
@@ -29,10 +31,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const images = [projectImageSrc(project), ...(project.gallery ?? [])];
 
   return (
-    <main className="project-page">
-      <Link className="project-page-back" href="/#archive">
-        ← Jake Glick
-      </Link>
+    <main className="project-page" data-look={WALK_IS_HOME ? "ink" : undefined}>
+      {WALK_IS_HOME ? (
+        <Link className="walk-back" href="/" aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={194} unoptimized /></Link>
+      ) : (
+        <Link className="project-page-back" href="/#archive">
+          ← Jake Glick
+        </Link>
+      )}
       <header>
         <h1>{project.title}</h1>
         <p className="status-line">
