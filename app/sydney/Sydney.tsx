@@ -10,7 +10,7 @@ import { projectImageSrc } from "../data/projects";
 import siteData from "../data/site.json";
 import { districtInfo, oldProjects } from "../explore/stops";
 import { schoolProjects, stopInfo } from "./stops";
-import { STYLES } from "./styles";
+import { CHOSEN, STYLES } from "./styles";
 import type { Report, Tour } from "./tour";
 import styles from "./sydney.module.css";
 
@@ -31,7 +31,7 @@ export default function Sydney() {
   const host = useRef<HTMLDivElement>(null);
   const tour = useRef<Tour | null>(null);
   const pins = useRef<(HTMLButtonElement | null)[]>([]);
-  const [style, setStyle] = useState(0);
+  const [style, setStyle] = useState(CHOSEN);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [report, setReport] = useState<Report>({ stop: -1, moving: true });
@@ -42,7 +42,8 @@ export default function Sydney() {
     let live = true;
     const query = new URLSearchParams(window.location.search);
     const wanted = query.get("style")?.toLowerCase() ?? "";
-    const first = Math.max(0, STYLES.findIndex((s, i) => s.id === wanted || String(i + 1) === wanted));
+    const found = STYLES.findIndex((s, i) => s.id === wanted || String(i + 1) === wanted);
+    const first = found < 0 ? CHOSEN : found;
     const stop = Number(query.get("stop") ?? 0);
     Promise.all([import("./tour"), refreshGap()]).then(([{ Tour: Engine }, beat]) => {
       if (!live || !host.current) return;
