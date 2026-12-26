@@ -34,8 +34,9 @@ export class Solids {
   seed = 1;
   /** Set while drawing a patch that closes on itself, such as a round tower. */
   wrap = false;
-  /** Written into the spare bits of the tag: 32 for a curved surface, 96 for a full circle. */
+  /** Written into the spare bits of the tag: 32 for a curved surface, 96 for a full circle, and 128 for real colour. */
   private curve = 0;
+  private rgb: readonly [number, number, number] | null = null;
 
   /** Draw inside a moved, turned and scaled frame. */
   at(x: number, y: number, z: number, ry: number, fn: () => void, k = 1) {
@@ -55,8 +56,17 @@ export class Solids {
   }
 
   as(tag: number, seed?: number) {
+    this.rgb = null;
     this.tag = tag;
     if (seed !== undefined) this.seed = Math.floor(seed) % 256;
+    return this;
+  }
+
+  /** Paint in one real colour until the next as(). The colour takes the place of the seed and of u and v. */
+  dye(hex: string, tag: number = TAG.WALL) {
+    this.tag = tag;
+    const n = parseInt(hex.slice(1), 16);
+    this.rgb = [n >> 16, (n >> 8) & 255, n & 255];
     return this;
   }
 
@@ -82,10 +92,10 @@ export class Solids {
     this.nor[i * 4] = Math.round((n[0] * c + n[2] * s) * 127);
     this.nor[i * 4 + 1] = Math.round(n[1] * 127);
     this.nor[i * 4 + 2] = Math.round((-n[0] * s + n[2] * c) * 127);
-    this.inf[i * 4] = this.tag | this.curve;
-    this.inf[i * 4 + 1] = this.seed;
-    this.inf[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(u * 255)));
-    this.inf[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(v * 255)));
+    this.inf[i * 4] = this.tag | this.curve | (this.rgb ? 128 : 0);
+    this.inf[i * 4 + 1] = this.rgb ? this.rgb[0] : this.seed;
+    this.inf[i * 4 + 2] = this.rgb ? this.rgb[1] : Math.max(0, Math.min(255, Math.round(u * 255)));
+    this.inf[i * 4 + 3] = this.rgb ? this.rgb[2] : Math.max(0, Math.min(255, Math.round(v * 255)));
     this.n += 1;
     return i;
   }
@@ -294,6 +304,11 @@ export class Solids {
 
   get size() {
     return this.index.length / 3;
+  }
+
+  /** Corners written so far. */
+  get corners() {
+    return this.n;
   }
 
   geometry() {
