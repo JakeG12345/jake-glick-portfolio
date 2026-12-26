@@ -3,21 +3,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapIcon, X } from "lucide-react";
-import { contactLinks, experiences } from "../cityModel";
-import { projectImageSrc } from "../data/projects";
+import { Images, MapIcon, Pointer, X } from "lucide-react";
+import { contactLinks } from "../cityModel";
+import { projectById } from "../data/projects";
 import siteData from "../data/site.json";
 import { oldProjects } from "../explore/stops";
-import { schoolProjects, stopInfo } from "../sydney/stops";
+import { stopInfo } from "../sydney/stops";
 import Chart, { onChart, type Pin } from "./Chart";
 import type { Saved, Walk } from "./engine";
+import Mark from "./Mark";
+import Pictures, { Look, MANY } from "./Pictures";
 import { buildPlaces } from "./places";
+import { shotsOf, type Shot } from "./shots";
 import styles from "./walk.module.css";
 
 const KEEP = "walk";
 const stones = oldProjects.map((p) => p.color);
-const wall = [...new Set([...(stopInfo.find((s) => s.id === "project-graveyard")?.images ?? []), ...oldProjects.map(projectImageSrc)])].filter((src) => !src.endsWith(".svg")).slice(0, 12);
+const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) => !src.endsWith(".svg")).slice(0, 12);
 const { places } = buildPlaces(stopInfo, stones);
+const pictures = new Map<string, Shot[]>(places.map((p) => [p.stop.id, shotsOf(p.stop.id)]));
+const NONE: Shot[] = [];
+/** What to open for a place: the wall if it has a lot of pictures, or else the first one. */
+const opening = (id = "") => { const n = pictures.get(id)?.length ?? 0; return n > MANY ? "wall" : n ? 0 : null; };
 const pins: Pin[] = places.map((p) => ({
   id: p.stop.id, title: p.stop.title, colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
   cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
@@ -40,6 +47,10 @@ const refreshGap = () => new Promise<number>((done) => {
   requestAnimationFrame(count);
 });
 
+const Links = ({ links, always }: { links: { label: string; href: string }[]; always: boolean }) => (
+  <p className={styles.links} data-always={always}>{links.map((link) => <Mark key={link.href} href={link.href} label={link.label} />)}</p>
+);
+
 export default function Stroll() {
   const host = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLElement>(null);
@@ -52,7 +63,8 @@ export default function Stroll() {
   const [near, setNear] = useState(-1);
   const [seen, setSeen] = useState<string[]>([]);
   const [map, setMap] = useState(false);
-  const [more, setMore] = useState(false);
+  /** The full-screen pictures: which one, or the whole wall. */
+  const [look, setLook] = useState<number | "wall" | null>(null);
   const [bye, setBye] = useState(false);
 
   useEffect(() => {
@@ -62,10 +74,10 @@ export default function Stroll() {
       if (!live || !host.current) return;
       const old = saved();
       const next = new Engine(host.current, stopInfo, stones, wall, {
-        near: (i) => { setNear(i); setMore(false); if (i >= 0) setMap(false); },
+        near: (i) => { setNear(i); if (i >= 0) setMap(false); },
         seen: (ids) => { setSeen(ids); keep(); },
         moved: () => setMoved(true),
-        pick: () => setMore(true),
+        pick: (i) => setLook(opening(places[i]?.stop.id)),
         move: (x, z) => {
           if (!marker.current) return;
           const [u, v] = onChart(x, z);
@@ -104,7 +116,9 @@ export default function Stroll() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [near, more, ready, bye]);
+  }, [near, ready, bye]);
+
+  useEffect(() => { walk.current?.rest(look !== null); }, [look]);
 
   const go = useCallback((id: string) => { setMap(false); walk.current?.go(id); }, []);
   const fly = useCallback((x: number, z: number) => { setMap(false); walk.current?.fly({ x, z }); }, []);
@@ -112,16 +126,15 @@ export default function Stroll() {
   const stop = near >= 0 ? places[near]?.stop : null;
   const all = seen.length === places.length;
   const last = useMemo(() => all && !stop && !bye, [all, stop, bye]);
-  const isMe = stop?.id === "portfolio";
-  const isOld = stop?.id === "project-graveyard";
-  const made = isOld ? oldProjects : stop?.id === "moriah-college" ? schoolProjects : [];
-
-  const contacts = <p className={styles.links}>{contactLinks.map((link) => <a key={link.label} href={link.href}>{link.label}</a>)}</p>;
+  const shots = (stop && pictures.get(stop.id)) || NONE;
+  const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : projectById.get(stop.id)?.links ?? [];
 
   return (
     <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length}>
       <div ref={host} className={styles.stage} role="img" aria-label="Sydney drawn in ink, with a small person hopping through it" />
-      <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden />
+      <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
+        {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={96} height={100} unoptimized priority />}
+      </div>
       {failed && <p className={styles.failed}>The map could not start here. <Link href="/">See the projects instead</Link></p>}
 
       <header className={styles.top}>
@@ -132,10 +145,9 @@ export default function Stroll() {
       </header>
 
       {ready && !moved && (
-        <p className={styles.hint}>
-          <span className={styles.keys} aria-hidden><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
-          <span className={styles.forKeys}>Arrow keys to hop</span>
-          <span className={styles.forTouch}>Drag to hop</span>
+        <p className={styles.hint} role="img" aria-label="Hop with the arrow keys, or drag with a finger">
+          <span className={styles.keys}><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <span className={styles.finger}><Pointer size={38} strokeWidth={1.6} /></span>
         </p>
       )}
 
@@ -147,51 +159,33 @@ export default function Stroll() {
           </button>
         </div>
         {(stop || last) && (
-          <article ref={card} key={stop?.id ?? "end"} className={styles.card} data-more={more} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
-            <div className={styles.head}>
-              <div>
-                <h1>{stop ? stop.title : "That's all of it"}</h1>
-                <p>{stop ? stop.year : siteData.hero.line}</p>
+          <article ref={card} key={stop?.id ?? "end"} className={styles.card} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
+            {shots.length > 0 && <Pictures shots={shots} onPick={setLook} />}
+            {stop ? (
+              <div className={styles.head}>
+                {shots.length > 0 && <Image className={styles.thumb} data-cutout={shots[0].cutout} src={shots[0].src} alt="" width={160} height={120} />}
+                <div className={styles.title}>
+                  <h1>{stop.title}</h1>
+                  <p>{stop.year.replace(/\s*-\s*/, "–")}</p>
+                </div>
+                {links.length > 0 && <Links links={links} always={!shots.length} />}
+                {shots.length > 0 && <button className={styles.open} onClick={() => setLook(opening(stop.id))} aria-label={`Pictures of ${stop.title}`}><Images size={24} aria-hidden /></button>}
               </div>
-              {stop
-                ? <button className={styles.cta} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
-                : <button className={styles.close} onClick={() => setBye(true)} aria-label="Close"><X size={18} aria-hidden /></button>}
-            </div>
-            {!stop && contacts}
-            {stop && (
-              <div className={styles.body}>
-                {!made.length && !isMe && stop.images[0] && <Image src={stop.images[0]} alt="" width={828} height={520} />}
-                {/* Nothing to show from a week at someone else's office, so the model stands in. */}
-                {stop.id === "quantium-work-experience" && !stop.images.length && <Image className={styles.model} src="/walk/quantium-work-experience-large.webp" alt="" width={680} height={671} unoptimized />}
-                <p>{stop.line}</p>
-                {isMe && (
-                  <>
-                    <ul className={styles.jobs}>
-                      {experiences.map((job) => <li key={job.company}><b>{job.company}</b><span>{job.date}</span></li>)}
-                    </ul>
-                    {contacts}
-                  </>
-                )}
-                {stop.id === "idea-aid" && (
-                  <div className={styles.grid}>
-                    {siteData.courses.map((course) => (
-                      <a key={course.name} href={course.href}><Image src={course.image} alt={course.name} width={320} height={240} /></a>
-                    ))}
-                  </div>
-                )}
-                {made.length > 0 && (
-                  <div className={styles.grid}>
-                    {made.map((p) => (
-                      <a key={p.id} href={`/projects/${p.id}`}><Image src={projectImageSrc(p)} alt="" width={320} height={200} /><span>{p.title}</span></a>
-                    ))}
-                  </div>
-                )}
-                {stop.page && <p className={styles.links}><a href={stop.page}>Open project</a></p>}
+            ) : (
+              <div className={styles.end}>
+                <Image src="/walk/figure.webp" alt="" width={220} height={420} unoptimized />
+                <div>
+                  <h1>Say hi</h1>
+                  <Links links={contactLinks} always />
+                </div>
+                <button className={styles.close} onClick={() => setBye(true)} aria-label="Close"><X size={18} aria-hidden /></button>
               </div>
             )}
+            {stop?.id === "portfolio" && <p className={styles.line}>{stop.line}</p>}
           </article>
         )}
       </aside>
+      {look !== null && <Look shots={shots} from={look === "wall" ? null : look} onClose={() => setLook(null)} />}
     </main>
   );
 }

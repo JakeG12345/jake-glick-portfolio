@@ -19,7 +19,7 @@ export type Hooks = {
   /** The visitor has worked out how to move. */
   moved: () => void;
   /** Tapped the place they are already standing at. */
-  pick: () => void;
+  pick: (place: number) => void;
 };
 
 type Spot = { x: number; z: number };
@@ -83,6 +83,7 @@ export class Walk {
   private calm: boolean;
   private off = new AbortController();
   private moved = false;
+  private resting = false;
 
   constructor(private host: HTMLElement, stops: StopInfo[], stones: string[], wall: string[], private hooks: Hooks, saved: Saved | null, private beat = 17) {
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -187,6 +188,14 @@ export class Walk {
   setInset(right: number, bottom: number) {
     this.inset = { right, bottom };
     this.wake = 2;
+  }
+
+  /** Stand still while something covers the city. */
+  rest(on: boolean) {
+    this.resting = on;
+    this.keys.clear();
+    this.pointers.clear();
+    this.clock.last = performance.now();
   }
 
   get saved(): Saved {
@@ -661,6 +670,7 @@ export class Walk {
 
   private tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
+    if (this.resting) return;
     const gap = now - this.clock.last;
     const m = this.me;
     const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0;
@@ -712,7 +722,7 @@ export class Walk {
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest("input, textarea, select");
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (this.resting || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       const move = ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key);
       // Space still presses a button that has the keyboard's attention.
       const jump = key === " " && !(e.target instanceof HTMLElement && e.target.closest("button, a"));
@@ -790,7 +800,7 @@ export class Walk {
     if (!at) return;
     const place = this.over(e);
     if (place && this.places[this.near] === place && this.ground.top(at.x, at.z) > this.city.height(at.x, at.z) + 0.12) {
-      this.hooks.pick();
+      this.hooks.pick(this.near);
       return;
     }
     const to = place && this.places[this.near] !== place ? place.spot : at;
