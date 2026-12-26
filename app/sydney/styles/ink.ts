@@ -10,6 +10,23 @@ export const INK: StyleDef = {
   ui: { bg: "#fbf8f0", fg: "#16203a", accent: "#16203a", accentInk: "#fbf8f0", sky: "#f6f1e6", radius: "4px", border: "1.5px solid #16203a", font: 'Georgia, "Iowan Old Style", serif' },
   glsl: /* glsl */ `
 const vec3 PEN = vec3(0.09, 0.12, 0.2);
+#ifdef WALKER
+uniform vec4 uWho; // Where the little person's feet are, and how tall they stand.
+/** Their shadow, worked out from their shape because the city's own shadows are only drawn once. */
+float figure(Surf s) {
+  vec2 to = uWho.xz - s.p.xz, lean = uSun.xz / uSun.y;
+  if (uWho.w <= 0.0 || (s.dyed && dot(to, to) < 0.4)) return 0.0;
+  float lo = max(0.0, uWho.y + 0.1 - s.p.y), hi = uWho.y + uWho.w * 0.82 - s.p.y;
+  if (hi <= lo) return 0.0;
+  float h = clamp(dot(to, lean) / dot(lean, lean), lo, hi);
+  // The head is wider than the legs.
+  float r = uWho.w * mix(0.1, 0.2, smoothstep(0.3, 0.6, (h + s.p.y - uWho.y) / uWho.w));
+  return 1.0 - smoothstep(r - 0.03, r + 0.03, length(to - lean * h));
+}
+float shade(Surf s) { return min(sunOn(s), 1.0 - figure(s)); }
+#else
+float shade(Surf s) { return sunOn(s); }
+#endif
 float weightOf(int t) {
   if (t == DARK) return 1.0;
   if (t == STEEL || t == DECK) return 0.62;
@@ -52,7 +69,7 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     float broken = smoothstep(0.32, 0.5, noise(s.p.xz * 1.3 + i * 7.7) + 0.5 * exp(-d * 1.4));
     if (i > 0.5 && i < 8.5) mark = clamp(uPx * 0.42 + 0.5 - gap, 0.0, 1.0) * broken * (0.7 - i * 0.065);
     // The city leaves a shadow of level strokes on the water.
-    float dark = 1.0 - sunOn(s);
+    float dark = 1.0 - shade(s);
     mark = max(mark, dark * strokes(s.p.z * 0.94 + s.p.x * 0.34, g, 3.4, 0.7) * 0.6);
     // Little wavelets on the open sea.
     vec2 q = s.p.xz * vec2(0.5, 1.3), cell = floor(q);
@@ -60,8 +77,20 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     float h = hash(cell);
     float wave = abs(f2.y + 0.1 * sin(f2.x * 9.0 + h * 6.0)) * 0.77 / g;
     mark = max(mark, step(0.72, h) * step(abs(f2.x), 0.24) * clamp(uPx * 0.4 + 0.5 - wave, 0.0, 1.0) * smoothstep(1.6, 4.0, d) * 0.45);
+  } else if (s.dyed) {
+    // Real colour, laid on like watercolour under the same pen.
+    float light = max(0.0, toSun(s)) * shade(s);
+    float tone = (1.0 - smoothstep(0.02, 0.5, light)) * 0.52 + (1.0 - hollow(s, 0.4)) * 0.3;
+    vec2 f = onFace(s);
+    float pool = noise(f * 1.7 + s.id) * 0.65 + noise(f * 5.0 + 3.0) * 0.35;
+    c = mix(s.dye, paper, 0.2 * smoothstep(0.52, 0.9, pool)) * (0.95 + 0.07 * tooth);
+    // White paper stays white, even in the shade.
+    float blank = smoothstep(0.8, 1.0, min(s.dye.r, min(s.dye.g, s.dye.b)));
+    c *= mix(vec3(1.0), mix(vec3(0.7, 0.73, 0.84), vec3(0.87, 0.885, 0.925), blank), min(1.0, tone * 1.15));
+    mark = strokes(f.x * 0.72 + f.y * 0.7, g, 4.2, 0.8) * smoothstep(0.3, 0.6, tone) * mix(0.4, 0.24, blank) * (1.0 - smoothstep(0.012, 0.045, g));
+    mark *= mix(1.0, 0.4, away);
   } else {
-    float k = max(0.0, toSun(s)), sh = sunOn(s);
+    float k = max(0.0, toSun(s)), sh = shade(s);
     float light = k * sh;
     float weight = weightOf(s.tag);
     float tone = weight * 0.78 + (1.0 - smoothstep(0.02, 0.55, light)) * (s.tag == SAIL ? 0.34 : 0.42);

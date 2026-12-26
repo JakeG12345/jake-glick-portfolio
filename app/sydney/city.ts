@@ -12,7 +12,9 @@ import { buildTerrain, type Terrain } from "./terrain";
 export const facing = (bearing: number) => Math.PI - (bearing * Math.PI) / 180;
 
 export type Boat = { mesh: THREE.Object3D; path: THREE.CatmullRomCurve3; speed: number; at: number };
-export type City = Terrain & { group: THREE.Group; boats: Boat[] };
+export type City = Terrain & { group: THREE.Group; boats: Boat[]; /** Everything that stands still. */ land: THREE.Mesh };
+/** Something else to stand in the city: ground to keep clear for it, and how to draw it. */
+export type Plan = { clear: { x: number; z: number; r: number }[]; draw: (s: Solids, ground: Terrain) => void };
 
 /** North of the harbour the road comes down off the Bridge and runs on along the ridge, as the real one does. */
 function highway(s: Solids, height: (x: number, z: number) => number, start: Point[]) {
@@ -47,14 +49,15 @@ function highway(s: Solids, height: (x: number, z: number) => number, start: Poi
 }
 
 /** Everything stands where it really stands. Heights are metres / 40. */
-export function buildCity(): City {
+export function buildCity(plan?: Plan): City {
   const s = new Solids();
-  const terrain = buildTerrain(s);
+  const terrain = buildTerrain(s, plan?.clear);
   const { shore, height, zone } = terrain;
   const random = rng(20261225);
   const taken: { x: number; z: number; r: number }[] = [];
   const free = (x: number, z: number, r: number) => taken.every((t) => (t.x - x) ** 2 + (t.z - z) ** 2 > (t.r + r) ** 2);
   const hold = (x: number, z: number, r: number) => { taken.push({ x, z, r }); };
+  plan?.clear.forEach((c) => hold(c.x, c.z, c.r));
   /** Put something down at real coordinates, on the ground (or the water). */
   const on = (lng: number, lat: number, bearing: number, r: number, fn: () => void, k = 1, y?: number) => {
     const p = place(lng, lat);
@@ -133,7 +136,10 @@ export function buildCity(): City {
     [0.2228, 0.8735, 1.7], [0.2236, 0.8748, 1.9], [0.2222, 0.8752, 1.4], [0.238, 0.8695, 1.9], [0.2388, 0.8712, 1.3], [0.204, 0.9065, 1.8], [0.2052, 0.9078, 1.5], [0.2032, 0.908, 1.4]] as const)
     .forEach(([lng, lat, h], i) => on(lng, lat, 10 + i * 7, 0.7, () => slabTower(s, 0.72, 0.68, h * 0.85, i % 3 ? TAG.TOWER : TAG.GLASS, 146 + i * 2, i % 4)));
   // Blocks of flats along Kirribilli and the ferry points.
-  for (const [lng, lat] of [[0.2145, 0.8492], [0.2163, 0.8505], [0.2178, 0.8512], [0.2152, 0.8478], [0.2033, 0.8472], [0.229, 0.8432], [0.2313, 0.846]] as const) on(lng, lat, 30, 0.6, () => slabTower(s, 0.62, 0.5, 0.95 + random() * 0.5, TAG.WALL, 190 + random() * 30));
+  for (const [lng, lat] of [[0.2145, 0.8492], [0.2163, 0.8505], [0.2178, 0.8512], [0.2152, 0.8478], [0.2033, 0.8472], [0.229, 0.8432], [0.2313, 0.846]] as const) {
+    const p = place(lng, lat);
+    if (!plan || free(p.x, p.z, 0.4)) on(lng, lat, 30, 0.6, () => slabTower(s, 0.62, 0.5, 0.95 + random() * 0.5, TAG.WALL, 190 + random() * 30));
+  }
 
   // Harbour islands.
   on(0.2256, 0.8547, 100, 0, () => fortDenison(s), 0.95, 0.04);
@@ -141,9 +147,11 @@ export function buildCity(): City {
   // Eastern suburbs, Moore Park and the coast.
   on(0.2253, 0.889, 10, 2.1, () => stadium(s, 1.5, 1.8, 0.14, 160));
   on(0.2247, 0.8925, 10, 1.9, () => stadium(s, 1.5, 1.6, 0, 164));
-  const college = place(0.2522, 0.9008);
-  s.at(college.x, height(college.x, college.z), college.z, facing(150), () => school(s), 1.1);
-  hold(college.x, college.z, 3.4);
+  if (!plan) {
+    const college = place(0.2522, 0.9008);
+    s.at(college.x, height(college.x, college.z), college.z, facing(150), () => school(s), 1.1);
+    hold(college.x, college.z, 3.4);
+  }
   on(0.2776, 0.8896, 160, 1.9, () => bondi(s), 0.95);
   on(0.2744, 0.8951, 60, 1.2, () => icebergs(s), 0.95);
   on(0.2853, 0.8536, 90, 1.2, () => lighthouse(s, false), 1.05);
@@ -158,7 +166,7 @@ export function buildCity(): City {
     for (let j = -11; j <= 11; j += 1) {
       const [x, z] = [centre.x + i * 0.44 + (random() - 0.5) * 0.1, centre.z + j * 0.5 + (random() - 0.5) * 0.12];
       if (shore(x, z) < 0.42 || Math.abs(i) === 3 || random() < 0.1) continue;
-      if (!zone(x, z).park) continue;
+      if (!zone(x, z).park || (plan && !free(x, z, 0))) continue;
       yard.push({ x, y: height(x, z), z, r: random() });
     }
   }
@@ -230,7 +238,7 @@ export function buildCity(): City {
   const tree = (x: number, z: number, k: number, pine: boolean) => {
     const y = height(x, z);
     const seed = Math.floor(random() * 250) + 1;
-    if (onRoad(x, z)) return;
+    if (onRoad(x, z) || plan?.clear.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < c.r ** 2)) return;
     if (pine) {
       s.as(TAG.PINE, seed);
       s.cyl(0.02, 0.27 * k, 0.62 * k, x, y + 0.12 * k, z, 6);
@@ -262,6 +270,8 @@ export function buildCity(): City {
     tree(p.x - 0.5, p.z - 0.5, 1.25, true);
   }
 
+  plan?.draw(s, terrain);
+
   const group = new THREE.Group();
   const land = new THREE.Mesh(s.geometry());
   group.add(land);
@@ -292,7 +302,7 @@ export function buildCity(): City {
     route([[lng - r, lat], [lng, lat - r * 0.6], [lng + r, lat], [lng, lat + r * 0.6]], (b) => yacht(b, (i % 4) + 1 + (bright ? 0 : 4), bright), 0.16, at, 1.0 + (i % 3) * 0.16);
   });
   sail(boats, 0);
-  return { ...terrain, group, boats };
+  return { ...terrain, group, boats, land };
 }
 
 const [p, t] = [new THREE.Vector3(), new THREE.Vector3()];

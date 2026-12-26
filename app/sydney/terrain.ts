@@ -240,7 +240,8 @@ function slab(s: Solids, pts: THREE.Vector2[], holes: THREE.Vector2[][], y0: num
   for (const ring of all) s.wall(ring.map((p) => [p.x, -p.y] as const), y0, y1);
 }
 
-export function buildTerrain(s: Solids): Terrain {
+/** `level` lists round pieces of ground to keep flat, for anything too wide to stand across a step in the land. */
+export function buildTerrain(s: Solids, level: { x: number; z: number; r: number }[] = []): Terrain {
   const grid = shoreGrid();
   const { n, x: ox, z: oz } = GRID;
   const shore = (x: number, z: number) => {
@@ -252,9 +253,11 @@ export function buildTerrain(s: Solids): Terrain {
     return (grid[k] * (1 - a) + grid[k + 1] * a) * (1 - b) + (grid[k + n] * (1 - a) + grid[k + n + 1] * a) * b;
   };
   const hills = HILLS.map(([lng, lat, h, r]) => ({ ...place(lng, lat), h, r: r * r }));
+  const flat: { x: number; z: number; r: number; h: number }[] = [];
   const rise = (x: number, z: number) => {
     const d = shore(x, z);
     if (d <= 0.2) return 0;
+    for (const f of flat) if ((f.x - x) ** 2 + (f.z - z) ** 2 < f.r ** 2) return f.h;
     let h = 0;
     for (const hill of hills) {
       // Pushed about a little so no hill is a perfect circle.
@@ -265,6 +268,8 @@ export function buildTerrain(s: Solids): Terrain {
     const cliff = x > 52 && z > -40 && z < 34 && shore(x + 3, z) < 0 ? 0.55 : 2.6;
     return h * Math.min(1, (d - 0.2) / cliff);
   };
+  // Level with its south-east edge, the side it is seen from, so nothing stands in front of it.
+  flat.push(...level.map((l) => ({ ...l, h: Math.min(rise(l.x, l.z), rise(l.x + l.r * 0.5, l.z + l.r * 0.6)) })));
   const height = (x: number, z: number) => {
     if (shore(x, z) <= 0) return 0;
     const h = rise(x, z);
