@@ -111,7 +111,52 @@
           "Sydney",
           "Class of 2026",
           "Founder"
-        ]
+        ],
+        "story": {
+          "title": "How I got here",
+          "steps": [
+            {
+              "when": "2020",
+              "text": "An Arduino kit from Jaycar",
+              "image": "/walk/arduino.webp"
+            },
+            {
+              "when": "2021",
+              "text": "My first iPhone games",
+              "image": "/projects/space-invaders.jpg"
+            },
+            {
+              "when": "2022",
+              "text": "A hackathon: the Twitter nobody owns",
+              "image": "/projects/decentralised-twitter.jpg"
+            },
+            {
+              "when": "2023",
+              "text": "CS50, and an app that has ideas",
+              "image": "/projects/idea-aid-live.png"
+            },
+            {
+              "when": "2024",
+              "text": "What The Puck is out in the world",
+              "image": "/projects/what-the-puck-2024.jpg"
+            },
+            {
+              "when": "2025",
+              "text": "Jashby: spreadsheets you play",
+              "image": "/projects/jashby-product.png"
+            },
+            {
+              "when": "2026",
+              "text": "Pitching at Blackbird",
+              "image": "/walk/camp-pitch.webp"
+            },
+            {
+              "when": "Now",
+              "text": "Whole worlds, on Roblox",
+              "image": "/projects/last-harvest-5.jpg"
+            }
+          ]
+        }
       },
       {
         "id": "studio-kit",
@@ -143,7 +188,32 @@
           "High school startup camp",
           "July 2026",
           "Surry Hills"
-        ]
+        ],
+        "story": {
+          "title": "One day at camp",
+          "steps": [
+            {
+              "when": "10:09 am",
+              "text": "The first version",
+              "image": "/walk/camp-1009.webp"
+            },
+            {
+              "when": "2:07 pm",
+              "text": "It turns into a museum",
+              "image": "/walk/camp-1407.webp"
+            },
+            {
+              "when": "3:27 pm",
+              "text": "Now it's a whole street",
+              "image": "/walk/camp-1527.webp"
+            },
+            {
+              "when": "4:20 pm",
+              "text": "The pitch",
+              "image": "/walk/camp-pitch.webp"
+            }
+          ]
+        }
       },
       {
         "id": "what-the-puck",
@@ -154,7 +224,27 @@
           "Lead developer",
           "2022–2024",
           "iOS & Android"
-        ]
+        ],
+        "story": {
+          "title": "How it grew",
+          "steps": [
+            {
+              "when": "2022",
+              "text": "",
+              "image": "/projects/what-the-puck-2022.jpg"
+            },
+            {
+              "when": "2023",
+              "text": "",
+              "image": "/projects/what-the-puck-2023.jpg"
+            },
+            {
+              "when": "2024",
+              "text": "",
+              "image": "/projects/what-the-puck-2024.jpg"
+            }
+          ]
+        }
       },
       {
         "id": "roblox",
@@ -183,7 +273,27 @@
         "line": "Made at school, for school.",
         "facts": [
           "Class of 2026"
-        ]
+        ],
+        "story": {
+          "title": "How a match goes",
+          "steps": [
+            {
+              "when": "",
+              "text": "The referee taps in a score",
+              "image": "/projects/jiu-jitsu-scoreboard.webp"
+            },
+            {
+              "when": "",
+              "text": "Everyone watching sees it",
+              "image": "/projects/jiu-jitsu-live.webp"
+            },
+            {
+              "when": "",
+              "text": "The table sorts itself",
+              "image": "/projects/jiu-jitsu-table.webp"
+            }
+          ]
+        }
       },
       {
         "id": "idea-aid",
@@ -202,8 +312,9 @@
         "short": "Quantium",
         "line": "A week with the data people.",
         "facts": [
-          "Work experience",
+          "Year 10 work experience",
           "July 2024",
+          "With the CommBank iQ team",
           "Eveleigh"
         ]
       },
@@ -227,7 +338,7 @@
       },
       {
         "id": "degree6",
-        "line": "My LinkedIn network, drawn as a web."
+        "line": "A LinkedIn network, drawn as a web."
       },
       {
         "id": "city-sights",
@@ -243,7 +354,7 @@
       },
       {
         "id": "car-lifestory-web",
-        "line": "Every service, trip and cost of a car in one place."
+        "line": "The life story of a car. It began with a 2002 Audi TT."
       },
       {
         "id": "kwizi",

@@ -1,14 +1,14 @@
 import { Award, BriefcaseBusiness, CalendarCheck, CalendarDays, ChartColumn, Clapperboard, Code, Download, Gamepad2, Globe, GraduationCap, Hammer, Images, Landmark, Lock, MapPin, PenLine, Rocket, Send, Smartphone, Sparkles, Table2, Tent, TrendingUp, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
 import { contactLinks } from "../cityModel";
-import { projectById, type Project } from "../data/projects";
+import { projectById, projects, type Project } from "../data/projects";
 import siteData from "../data/site.json";
 import { schoolProjects } from "../sydney/stops";
 import { allOf, shotsOf, type Shot } from "./shots";
 import { linksOf, madeAt, stopInfo, underInfo, UP } from "./stops";
 
 // What is on the screen at each place: a small website of its own. Names,
-// lines and facts come from Studio, and so do the projects, their pictures and
-// their links. This file only says how each website is put together.
+// lines, facts and stories come from Studio, and so do the projects, their
+// pictures and their links. This file only says how each website is put together.
 
 type Way = { label: string; href: string };
 export type Tile = { icon: LucideIcon; text: string };
@@ -50,6 +50,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/class of|school|graduate/i, GraduationCap],
   [/lead|developer|engineer/i, Code],
   [/work|intern/i, BriefcaseBusiness],
+  [/team/i, Users],
   [/ios|android|phone|mobile/i, Smartphone],
   [/private|stays/i, Lock],
   [/excel|sheet/i, Table2],
@@ -63,13 +64,27 @@ const card = (p: Project, over: Partial<Card> = {}): Card => ({ title: p.title, 
 const some = (ids: string[]) => ids.map((id) => projectById.get(id)).filter((p) => p !== undefined);
 const lead = (id: string, title?: string, tiles?: Tile[]): Section[] => some([id]).map((p) => ({ kind: "lead", title, card: card(p), tiles }));
 const picture = (src: string, title: string, year: string): Shot => ({ src, title, year, links: [] });
-const step = (src: string, text: string, when = ""): Step => ({ shot: picture(src, text, when), text, when });
+
+const said = new Map(siteData.walk.places.map((p) => [p.id, p]));
+/** A picture of a project leads to that project, wherever it hangs. */
+const known = new Map(projects.flatMap(allOf).map((shot) => [shot.src, shot]));
+/** The pictures that tell a place's story, in the order Studio has them. */
+const story = (id: string): Section[] => {
+  const told = said.get(id)?.story;
+  const steps = told?.steps.filter((s) => s.image);
+  if (!told || !steps?.length) return [];
+  return [{ kind: "story", title: told.title, steps: steps.map(({ when, text, image }) => {
+    const from = known.get(image);
+    return { when, text, shot: { ...picture(image, text || from?.title || told.title, when), ...(from && { links: from.links, page: from.page }) } };
+  }) }];
+};
 
 /** Jobs that have a place of their own in the city. */
 const JOBS_AT: Record<string, string> = { Jashby: "jashby", AIgile: "what-the-puck", Quantium: "quantium-work-experience" };
 
 const MADE: Record<string, () => Section[]> = {
   portfolio: () => [
+    ...story("portfolio"),
     { kind: "jobs", title: "Where I've worked", jobs: siteData.experiences.map((e) => {
       const place = JOBS_AT[e.company];
       return { ...e, date: e.date.replace(/\s*-\s*/, " – "), ...(stopInfo.some((s) => s.id === place) && { place, image: `/walk/${place}.webp` }) };
@@ -77,33 +92,27 @@ const MADE: Record<string, () => Section[]> = {
   ],
   jashby: () => [
     { kind: "tiles", tiles: [{ icon: Table2, text: "Real spreadsheets" }, { icon: Trophy, text: "Levels to beat" }, { icon: CalendarCheck, text: "A challenge a day" }] },
-    ...some(["jashby"]).map((p): Section => ({ kind: "lead", card: card(p, { title: "Live at jashby.com", note: undefined, shots: [picture("/projects/live-jashby.png", "Jashby", "2025")] }) })),
+    ...some(["jashby"]).map((p): Section => ({ kind: "lead", card: card(p, { title: "Live at jashby.com", note: undefined, line: p.detail || p.summary, shots: [picture("/projects/live-jashby.png", "Jashby", "2025")] }) })),
   ],
   "what-the-puck": () => some(["what-the-puck"]).flatMap((p): Section[] => {
-    const shots = allOf(p);
-    const years = shots.flatMap((shot) => { const year = shot.src.match(/20\d\d/)?.[0]; return year ? [{ year, shot }] : []; }).sort((a, b) => +a.year - +b.year);
-    const rest = shots.filter((shot) => !years.some((y) => y.shot === shot));
+    const rest = allOf(p).filter((shot) => !said.get(p.id)?.story?.steps.some((s) => s.image === shot.src));
     return [
-      { kind: "story", title: "How it grew", steps: years.map(({ year, shot }) => ({ shot: { ...shot, year }, when: year })) },
+      ...story(p.id),
       { kind: "tiles", tiles: [{ icon: Gamepad2, text: "Built in Unity" }, { icon: Smartphone, text: "Launched on iOS & Android" }, { icon: Users, text: "Made with AIgile" }] },
-      ...(rest.length ? [{ kind: "lead", card: card(p, { title: "My first big launch", note: undefined, shots: rest }) } as const] : []),
+      ...(rest.length ? [{ kind: "lead", card: card(p, { title: "My first big launch", note: undefined, line: p.detail || p.summary, shots: rest }) } as const] : []),
     ];
   }),
   "whatsapp-wrapped": () => [
     // The app as it really was at those times on 8 July 2026, opened again from its history.
-    { kind: "story", title: "One day at camp", steps: [
-      step("/walk/camp-1009.webp", "The first version", "10:09 am"),
-      step("/walk/camp-1407.webp", "It turns into a museum", "2:07 pm"),
-      step("/walk/camp-1527.webp", "Now it's a whole street", "3:27 pm"),
-      step("/walk/camp-pitch.webp", "The pitch", "4:20 pm"),
-    ] },
+    ...story("whatsapp-wrapped"),
     ...lead("whatsapp-wrapped", "What I built", [{ icon: Download, text: "Export a chat" }, { icon: Upload, text: "Drop it in" }, { icon: Landmark, text: "Walk around it" }]),
   ],
   "quantium-work-experience": () => [
-    { kind: "tiles", title: "What I worked on", tiles: [{ icon: ChartColumn, text: "Analytics for CommBank iQ" }, { icon: Globe, text: "A web scraper for market data" }] },
+    { kind: "tiles", title: "What I built", flow: true, tiles: [{ icon: Globe, text: "A live website" }, { icon: Code, text: "My web scraper" }, { icon: ChartColumn, text: "Data the team could use" }] },
   ],
   "moriah-college": () => [
-    ...lead("moriah-jiu-jitsu", undefined, [{ icon: Users, text: "Athletes" }, { icon: Trophy, text: "Live scores" }, { icon: ChartColumn, text: "Leaderboards" }]),
+    // The story is about that app, so it goes when the app is switched off.
+    ...some(["moriah-jiu-jitsu"]).flatMap((p): Section[] => [{ kind: "lead", card: card(p, { shots: allOf(p).slice(0, 1) }) }, ...story("moriah-college")]),
     { kind: "cards", title: "More from school", cards: schoolProjects.filter((p) => p.id !== "moriah-jiu-jitsu").map((p) => card(p)) },
   ],
   "idea-aid": () => [
@@ -135,7 +144,6 @@ const MADE: Record<string, () => Section[]> = {
 /** An old project fits on one page. Any pictures besides the one on its screen come after it. */
 const old = (p: Project): Section[] => { const shots = allOf(p).slice(1); return shots.length ? [{ kind: "wall", shots }] : []; };
 
-const said = new Map(siteData.walk.places.map((p) => [p.id, p]));
 /** The button that matters says where it goes. */
 const named = ({ label, href }: Way): Way => {
   const { hostname } = new URL(href);

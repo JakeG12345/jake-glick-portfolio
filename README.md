@@ -59,11 +59,14 @@ place. Once everything has been seen there are fireworks over the Bridge.
   Moriah Jiu-Jitsu is shown at the school for as long as the school is on.
 - Where a place stands and what it looks like: `app/walk/places.ts`, with the
   logos in `app/walk/logos.ts`. The person: `app/walk/person.ts`.
-- The name, the one line and the facts of each place, the order of "Next stop",
-  and which side projects go with Signal Shelf are under "Walk" in `/studio`.
-- Every screen opens: the camera goes in through the person's eyes, and the
-  screen turns into a small website (`app/walk/Inside.tsx`). What is on each
-  one is put together in `app/walk/sites.ts`, and how it looks is at the end of
+- The name, the one line and the facts of each place, its story in pictures,
+  the order of "Next stop", and which side projects go with Signal Shelf are
+  under "Walk" in `/studio`.
+- `whatsapp-wrapped` is Blackbird's startup camp, with WhatsApp Wrapped as what
+  was built there.
+- Every screen opens: the camera glides straight into it, and it turns into a
+  small website (`app/walk/Inside.tsx`). What is on each one is put together in
+  `app/walk/sites.ts`, and how it looks is at the end of
   `app/walk/inside.module.css`. `/?in=<place>` opens one straight away.
 - The first visit has a short lesson in moving pictures (`app/walk/Lesson.tsx`),
   which the question mark at the top brings back.
