@@ -186,7 +186,7 @@ export default function Inside({ site, colour, under, next, flown, onOpen, onLea
           <div ref={screen} className={styles.screen} data-many={site.screen.length > 4 ? "wall" : site.screen.length > 1}>
             {site.screen.map((src) => (
               // The one from the city is already here, and the sharp one comes over it.
-              <span key={src} style={{ backgroundImage: `url("${imageUrl(src)}")` }}>
+              <span key={src} style={{ backgroundImage: `url("${imageUrl(src, site.screen.length)}")` }}>
                 <Image src={src} alt="" width={1200} height={675} sizes={site.screen.length > 4 ? "(min-width: 900px) 25vw, 50vw" : "(min-width: 900px) 60vw, 100vw"} loading="eager" draggable={false} />
               </span>
             ))}
