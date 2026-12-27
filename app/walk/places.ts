@@ -422,7 +422,7 @@ const SITES: Record<string, Site> = {
   },
   // Pyrmont, where there is always something going up.
   "studio-kit": {
-    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", parts: ["hat"], spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
+    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", parts: ["megaphone"], spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
     board: { x: 0.3, z: 0.7, w: 2.4, h: 1.35, up: 0.95, hung: true },
     draw: (s) => {
       const [steel, slab] = ["#ffc414", "#ece6da"];

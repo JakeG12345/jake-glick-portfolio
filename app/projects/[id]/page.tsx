@@ -33,7 +33,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   return (
     <main className="project-page" data-look={WALK_IS_HOME ? "ink" : undefined}>
       {WALK_IS_HOME ? (
-        <Link className="walk-back" href="/" aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={194} unoptimized /></Link>
+        <Link className="walk-back" href="/" aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={195} unoptimized /></Link>
       ) : (
         <Link className="project-page-back" href="/#archive">
           ← Jake Glick
