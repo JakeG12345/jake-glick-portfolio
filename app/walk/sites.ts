@@ -1,4 +1,4 @@
-import { Award, BriefcaseBusiness, CalendarCheck, CalendarDays, ChartColumn, Clapperboard, Code, Download, Gamepad2, Globe, GraduationCap, Hammer, Images, Landmark, Lock, MapPin, PenLine, Rocket, Send, Smartphone, Sparkles, Table2, Tent, TrendingUp, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
+import { Award, BriefcaseBusiness, CalendarCheck, CalendarDays, ChartColumn, Clapperboard, Code, Download, Gamepad2, Globe, GraduationCap, Hammer, Landmark, Lock, MapPin, PenLine, Rocket, Send, Smartphone, Sparkles, Table2, Tent, TrendingUp, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import { projectById, projects, type Project } from "../data/projects";
 import siteData from "../data/site.json";

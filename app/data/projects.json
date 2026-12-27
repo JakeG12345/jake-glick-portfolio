@@ -155,7 +155,7 @@
       "Supabase",
       "OpenAI API",
       "TypeScript",
-      "Cloudflare path"
+      "Cloudflare"
     ],
     "proof": [
       "carlifestory.vercel.app live",
@@ -251,8 +251,7 @@
       "Unity",
       "C#",
       "iOS",
-      "Android",
-      "Mobile game systems"
+      "Android"
     ],
     "proof": [
       "Website screenshot from launch",
@@ -283,7 +282,7 @@
     "tier": "flagship",
     "status": "Built for my school",
     "summary": "Our school's jiu-jitsu program ran on loose spreadsheets and scores kept by hand. So I built its coordinator an app.",
-    "detail": "The referee scores on a phone, and everyone watching sees it live. Everyone fights everyone once, a submission is worth more than a decision, and the table sorts itself.",
+    "detail": "The referee keeps score in the app, and everyone watching sees it live on their phone. Everyone fights everyone once, a submission is worth more than a decision, and the table sorts itself.",
     "stack": [
       "Next 15",
       "React 19",
@@ -396,7 +395,7 @@
     "summary": "Make your own HSC multiple-choice questions, then practise them on your phone.",
     "detail": "Made to be quick: type a question in fast, and fix an answer when it's wrong.",
     "stack": [
-      "Expo SDK 54",
+      "Expo",
       "React Native",
       "TypeScript"
     ],
@@ -615,8 +614,7 @@
     "detail": "",
     "stack": [
       "Flutter",
-      "Dart",
-      "Shared Preferences"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -644,9 +642,7 @@
     "stack": [
       "Python",
       "Pygame",
-      "NumPy",
-      "OOP",
-      "Tests"
+      "NumPy"
     ],
     "proof": [
       "Local README",
@@ -674,9 +670,7 @@
     "detail": "",
     "stack": [
       "Flutter",
-      "Dart",
-      "HTTP",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -701,9 +695,7 @@
     "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "HTTP",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -728,8 +720,7 @@
     "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -906,8 +897,7 @@
     "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "Game logic"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -1158,9 +1148,7 @@
     "detail": "",
     "stack": [
       "Python",
-      "Algorithms",
-      "I/O files",
-      "Templates"
+      "Algorithms"
     ],
     "proof": [
       "Local ProgComp folders",
@@ -1217,8 +1205,7 @@
     "summary": "The data behind a Swift learning app, from a course.",
     "detail": "",
     "stack": [
-      "Swift learning",
-      "Data"
+      "Swift"
     ],
     "proof": [
       "Public GitHub repo"
@@ -1248,7 +1235,7 @@
     "summary": "A challenge from the course that taught me Swift.",
     "detail": "",
     "stack": [
-      "Swift learning"
+      "Swift"
     ],
     "proof": [
       "Public GitHub repo"
@@ -1278,8 +1265,7 @@
     "summary": "Python exercises from school.",
     "detail": "",
     "stack": [
-      "Python",
-      "School projects"
+      "Python"
     ],
     "proof": [
       "Local Python folder",
@@ -1306,10 +1292,7 @@
     "summary": "A bot that trades shares, tested on past prices.",
     "detail": "It follows the average price of Apple shares and decides when to buy and when to sell.",
     "stack": [
-      "Python",
-      "CSV",
-      "Trading logic",
-      "SMA"
+      "Python"
     ],
     "proof": [
       "Local quant folder",
@@ -1362,8 +1345,7 @@
     "summary": "The recipes behind an app from my SwiftUI course.",
     "detail": "",
     "stack": [
-      "SwiftUI",
-      "Data"
+      "SwiftUI"
     ],
     "proof": [
       "Public GitHub repo"
