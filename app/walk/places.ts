@@ -538,7 +538,7 @@ export function planFor(places: Place[]): Plan {
       ...solid.map(({ x, z, room }) => ({ x: x - 0.5 * C + (room + 1.7) * D, z: z + 0.5 * D + (room + 1.7) * C, r: 2 })),
       { x: LOOKOUT.x, z: LOOKOUT.z + 0.4, r: 2.2 },
     ],
-    hole: HOLE,
+    hole: solid.length < places.length ? HOLE : undefined,
   };
 }
 

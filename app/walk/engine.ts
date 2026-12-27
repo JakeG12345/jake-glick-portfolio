@@ -65,7 +65,7 @@ type Sheet = { place: number; mesh: THREE.Mesh; material: THREE.ShaderMaterial }
 type World = {
   id: WorldId;
   places: Place[];
-  /** Which of its places is the hole, on the way to the other one. */
+  /** Which of its places is the hole on the way to the other one, or -1. */
   hole: number;
   /** Where they stand at each place. */
   spots: Spot[];
@@ -216,9 +216,11 @@ export class Walk {
     this.city.group.add(this.person.group, this.pet.group, this.mount.group, this.aim.group);
 
     this.wall = pictureTexture({ color: "#1b2440", district: "old", images: wall }, () => { this.wake = 2; }, [1200, 676], 12);
+    if (!places.some((p) => p.hole)) this.hole.z = 0.001;
     this.world = this.build("top", places);
     this.worlds = { top: this.world };
     this.vortex = new Vortex(this.wall, wall.length, this.painter.uniforms.tD);
+    this.vortex.group.visible = this.world.hole >= 0;
     this.fireworks = new Fireworks(places.map((p) => p.colour), this.painter.uniforms.tD, new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW)));
     this.painter.sheets.add(this.vortex.group, this.fireworks.group);
 
@@ -341,7 +343,7 @@ export class Walk {
     const from = this.world;
     from.models.visible = from.boards.visible = false;
     to.models.visible = to.boards.visible = true;
-    this.vortex.group.visible = id === "top";
+    this.vortex.group.visible = id === "top" && to.hole >= 0;
     this.world = to;
     this.painter.relight();
     this.prints.age = this.prints.age.map((age) => Math.max(age, 30));
@@ -383,7 +385,7 @@ export class Walk {
   fly(to: Spot, known = false) {
     const m = this.me;
     if (this.trip) return;
-    if (inHole(to.x, to.z)) {
+    if (this.over(to)) {
       // Down at the edge of it, and round from there.
       this.prepare();
       [to, known] = [rim(m), false];
@@ -573,6 +575,7 @@ export class Walk {
 
   /** Hold them in the air over a point. */
   carry(to: Spot) {
+    if (this.trip) return;
     if (!this.held) {
       this.view.intro = 1;
       this.hop = this.leap = this.target = null;
@@ -600,7 +603,7 @@ export class Walk {
       const far = Math.min(Math.hypot(at.x - p.x, at.z - p.z), Math.hypot(at.x - this.spots[i].x, at.z - this.spots[i].z));
       if (far < reach) { reach = far; place = i; }
     });
-    if (inHole(at.x, at.z)) place = this.world.hole;
+    if (this.over(at)) place = this.world.hole;
     const { x, z } = place >= 0 && place !== this.world.hole ? this.spots[place] : this.clear(at);
     return { place, to: new THREE.Vector3(x, this.huge ? this.bed(x, z) : this.ground.under(x, z, 9), z) };
   }
@@ -923,7 +926,7 @@ export class Walk {
     m.vz += (((m.z - z0) / dt) - m.vz) * soft(dt, 4);
     m.boat += ((m.afloat ? 1 : 0) - m.boat) * soft(dt, m.afloat ? 12 : 9);
     this.watch(dt);
-    if (!this.trip && !this.held && !this.dive && !this.leap && this.view.intro >= 1 && m.y < 0.35 && inHole(m.x, m.z, -0.35)) this.fall();
+    if (!this.trip && !this.held && !this.dive && !this.leap && this.view.intro >= 1 && m.y < 0.35 && this.over(m, -0.35)) this.fall();
     if (this.trip) this.drain(dt, this.trip);
     this.arrive(dt);
     this.enter();
@@ -944,6 +947,11 @@ export class Walk {
   }
 
   // ---- Through the hole ----
+
+  /** Over the hole, if there is one. `more` counts some of the sea round it too. */
+  private over(at: Spot, more = 0) {
+    return this.world.hole >= 0 && inHole(at.x, at.z, more);
+  }
 
   /** Too close to the edge: from here there is only one way to go. */
   private fall() {
@@ -998,6 +1006,9 @@ export class Walk {
     this.front = 0;
     this.spun = false;
     if (trip.to === "top" && !trip.home) {
+      // Whoever began down there has now been through it as well.
+      const { hole, seen, drops } = this.world;
+      if (hole >= 0 && !seen.has(hole)) { seen.add(hole); drops[hole].visible = false; this.tell(); }
       // Thrown out of the sea, and down on the beach.
       m.y = -3;
       if (!this.calm) { g.size = 0.3 * this.way.size; g.v = 0; m.ride *= 0.3; }
@@ -1217,7 +1228,7 @@ export class Walk {
       }
       if (best >= 0 && !this.seen.has(best) && !this.gift) this.gift = { place: best, t: 0 };
       if (world.id === "top") SIGHTS.forEach(([x, z], i) => { if (Math.hypot(m.x - x, m.z - z) < 5 * Math.sqrt(this.way.size)) this.sights.add(i); });
-      if (world.id === "top" && !this.worlds.under && inHole(m.x, m.z, 24)) this.prepare();
+      if (world.id === "top" && !this.worlds.under && this.over(m, 24)) this.prepare();
     } else if ((this.leap || this.trip) && this.near !== -1) {
       if (this.near >= 0) this.left = this.near;
       this.near = -1;
@@ -1442,12 +1453,13 @@ export class Walk {
     v.leaning += (v.lean - v.leaning) * soft(dt, 13);
     [ex, ez] = [ex + Math.cos(yaw) * v.leaning * far * 0.5, ez - Math.sin(yaw) * v.leaning * far * 0.5];
     if (v.intro < 1) {
-      // The whole harbour first, then down to one small person.
+      // All of Sydney first, from over the hole in the sea, then down to one small person.
       const e = 1 - ease(ease(clamp(v.intro * 1.22, 0, 1)));
-      [ex, ey, ez] = [ex + (6 - ex) * e, ey, ez + (10 - ez) * e];
-      far += (tall ? 92 : 64) * e;
-      tilt += (rad(50) - tilt) * e;
-      side -= 0.55 * e;
+      const [x, z, off, down, round] = this.world.hole < 0 ? [6, 10, tall ? 92 : 64, 50, -0.55] : tall ? [41, 40, 97, 46, 0.02] : [42, 41, 82, 45, 0.02];
+      [ex, ez] = [ex + (x - ex) * e, ez + (z - ez) * e];
+      far += off * e;
+      tilt += (rad(down) - tilt) * e;
+      side += round * e;
     }
     if (v.card > 0) {
       const e = ease(v.card);
@@ -1831,7 +1843,7 @@ export class Walk {
   /** Pull back in the slingshot. They will go the other way, further the harder it is pulled. */
   private pull(p: { x: number; y: number; x0: number; y0: number }, x: number, y: number, far: number) {
     const m = this.me;
-    if (this.view.intro < 1 || this.leap) return;
+    if (this.view.intro < 1 || this.leap || this.trip || this.dive) return;
     const { clientWidth: w, clientHeight: h } = this.host;
     const power = clamp((far - 16) / Math.min(250, Math.min(w, h) * 0.46), 0, 1);
     this.hooks.stick({ x0: p.x0, y0: p.y0, x: p.x, y: p.y, kind: "pull" });
@@ -1871,6 +1883,16 @@ export class Walk {
     if (sheet && (!at || sheet.distance < p.distanceTo(ray.ray.origin) + 1)) {
       return { at: { x: sheet.point.x, z: sheet.point.z }, place: world.sheets.find((s) => s.mesh === sheet.object)!.place, screen: true };
     }
+    // Whatever hangs in the air over a place is as good as the place itself.
+    let [over, near] = [-1, at ? p.distanceTo(ray.ray.origin) : Infinity];
+    const hit = new THREE.Vector3();
+    for (const { place, mesh } of [...world.floats, ...world.drops.map((mesh, place) => ({ mesh, place }))]) {
+      if (!mesh.visible || place === world.hole) continue;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const far = ray.ray.intersectSphere(mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld), hit)?.distanceTo(ray.ray.origin) ?? Infinity;
+      if (far < near) [over, near] = [place, far];
+    }
+    if (over >= 0) return { at: this.spots[over], place: over, screen: over === this.near };
     if (world.hole >= 0) {
       // The pictures blowing round over the hole, or the light that stands in it, are as good as the hole itself.
       const { x: ox, y: oy, z: oz } = ray.ray.origin;

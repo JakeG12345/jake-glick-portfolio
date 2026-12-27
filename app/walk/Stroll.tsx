@@ -163,7 +163,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     Promise.all([import("./engine"), refreshGap()]).then(([{ Walk: Engine }, beat]) => {
       if (!live || !host.current) return;
       const old = saved();
-      const start = sent?.world ?? (params.has("under") && realms.under.places.length ? "under" : old?.world ?? "top");
+      const start = sent?.world ?? (params.has("under") && realms.under.places.length ? "under" : "top");
       const next = new Engine(host.current, realms.top.places, realms.under.places, wall, {
         world: (id) => {
           here.current = id;
