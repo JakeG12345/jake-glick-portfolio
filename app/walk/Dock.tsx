@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef } from "react";
-import type { Pin } from "./Chart";
+import { Face, type Pin } from "./Chart";
 import styles from "./walk.module.css";
 
 /** Every place in a row along the bottom. The one they are at, or on the way to, stands in the middle. */
@@ -17,9 +16,7 @@ export default function Dock({ pins, seen, goal, onPick }: { pins: Pin[]; seen: 
       {pins.map((p, i) => (
         <li key={p.id}>
           <button aria-label={`Go to ${p.title}`} data-on={i === goal} data-seen={seen.includes(p.id)} style={{ "--c": p.colour } as React.CSSProperties} onClick={() => onPick(i)}>
-            {!seen.includes(p.id) && i !== goal ? <b className={styles.what}>?</b> : p.cutout
-              ? <Image className={styles.cutout} src={p.cutout} alt="" width={100} height={100} unoptimized draggable={false} />
-              : <span className={styles.round}>{p.image && <Image src={p.image} alt="" width={96} height={96} draggable={false} />}</span>}
+            <Face pin={p} known={seen.includes(p.id) || i === goal} />
           </button>
         </li>
       ))}

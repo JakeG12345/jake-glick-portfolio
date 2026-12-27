@@ -100,6 +100,10 @@ export class Painter {
   readonly scene = new THREE.Scene();
   /** Drawn on top of the finished picture at full sharpness: project screenshots. */
   readonly sheets = new THREE.Scene();
+  /** The page going round and down a drain: where on it (0 to 1), how far round the middle has turned, and how much of it is gone. Without a turn it only fades. */
+  readonly drain = new THREE.Vector4(0.5, 0.5, 0, 0);
+  /** What is left when all of it has gone. */
+  readonly beyond = new THREE.Color(0, 0, 0);
   /** Feet heavy enough to flatten what they land on: where, how high, and how wide. A width of 0 is no foot. */
   readonly press = [0, 1].map(() => new THREE.Vector4(0, 0, 0, 0));
   private facts = facts(false, { value: this.press });
@@ -171,13 +175,27 @@ export class Painter {
       glslVersion: THREE.GLSL3,
       depthTest: false,
       depthWrite: false,
-      uniforms: { tP: { value: this.picture.texture }, tGlow: { value: this.glow[1].texture }, uTexel: { value: new THREE.Vector2() }, uSoft: { value: 1 }, uGlow: { value: 0 }, uTilt: { value: new THREE.Vector2() }, tStill: { value: this.still.texture }, uReveal: { value: 1 }, uFrom: { value: new THREE.Vector2() }, uShape: { value: 1 } },
+      uniforms: { tP: { value: this.picture.texture }, tGlow: { value: this.glow[1].texture }, uTexel: { value: new THREE.Vector2() }, uSoft: { value: 1 }, uGlow: { value: 0 }, uTilt: { value: new THREE.Vector2() }, tStill: { value: this.still.texture }, uReveal: { value: 1 }, uFrom: { value: new THREE.Vector2() }, uShape: { value: 1 }, uDrain: { value: this.drain }, uBeyond: { value: this.beyond } },
       vertexShader: "out vec2 uv0; void main(){ uv0 = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       // A small edge smoother, after Timothy Lottes' FXAA.
       fragmentShader: `
-        precision highp float; in vec2 uv0; out vec4 o; uniform sampler2D tP, tGlow; uniform vec2 uTexel; uniform float uSoft, uGlow, uReveal, uShape; uniform vec2 uTilt; uniform sampler2D tStill; uniform vec2 uFrom;
+        precision highp float; in vec2 uv0; out vec4 o; uniform sampler2D tP, tGlow; uniform vec2 uTexel; uniform float uSoft, uGlow, uReveal, uShape; uniform vec2 uTilt; uniform sampler2D tStill; uniform vec2 uFrom; uniform vec4 uDrain; uniform vec3 uBeyond;
+        vec2 at;
+        /** What goes down the drain turns further the closer it is, and leaves black behind it from the outside in. */
+        float drain() {
+          at = uv0;
+          if (uDrain.z == 0.0) return uDrain.w;
+          vec2 d = (uv0 - uDrain.xy) * vec2(uShape, 1.0);
+          float r = length(d) + 1e-4, a = uDrain.z * exp(-r * 1.5), wide = length(vec2(uShape, 1.0));
+          float arms = 0.5 + 0.5 * sin(atan(d.y, d.x) * 3.0 + a * 3.0 + log(r) * 4.0 - uDrain.w * 5.0);
+          d = mat2(cos(a), sin(a), -sin(a), cos(a)) * d * (1.0 + 1.6 * uDrain.w * uDrain.w);
+          // Past its edges the picture carries on as in a mirror.
+          at = 1.0 - abs(1.0 - mod(uDrain.xy + d / vec2(uShape, 1.0), 2.0));
+          float open = (1.0 - uDrain.w) * wide * 1.35;
+          return smoothstep(open - 0.02 - 0.1 * uDrain.w, open + 0.004, r * (1.0 + 0.85 * arms * smoothstep(0.0, 0.25, uDrain.w)));
+        }
         float l(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-        vec3 lift(vec3 c) { if (uGlow <= 0.0) return c; vec3 g = texture(tGlow, uv0).rgb * uGlow; return 1.0 - (1.0 - c) * (1.0 - min(g, 0.95)); }
+        vec3 lift(vec3 c) { if (uGlow <= 0.0) return c; vec3 g = texture(tGlow, at).rgb * uGlow; return 1.0 - (1.0 - c) * (1.0 - min(g, 0.95)); }
         /** A new style opens in a circle over the old one. */
         vec4 show(vec3 c) {
           if (uReveal >= 1.0) return vec4(c, 1.0);
@@ -187,28 +205,33 @@ export class Painter {
           vec3 old = texture(tStill, uv0).rgb;
           return vec4(mix(mix(c, vec3(1.0), 0.85 * smoothstep(0.012, 0.0, abs(e))), old, smoothstep(-0.002, 0.002, e)), 1.0);
         }
-        void main() {
-          vec3 m = texture(tP, uv0).rgb;
-          if (uSoft < 0.5) { o = show(lift(m)); return; }
+        vec4 seen() {
+          vec3 m = texture(tP, at).rgb;
+          if (uSoft < 0.5) return show(lift(m));
           float blur = uTilt.x * smoothstep(0.6, 1.0, uv0.y) + uTilt.y * smoothstep(0.34, 0.0, uv0.y) * 0.8;
           if (blur > 0.02) {
             vec3 sum = m; float n = 1.0;
             for (int i = 0; i < 18; i++) {
               float r = sqrt((float(i) + 0.5) / 18.0), t = float(i) * 2.39996;
-              sum += texture(tP, uv0 + vec2(cos(t), sin(t)) * r * blur * 0.0075 * vec2(uTexel.x / uTexel.y, 1.0)).rgb; n += 1.0;
+              sum += texture(tP, at + vec2(cos(t), sin(t)) * r * blur * 0.0075 * vec2(uTexel.x / uTexel.y, 1.0)).rgb; n += 1.0;
             }
-            o = show(lift(sum / n)); return;
+            return show(lift(sum / n));
           }
-          float a = l(texture(tP, uv0 + vec2(-1.0, -1.0) * uTexel).rgb), b = l(texture(tP, uv0 + vec2(1.0, -1.0) * uTexel).rgb);
-          float c = l(texture(tP, uv0 + vec2(-1.0, 1.0) * uTexel).rgb), d = l(texture(tP, uv0 + vec2(1.0, 1.0) * uTexel).rgb);
+          float a = l(texture(tP, at + vec2(-1.0, -1.0) * uTexel).rgb), b = l(texture(tP, at + vec2(1.0, -1.0) * uTexel).rgb);
+          float c = l(texture(tP, at + vec2(-1.0, 1.0) * uTexel).rgb), d = l(texture(tP, at + vec2(1.0, 1.0) * uTexel).rgb);
           float k = l(m), lo = min(k, min(min(a, b), min(c, d))), hi = max(k, max(max(a, b), max(c, d)));
           vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d));
           float cut = max((a + b + c + d) * 0.25 * 0.125, 1.0 / 128.0);
           dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + cut), -8.0, 8.0) * uTexel;
-          vec3 p = 0.5 * (texture(tP, uv0 - dir / 6.0).rgb + texture(tP, uv0 + dir / 6.0).rgb);
-          vec3 q = p * 0.5 + 0.25 * (texture(tP, uv0 - dir * 0.5).rgb + texture(tP, uv0 + dir * 0.5).rgb);
+          vec3 p = 0.5 * (texture(tP, at - dir / 6.0).rgb + texture(tP, at + dir / 6.0).rgb);
+          vec3 q = p * 0.5 + 0.25 * (texture(tP, at - dir * 0.5).rgb + texture(tP, at + dir * 0.5).rgb);
           float t = l(q);
-          o = show(lift(t < lo || t > hi ? p : q));
+          return show(lift(t < lo || t > hi ? p : q));
+        }
+        void main() {
+          float gone = drain();
+          o = seen();
+          if (gone > 0.0) o.rgb = mix(o.rgb, uBeyond, gone);
         }`,
     });
   }
@@ -308,6 +331,11 @@ export class Painter {
     this.scene.overrideMaterial = null;
   }
 
+  /** Something that stands still has changed, so its shadow has too. */
+  relight() {
+    this.shadowFor = NaN;
+  }
+
   /** True while one style is opening over another. */
   get turning() {
     return this.reveal < 1;
@@ -321,7 +349,6 @@ export class Painter {
     this.render(style, camera, time, 0, this.still);
     this.reveal = 0;
     this.finish.uniforms.uFrom.value.set(...from);
-    this.finish.uniforms.uShape.value = width / height;
   }
 
   render(style: StyleDef, camera: THREE.PerspectiveCamera, time: number, dt = 0, onto: THREE.WebGLRenderTarget | null = null) {
@@ -368,10 +395,14 @@ export class Painter {
     r.setRenderTarget(this.picture);
     r.render(this.stage, this.flat);
     if (style.glow) this.bloom(style.glowFrom ?? 0.62);
+    // The pictures go down the drain with everything else.
+    const draining = !onto && (this.drain.z !== 0 || this.drain.w > 0);
+    if (draining) { r.setRenderTarget(this.picture); r.render(this.sheets, camera); }
+    this.finish.uniforms.uShape.value = this.front.width / this.front.height;
     this.quad.material = this.finish;
     r.setRenderTarget(onto);
     r.render(this.stage, this.flat);
-    if (!onto) r.render(this.sheets, camera);
+    if (!onto && !draining) r.render(this.sheets, camera);
   }
 
   dispose() {

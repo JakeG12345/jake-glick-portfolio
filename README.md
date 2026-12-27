@@ -69,6 +69,14 @@ place. Once everything has been seen there are fireworks over the Bridge.
   which the question mark at the top brings back.
 - On the side map a place is a question mark until it has been visited, and
   after that its picture, `public/walk/<place>.webp`.
+- The old projects are down a hole in the ocean, in the same Sydney but black
+  and lit by neon (`app/sydney/styles/under.ts`). The hole and the way through
+  it are in `app/walk/hole.ts`, the signs in `app/walk/under.ts`, and the thing
+  that hangs next to each sign in `app/walk/emblems.ts`. A project without one
+  gets a cut gem. Which old projects have a sign, in what order and with what
+  line, is under "Walk" in `/studio` (`walk.under` in `app/data/site.json`), and
+  the wall in the middle shows every one. `/?under` starts down there. Without
+  the Old projects place there is no hole.
 - `/walk?at=<place>` leaps straight to that place.
 - There are six ways to get around (`app/walk/ways.ts`): on foot, as a giant,
   on a kangaroo, by slingshot, by dragging the person across a big map, or by

@@ -1,9 +1,11 @@
-.page { --ink: #16203a; --paper: #fbf8f0; position: fixed; inset: 0; overflow: hidden; background: #f6f1e6; color: var(--ink); font-family: Georgia, "Iowan Old Style", serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.page { --ink: #16203a; --paper: #fbf8f0; --back: #f6f1e6; --sea: #cde4ea; --land: #fbf7ee; /* What is written on a colour is dark in both cities. */ --on: #16203a; /* How wide the map is at the side, never more than half of a low window. */ --side: clamp(250px, min(25vw, 47dvh), 340px); position: fixed; inset: 0; overflow: hidden; background: var(--back); color: var(--ink); font-family: Georgia, "Iowan Old Style", serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* The black city under this one: light on dark, like the drawing itself. */
+.page[data-world="under"] { --ink: #dfe6ff; --paper: #12172c; --back: #0b0e1b; --sea: #070a16; --land: #1a213d; }
 .page :where(button) { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 .page button:focus-visible, .page a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .stage { position: absolute; inset: 0; }
 .stage canvas { display: block; }
-.veil { position: absolute; inset: 0; background: #f6f1e6; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+.veil { position: absolute; inset: 0; background: var(--back); opacity: 0; pointer-events: none; transition: opacity 0.7s; }
 .veilOn { opacity: 1; }
 /* The same small person, hopping on the spot until the city is drawn. */
 .hopper { position: absolute; left: calc(50% - 41px); top: calc(50% - 46px); width: 82px; height: auto; transform-origin: 50% 100%; }
@@ -18,24 +20,31 @@
 .wells { grid-column: 1; list-style: none; display: grid; grid-template-columns: repeat(var(--across), 13px); gap: 4px; margin-top: 6px; }
 .wells li { height: 13px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background 0.5s 0.1s; }
 .wells li[data-on="true"] { background: var(--c); }
+.page[data-world="under"] .wells li { border-color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.page[data-world="under"] .wells li[data-on="true"] { box-shadow: 0 0 8px var(--c); }
 /* Straight to the list, for anyone in a hurry. */
 .page .all { grid-area: 1 / 2 / 3 / 3; align-self: center; height: 44px; display: grid; place-items: center; border-radius: 4px; transition: background 0.16s; }
-.all:hover { background: #f3b53a; }
+.all:hover { background: #f3b53a; color: var(--on); }
 /* Say hi, how it works, and start over */
 .tools { position: absolute; left: -1.5px; top: calc(100% + 8px); display: flex; gap: 8px; }
 .page .tools > button { width: 44px; height: 44px; display: grid; place-items: center; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; transition: background 0.15s, opacity 0.2s; }
-.page .tools > button:hover:enabled { background: #f3b53a; }
+.page .tools > button:hover:enabled { background: #f3b53a; color: var(--on); }
 .page .tools > button:disabled { opacity: 0.45; cursor: default; }
 .undo { position: absolute; z-index: 6; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 5px 6px 5px 18px; font-size: 17px; white-space: nowrap; background: var(--ink); color: var(--paper); border-radius: 5px; animation: rise 0.25s ease-out; }
-.page .undo button { height: 38px; padding: 0 14px; font-weight: 700; color: var(--ink); background: #ffc62e; border-radius: 4px; }
+.page .undo button { height: 38px; padding: 0 14px; font-weight: 700; color: var(--on); background: #ffc62e; border-radius: 4px; }
+/* Out of the black city again, in the light that falls down the hole. */
+.page .up { position: absolute; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: calc((100vw - var(--side) - 14px) / 2); translate: -50% 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 15px; font-size: 18px; font-weight: 700; white-space: nowrap; color: var(--on); background: #ffeebb; border-radius: 23px; box-shadow: 0 0 0 1.5px var(--back), 0 0 28px 2px rgb(255 232 170 / 0.5); animation: rise 0.4s 0.5s ease-out backwards; transition: box-shadow 0.2s, background 0.2s; }
+.page .up:hover { background: #fff; box-shadow: 0 0 0 1.5px var(--back), 0 0 40px 8px rgb(255 232 170 / 0.75); }
+.up svg { animation: lift 1.5s infinite; }
+@keyframes lift { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 /* On the corner of the screen they are standing at: the way in. */
-.page .enter { position: absolute; z-index: 2; left: 0; top: 0; width: 54px; height: 54px; margin: -34px 0 0 -34px; display: grid; place-items: center; background: var(--c, #ffc62e); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity 0.25s, scale 0.25s, visibility 0.25s; scale: 0.4; }
+.page .enter { position: absolute; z-index: 2; left: 0; top: 0; width: 54px; height: 54px; margin: -34px 0 0 -34px; display: grid; place-items: center; background: var(--c, #ffc62e); color: var(--on); border: 2.5px solid var(--on); border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity 0.25s, scale 0.25s, visibility 0.25s; scale: 0.4; }
 .page .enter[data-on="true"] { opacity: 1; visibility: visible; scale: 1; }
 .enter::before { content: ""; position: absolute; inset: -3px; border: 3px solid var(--ink); border-radius: 50%; animation: ping 1.9s infinite; }
 .enter:hover { filter: brightness(1.08); }
 /* On the way in there is nothing but the view, and for a moment not even that. */
-.top, .side, .lesson, .ways { transition: opacity 0.3s; }
-.page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo) { opacity: 0; pointer-events: none; }
+.top, .side, .ways { transition: opacity 0.3s; }
+.page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo, .up) { opacity: 0; pointer-events: none; }
 .page:not([data-dive=""]) .side > * { pointer-events: none; }
 .page:not([data-dive=""]) .enter { opacity: 0; visibility: hidden; }
 .lids { position: absolute; z-index: 7; inset: 0; overflow: hidden; pointer-events: none; }
@@ -51,7 +60,7 @@
 .stick { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
 .stick[data-kind="steer"], .stick[data-kind="dash"], .stick[data-kind="pull"] { opacity: 1; }
 .stick i, .stick b { position: absolute; border-radius: 50%; border: 1.5px solid var(--ink); }
-.stick i { inset: -64px; background: rgb(251 248 240 / 0.34); transition: background 0.14s, scale 0.14s; }
+.stick i { inset: -64px; background: color-mix(in srgb, var(--paper) 34%, transparent); transition: background 0.14s, scale 0.14s; }
 .stick b { inset: -21px; background: var(--paper); transform: translate(var(--x, 0), var(--y, 0)); }
 .stick[data-kind="dash"] i { background: rgb(255 198 46 / 0.62); scale: 1.08; }
 .stick[data-kind="dash"] b { background: #ffc62e; }
@@ -62,7 +71,7 @@
 /* For comparing: which way of getting about */
 .ways { position: absolute; z-index: 4; left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 136px); display: grid; background: var(--ink); border-radius: 5px; padding: 3px; }
 .page .ways button { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 3px; color: var(--paper); font-size: 17px; font-weight: 700; }
-.page .ways button[aria-pressed="true"] { background: #ffc62e; color: var(--ink); }
+.page .ways button[aria-pressed="true"] { background: #ffc62e; color: var(--on); }
 .page .ways button:focus-visible { outline-color: #ffc62e; outline-offset: -3px; }
 .ways span { position: absolute; left: 44px; top: 3px; padding: 5px 10px; white-space: nowrap; font-size: 15px; line-height: 20px; background: var(--ink); color: var(--paper); border-radius: 4px; pointer-events: none; animation: say 2.6s forwards; }
 @keyframes say { 0% { opacity: 0; translate: -8px 0; } 8%, 80% { opacity: 1; translate: 0; } 100% { opacity: 0; } }
@@ -71,28 +80,46 @@
 .side { position: absolute; z-index: 4; pointer-events: none; }
 .side > * { pointer-events: auto; }
 .fold { position: relative; }
-.chart { position: relative; aspect-ratio: 1; overflow: hidden; background: #cde4ea; border: 1.5px solid var(--ink); border-radius: 5px; }
+.chart { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--sea); border: 1.5px solid var(--ink); border-radius: 5px; }
 .chart svg { display: block; width: 100%; height: 100%; cursor: pointer; will-change: transform; }
+.pen, .sea { fill: none; stroke: var(--ink); stroke-linejoin: round; }
+.sea { stroke: var(--sea); }
+.land { fill: var(--land); }
 .mark { position: absolute; height: auto; max-width: none; translate: -50% -50%; pointer-events: none; }
 .soak { opacity: 0; transform: scale(0.02); transform-box: fill-box; transform-origin: center; transition: opacity 0.4s, transform 2.2s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .soak[data-on="true"] { opacity: 0.5; transform: none; }
 .page .pin { position: absolute; width: 44px; height: 44px; translate: -50% -50%; display: grid; grid-template: 100% / 100%; place-items: center; border-radius: 6px; }
+.page[data-world="under"] .mark { filter: invert(1) hue-rotate(180deg) brightness(0.86); }
 .pin img { user-select: none; -webkit-user-drag: none; }
 .cutout { width: 100%; height: 100%; object-fit: contain; transition: transform 0.18s; }
 .chart .cutout[data-tall="true"] { height: 170%; align-self: end; transform-origin: 50% 80%; }
 .round { width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); padding: 2.5px; transition: transform 0.18s; }
 .round img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.round[data-many="true"] { display: grid; grid-template: 1fr 1fr / 1fr 1fr; overflow: hidden; width: 40px; border-radius: 6px; }
+.round[data-many="true"] img { min-width: 0; min-height: 0; border-radius: 0; }
+/* The way through to the other city, turning like the water in it. */
+.hole { display: grid; grid-template: 100% / 100%; place-items: center; width: 124%; height: 124%; color: var(--on); transition: transform 0.18s; }
+.hole > * { grid-area: 1 / 1; }
+.hole img { width: 100%; height: 100%; animation: turn 9s linear infinite; }
+@keyframes turn { to { transform: rotate(-360deg); } }
+.chart .hole svg, .hole svg { width: 19px; height: 19px; cursor: inherit; will-change: auto; }
+.hole b { z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; font-size: 14px; line-height: 1; background: #fbf8f0; border: 1.5px solid var(--on); border-radius: 50%; }
 .pin:hover > * { transform: scale(1.16); }
 .pin[data-near="true"] > * { transform: scale(1.2); }
 .pin[data-over="true"] > * { transform: scale(1.32); }
 /* Nobody knows what is there until they have been. */
-.what { display: grid; place-items: center; width: 27px; height: 27px; font-size: 18px; line-height: 1; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--c) 78%, #fff); border: 1.5px solid var(--ink); border-radius: 50%; transition: transform 0.18s; }
+.what { display: grid; place-items: center; width: 27px; height: 27px; font-size: 18px; line-height: 1; font-weight: 700; color: var(--on); background: color-mix(in srgb, var(--c) 78%, #fff); border: 1.5px solid var(--ink); border-radius: 50%; transition: transform 0.18s; }
+/* Down there they are signs that have not been read yet. */
+.page[data-world="under"] .what { color: var(--c); background: var(--paper); border-color: var(--c); box-shadow: 0 0 9px -1px var(--c), inset 0 0 6px -2px var(--c); }
+.page[data-world="under"] .round { border-color: var(--c); box-shadow: 0 0 10px -1px var(--c); }
 .pin .short { position: absolute; top: calc(50% + 15px); left: 50%; translate: -50% 0; max-width: 84px; width: max-content; font: 700 11px/1.2 Georgia, "Iowan Old Style", serif; text-align: center; color: var(--ink); pointer-events: none; }
-.short span { padding: 0 4px; background: rgb(251 248 240 / 0.86); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pin[data-low="true"] .short { top: auto; bottom: calc(50% + 17px); }
+.pin[data-right="true"] .short { left: auto; right: 3px; translate: 0; text-align: right; }
+.short span { padding: 0 4px; background: color-mix(in srgb, var(--paper) 86%, transparent); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .page .pin:hover > .short, .page .pin[data-near="true"] > .short, .page .pin[data-over="true"] > .short { transform: none; }
 .pin[data-near="true"], .pin:hover { z-index: 1; }
 .you { position: absolute; width: 0; height: 0; pointer-events: none; }
-.you::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); border: 1.5px solid #fff; }
+.you::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); border: 1.5px solid var(--paper); }
 .you .sight { position: absolute; left: -26px; top: -52px; width: 52px; height: 52px; transform-origin: 50% 100%; transform: rotate(var(--look, 0)); fill: rgb(255 198 46 / 0.72); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
 .you img { position: absolute; left: -17px; bottom: 4px; width: 34px; height: auto; max-width: none; transition: opacity 0.6s; }
 
@@ -129,11 +156,11 @@
 .title h2 { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
 .title p { margin-top: 3px; font-size: 15px; line-height: 1.3; }
 .links { flex: none; display: flex; gap: 6px; }
-.page .open { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; margin: 2px 10px 10px 14px; font-size: 18px; font-weight: 700; background: var(--c); border: 1.5px solid var(--ink); border-radius: 5px; transition: filter 0.15s; }
+.page .open { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; margin: 2px 10px 10px 14px; font-size: 18px; font-weight: 700; color: var(--on); background: var(--c); border: 1.5px solid var(--on); border-radius: 5px; transition: filter 0.15s; }
 .page .open:hover { filter: brightness(1.08); }
 .logo, .page .close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 .logo { width: 40px; height: 40px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: transform 0.16s, background 0.16s; }
-.logo:hover { background: var(--c, #f3b53a); transform: translateY(-2px) rotate(-5deg); }
+.logo:hover { color: var(--on); background: var(--c, #f3b53a); transform: translateY(-2px) rotate(-5deg); }
 /* The last card: them, in all their colours, and where to find Jake */
 .end { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; box-shadow: inset 5px 0 0 var(--c); }
 .end img { width: 74px; height: auto; animation: cheer 0.9s infinite; transform-origin: 50% 100%; }
@@ -160,6 +187,7 @@
 /* The same pictures, filling the screen */
 .look { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: hidden; overscroll-behavior: contain; animation: rise 0.25s ease-out; }
 .look::backdrop { background: rgb(246 241 230 / 0.94); }
+.page[data-world="under"] .look::backdrop { background: rgb(11 14 27 / 0.95); }
 .look > .strip { height: 100%; }
 .look figure { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 66px 12px max(20px, env(safe-area-inset-bottom)); }
 .look figure > img { width: auto; height: auto; max-width: min(100%, 1180px); max-height: calc(100% - 60px); min-height: 0; border: 2px solid var(--ink); border-radius: 5px; background: var(--paper); }
@@ -176,10 +204,14 @@
 
 /* On a computer the map is always open at the side, with the card under it. */
 @media (min-width: 900px) {
-  .side { top: 14px; right: 14px; bottom: 14px; width: clamp(264px, 25vw, 340px); display: flex; flex-direction: column; gap: 10px; }
+  .side { top: 14px; right: 14px; bottom: 14px; width: var(--side); display: flex; flex-direction: column; gap: 10px; }
   .fold { flex: none; }
   .unfold, .thumb { display: none; }
   .card { min-height: 0; }
+  /* In a low window the picture gives way, never the words or the button. */
+  .card > * { flex: none; }
+  .card > .pictures { flex: 0 1 auto; min-height: 56px; overflow: hidden; }
+  .card > .wall { flex: 0 1 auto; }
   .card .head { flex-wrap: wrap; }
   .card .title { flex-basis: 150px; }
 }
@@ -203,12 +235,17 @@
 @media (max-width: 899px) {
   .hint { left: 0; right: 0; display: grid; justify-content: center; bottom: calc(26px + env(safe-area-inset-bottom)); }
   .undo { top: calc(max(12px, env(safe-area-inset-top)) + 148px); }
+  .page .up { left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 146px); translate: 0; }
   .side { inset: 0; }
   .fold { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 112px; transition: width 0.28s cubic-bezier(0.3, 0.9, 0.3, 1); }
   .unfold { position: absolute; inset: 0; }
   .unfold svg { display: none; }
   .side:not([data-map="true"]) .pin { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); }
   .side:not([data-map="true"]) .pin > * { display: none; }
+  .side:not([data-map="true"]) .pin[data-way] { width: 24px; height: 24px; background: none; border: 0; }
+  .side:not([data-map="true"]) .pin[data-way] > .hole { display: grid; }
+  .side:not([data-map="true"]) .hole b { width: 12px; height: 12px; font-size: 9px; border-width: 1px; }
+  .side:not([data-map="true"]) .hole svg { width: 13px; height: 13px; }
   .side:not([data-map="true"]) .you { scale: 0.75; }
   .side:not([data-map="true"]) .you .sight { left: -21px; top: -42px; width: 42px; height: 42px; }
   .side[data-map="true"] .fold { width: min(calc(100vw - 24px), calc(100dvh - 200px)); }
@@ -216,7 +253,8 @@
   .side[data-map="true"] .unfold svg { display: block; margin: auto; }
   .side[data-map="true"] .pin { width: 50px; height: 50px; }
   .side[data-map="true"] .round { width: 40px; height: 40px; }
-  .page:has(.side[data-map="true"]) .top { z-index: 3; }
+  .side[data-map="true"] .round[data-many="true"] { width: 48px; }
+  .page:has(.side[data-map="true"]) :is(.top, .up) { z-index: 3; }
   .side[data-map="true"] .what { width: 32px; height: 32px; font-size: 21px; }
   /* The place itself is right there on the screen, so the card is one row: tap it for the pictures. */
   .card { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -241,8 +279,10 @@
   .page[data-way="map"] .card { bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--map) + 6px); left: 8px; right: 8px; }
   .page[data-way="map"] .wells { display: none; }
   .page[data-way="map"] .top { align-items: center; padding-block: 5px; }
-  .page[data-way="map"] .ways { top: calc(max(14px, env(safe-area-inset-top)) + 66px); }
-  .page[data-way="map"] .ways ~ .side .card { left: 64px; }
+  .page:has(.ways):not([data-way="map"]) .up { left: 66px; }
+  /* The corner that the small map leaves free. */
+  .page[data-way="map"] .ways { left: auto; right: 14px; top: max(14px, env(safe-area-inset-top)); }
+  .page[data-way="map"] .ways ~ .side .card { right: 64px; }
   .dock { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); }
   .page[data-way="swipe"] .card { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 90px); left: 8px; right: 8px; }
   .page[data-way="swipe"] .hint { bottom: calc(116px + env(safe-area-inset-bottom)); }
@@ -261,4 +301,4 @@
 @keyframes flick { 0%, 14% { transform: none; opacity: 0; } 24% { opacity: 1; } 60% { transform: translateX(-84px); opacity: 1; } 74%, 100% { transform: translateX(-96px); opacity: 0; } }
 
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .undo, .enter::before, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .up, .up svg, .hole img, .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .undo, .enter::before, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }

@@ -1,13 +1,13 @@
 .hello { position: relative; }
-.wave { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 13px; background: #ffc62e; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 5px; font-size: 17px; font-weight: 700; white-space: nowrap; transition: translate 0.15s; }
+.wave { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 13px; background: #ffc62e; color: var(--on, #16203a); border: 1.5px solid var(--ink); border-radius: 5px; font-size: 17px; font-weight: 700; white-space: nowrap; transition: translate 0.15s; }
 .wave:hover { translate: 0 -2px; }
 .panel { position: absolute; z-index: 6; left: 0; top: calc(100% + 8px); width: max-content; max-width: calc(100vw - 28px); display: grid; gap: 12px; padding: 16px 52px 16px 16px; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 5px; animation: drop 0.18s ease-out; }
 @keyframes drop { from { opacity: 0; translate: 0 -8px; } }
 .panel ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .panel li a { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; font-size: 16px; font-weight: 700; border: 1.5px solid var(--ink); border-radius: 5px; transition: background 0.15s; }
-.panel li a:hover { background: #ffc62e; }
+.panel li a:hover { background: #ffc62e; color: var(--on, #16203a); }
 .shut { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 4px; }
-.shut:hover { background: rgb(22 32 58 / 0.1); }
+.shut:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .address { display: inline-flex; align-items: stretch; justify-self: start; background: var(--btn, #ffc62e); color: var(--on, #16203a); border: 1.5px solid var(--ink); border-radius: var(--round, 5px); overflow: hidden; font-size: clamp(17px, 1.6vw, 21px); font-weight: 700; user-select: text; -webkit-user-select: text; }
 .address a { padding: 10px 8px 10px 16px; }
 .address a:hover { text-decoration: underline; }

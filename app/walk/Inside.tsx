@@ -108,9 +108,11 @@ function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (plac
   );
 }
 
-export default function Inside({ site, colour, next, flown, onOpen, onLeave }: {
+export default function Inside({ site, colour, under, next, flown, onOpen, onLeave }: {
   site: Site;
   colour: string;
+  /** It is one of the old projects, from the city under this one. */
+  under: boolean;
   /** The place after this one. */
   next?: Pin;
   /** They came in through the screen, so the page starts as the picture that was on it. */
@@ -161,6 +163,7 @@ export default function Inside({ site, colour, next, flown, onOpen, onLeave }: {
       ref={box}
       className={`${styles.site} ${poppins.variable}`}
       data-place={site.id}
+      data-under={under}
       data-flown={flown}
       style={{ "--c": colour } as React.CSSProperties}
       aria-label={site.title}
@@ -180,11 +183,11 @@ export default function Inside({ site, colour, next, flown, onOpen, onLeave }: {
             {site.id === "portfolio" && <Address href={site.links.find((l) => l.href.startsWith("mailto:"))?.href ?? ""} />}
             {site.id === "portfolio" ? <Buttons links={site.links.filter((l) => !l.href.startsWith("mailto:"))} plain /> : <Buttons links={site.links} />}
           </div>
-          <div ref={screen} className={styles.screen} data-many={site.screen.length > 1}>
-            {site.screen.slice(0, 4).map((src) => (
+          <div ref={screen} className={styles.screen} data-many={site.screen.length > 4 ? "wall" : site.screen.length > 1}>
+            {site.screen.map((src) => (
               // The one from the city is already here, and the sharp one comes over it.
               <span key={src} style={{ backgroundImage: `url("${imageUrl(src)}")` }}>
-                <Image src={src} alt="" width={1200} height={675} sizes="(min-width: 900px) 60vw, 100vw" loading="eager" draggable={false} />
+                <Image src={src} alt="" width={1200} height={675} sizes={site.screen.length > 4 ? "(min-width: 900px) 25vw, 50vw" : "(min-width: 900px) 60vw, 100vw"} loading="eager" draggable={false} />
               </span>
             ))}
           </div>
@@ -202,7 +205,7 @@ export default function Inside({ site, colour, next, flown, onOpen, onLeave }: {
           </div>
           {next && (
             <button onClick={() => leave(next.id)} style={{ "--c": next.colour, "--on-c": wordsOn(next.colour) } as React.CSSProperties}>
-              {next.image && <Image src={next.image} alt="" width={320} height={180} sizes="160px" />}
+              {next.images[0] && <Image src={next.images[0]} alt="" width={320} height={180} sizes="160px" data-hole={!!next.way} />}
               <span><small>Next stop</small>{next.short}</span>
               <ArrowRight size={26} aria-hidden />
             </button>

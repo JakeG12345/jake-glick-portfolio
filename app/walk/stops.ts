@@ -7,6 +7,7 @@ import { stopInfo as shared } from "../sydney/stops";
 // The walk has the same places as /map, and one more for each of the newest
 // things. Those show for as long as one of their projects is on in Studio. The
 // name of each place, and the one line about it, are in Studio too, under Walk.
+// The old projects have a whole city to themselves, under this one.
 
 type Extra = { id: string; made: string[] };
 const NEWEST: Extra[] = [
@@ -26,6 +27,9 @@ export const picturesOf = (p: Project) =>
     .filter((src) => !src.startsWith("/projects/generated/") && !src.endsWith(".svg"))
     .sort((a, b) => +FACES.includes(b) - +FACES.includes(a));
 
+/** The way out of the city under this one. */
+export const UP = "up";
+
 /** The projects that share a place of their own. */
 export const madeAt = new Map<string, Project[]>(extra.map(({ id, made }) => [id, made]));
 
@@ -37,7 +41,7 @@ const SCREENS: Record<string, string[]> = {
 };
 const words = new Map(siteData.walk.places.map((p) => [p.id, p]));
 /** What it is called where there is little room. */
-export const shortOf = (id: string) => words.get(id)?.short || stopInfo.find((stop) => stop.id === id)?.title || "";
+export const shortOf = (id: string) => words.get(id)?.short || [...stopInfo, ...underInfo].find((stop) => stop.id === id)?.title || "";
 const named = (stop: StopInfo): StopInfo => {
   const said = words.get(stop.id);
   return { ...stop, title: said?.title || stop.title, line: said?.line || stop.line, images: SCREENS[stop.id] ?? stop.images };
@@ -61,6 +65,19 @@ export const stopInfo: StopInfo[] = (last < 0 ? [...old, ...added] : [...old.sli
 
 const placed = new Set(extra.flatMap(({ made }) => made.map((p) => p.id)));
 export const oldProjects = archive.filter((p) => !placed.has(p.id));
+
+/** There is ground for this many of them, besides the wall that has them all. */
+export const ROOM = 12;
+const wall = stopInfo.find((stop) => stop.id === "project-graveyard");
+/** The city under this one, for as long as there are old projects: first the wall, then those that Studio gives a place of their own, and the way back up. */
+export const underInfo: StopInfo[] = !wall ? [] : [
+  wall,
+  ...siteData.walk.under.flatMap(({ id, line }) => {
+    const p = oldProjects.find((q) => q.id === id);
+    return p ? [{ id, district: "old", color: p.color, title: p.title, year: p.year, line: line || p.summary, images: picturesOf(p).slice(0, 1) }] : [];
+  }).slice(0, ROOM),
+  { id: UP, district: "old", color: "#ffe9a8", title: "Back up", year: "", line: "", images: [] },
+];
 
 /** Where a place leads, without saying the same address twice. */
 export function linksOf(id: string): Pick<ProjectLink, "label" | "href">[] {

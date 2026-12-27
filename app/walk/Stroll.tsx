@@ -4,24 +4,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleQuestionMark, LayoutGrid, MapIcon, Maximize, MessageCircle, Pointer, RotateCcw, X } from "lucide-react";
+import { ArrowUp, CircleQuestionMark, LayoutGrid, MapIcon, Maximize, MessageCircle, Pointer, RotateCcw, X } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import siteData from "../data/site.json";
 import { LIST } from "../home";
 import { imageUrl } from "../sydney/url";
 import Chart, { markerAt, type Pin } from "./Chart";
 import Dock from "./Dock";
-import type { Saved, Skill, Stick, Walk } from "./engine";
+import type { Saved, Skill, Stick, Walk, WorldId } from "./engine";
 import Hello from "./Hello";
 import Inside from "./Inside";
 import Lesson from "./Lesson";
 import Mark from "./Mark";
 import Pictures from "./Pictures";
-import { buildPlaces } from "./places";
+import { buildPlaces, type Place } from "./places";
 import { shotsOf, type Shot } from "./shots";
 import { siteOf } from "./sites";
-import { linksOf, oldProjects, shortOf, stopInfo } from "./stops";
+import { linksOf, shortOf, stopInfo, underInfo, UP } from "./stops";
 import Switch from "./Switch";
+import { buildUnder } from "./under";
 import styles from "./walk.module.css";
 import { wayOf, type WayId } from "./ways";
 
@@ -30,32 +31,44 @@ const KEEP = "walk";
 const TAUGHT = "walk-lesson";
 /** Studio says which way of getting about people start with. */
 const chosen = wayOf(siteData.walkWay) ?? "foot";
-const stones = oldProjects.map((p) => p.color);
 const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) => !src.endsWith(".svg")).slice(0, 12);
-const { places } = buildPlaces(stopInfo, stones);
-const pictures = new Map<string, Shot[]>(places.map((p) => [p.stop.id, shotsOf(p.stop.id)]));
+const pinOf = (p: Place): Pin => {
+  const way = p.stop.id === UP ? "up" : p.hole ? "down" : undefined;
+  return {
+    id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, way, tall: p.high > 8,
+    images: way ? [way === "up" ? "/walk/hole-lit.webp" : "/walk/hole.webp"] : p.whole ? wall.slice(0, 4) : p.stop.images.slice(0, 1),
+    cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
+  };
+};
+/** For going through them one after another, in the order that Studio has them. */
+const order = siteData.walk.places.map((p) => p.id);
+const turnOf = ({ id }: Pin) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
+/** The two cities: this one, and the one under it. */
+type Realm = { places: Place[]; pins: Pin[]; row: Pin[] };
+const realm = (places: Place[], sorted: boolean): Realm => {
+  const pins = places.map(pinOf);
+  return { places, pins, row: sorted ? [...pins].sort((a, b) => turnOf(a) - turnOf(b)) : pins };
+};
+const realms: Record<WorldId, Realm> = { top: realm(buildPlaces(stopInfo), true), under: realm(buildUnder(underInfo), false) };
+const WORLDS: WorldId[] = ["top", "under"];
+/** Which city a place is in. The way through to the other one is not a place. */
+const find = (id: string | null) => WORLDS.map((world) => ({ world, i: realms[world].places.findIndex((p) => p.stop.id === id && !p.hole) })).find(({ i }) => i >= 0);
+const pictures = new Map<string, Shot[]>(WORLDS.flatMap((w) => realms[w].places.map((p) => [p.stop.id, shotsOf(p.stop.id)] as const)));
 const NONE: Shot[] = [];
 /** Round the colour wheel from red, for a paint box in rainbow order. */
 const hue = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) + Math.PI * 2) % (Math.PI * 2);
 };
-const wells = [...places].sort((a, b) => hue(a.colour) - hue(b.colour));
-const pins: Pin[] = places.map((p) => ({
-  id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
-  cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined, tall: p.high > 8,
-}));
-
-/** For going through them one after another, in the order that Studio has them. */
-const order = siteData.walk.places.map((p) => p.id);
-const turnOf = ({ id }: Pin) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
-const row = [...pins].sort((a, b) => turnOf(a) - turnOf(b));
+const wells = Object.fromEntries(WORLDS.map((w) => [w, realms[w].places.filter((p) => p.stop.id !== UP).sort((a, b) => hue(a.colour) - hue(b.colour))])) as Record<WorldId, Place[]>;
 
 function saved(): Saved | null {
   try {
     const old = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
+    if (!old || !Array.isArray(old.seen) || !Array.isArray(old.at)) return null;
     // Only places that are still on the map.
-    return old && Array.isArray(old.seen) && Array.isArray(old.at) ? { ...old, seen: places.map((p) => p.stop.id).filter((id) => old.seen.includes(id)) } : null;
+    const known = (world: WorldId, ids: string[] = []) => realms[world].places.map((p) => p.stop.id).filter((id) => ids.includes(id));
+    return { ...old, seen: known("top", old.seen), below: known("under", old.below), world: old.world === "under" && realms.under.places.length ? "under" : "top" };
   } catch { return null; }
 }
 
@@ -74,6 +87,19 @@ const HINTS: Partial<Record<WayId, string>> = {
   sling: "Pull back anywhere and let go to fly the other way",
   map: "Drag the face on the map to pick yourself up, and let go to drop in",
   swipe: "Swipe, or use the arrow keys, to leap to the next place",
+};
+
+/** Change the address, in a way that Next's router hears about, with no "=" where there is nothing to say. */
+function write(change: (query: URLSearchParams) => void, how: "pushState" | "replaceState" = "replaceState") {
+  const url = new URL(window.location.href);
+  change(url.searchParams);
+  url.search = url.searchParams.toString().replace(/=(?=&|$)/g, "");
+  window.history[how](null, "", url);
+}
+/** Each city has an address of its own, and so does a place that is open. */
+const tell = (query: URLSearchParams, world: WorldId) => {
+  query.delete("under");
+  if (world === "under" && !query.has("in")) query.set("under", "");
 };
 
 /** The ring round a finger that is steering, or the band of the slingshot. */
@@ -105,7 +131,9 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [moved, setMoved] = useState(false);
   const [near, setNear] = useState(-1);
-  const [seen, setSeen] = useState<string[]>([]);
+  /** Which city they are in, and what they have seen in each. */
+  const [world, setWorld] = useState<WorldId>("top");
+  const [visited, setVisited] = useState<Record<WorldId, string[]>>({ top: [], under: [] });
   const [map, setMap] = useState(false);
   /** On the way in through a screen, or back out. */
   const [dive, setDive] = useState<"going" | "blink" | "in" | null>(null);
@@ -123,6 +151,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   /** The place they are at, or on their way to, for the row of places along the bottom. */
   const [goal, setGoal] = useState(0);
   const heading = useRef(0);
+  const here = useRef<WorldId>("top");
   const flat = useRef(false);
   /** Going into a website is a step that the browser's Back button undoes. */
   const history = useRef({ pushed: false, next: undefined as string | undefined });
@@ -133,34 +162,44 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     const params = new URLSearchParams(window.location.search);
     const first = wayOf(params.get("way")) ?? chosen;
     const head = (i: number) => { heading.current = i; setGoal(i); };
+    const at = (i: number) => realms[here.current].places[i].stop.id;
     const enter = (id: string) => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("in", id);
-      window.history.pushState(null, "", url);
+      write((q) => { q.set("in", id); tell(q, here.current); }, "pushState");
       history.current.pushed = true;
       setInside({ id, flown: true });
     };
     // Someone sent them a place's website, so that comes first, and the city after it.
-    const sent = places.findIndex((p) => p.stop.id === params.get("in"));
-    if (sent >= 0) queueMicrotask(() => { if (live) setInside({ id: places[sent].stop.id, flown: false }); });
+    const sent = find(params.get("in"));
+    if (sent) queueMicrotask(() => { if (live) setInside({ id: realms[sent.world].places[sent.i].stop.id, flown: false }); });
     Promise.all([import("./engine"), refreshGap()]).then(([{ Walk: Engine }, beat]) => {
       if (!live || !host.current) return;
       const old = saved();
-      const next = new Engine(host.current, stopInfo, stones, wall, {
-        near: (i) => { setNear(i); if (i >= 0) { setMap(false); head(row.indexOf(pins[i])); } },
-        seen: (ids) => { setSeen(ids); keep(); },
+      const wanted = sent ? undefined : find(params.get("at"));
+      const start = (sent ?? wanted)?.world ?? (params.has("under") && realms.under.places.length ? "under" : "top");
+      const next = new Engine(host.current, realms.top.places, realms.under.places, wall, {
+        world: (id) => {
+          here.current = id;
+          setWorld(id);
+          setMap(false);
+          head(0);
+          write((q) => tell(q, id));
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", id === "under" ? "#0b0e1b" : "#f6f1e6");
+        },
+        near: (i) => { setNear(i); if (i >= 0) { const { row, pins } = realms[here.current]; setMap(false); head(row.indexOf(pins[i])); } },
+        seen: (top, under) => { setVisited({ top, under }); keep(); },
         moved: () => setMoved(true),
         did: (what) => setKnown((old) => (old.includes(what) ? old : [...old, what])),
         dive: (i, stage) => {
           setDive(stage === "out" ? null : stage);
-          if (stage === "going") siteOf(places[i].stop.id)?.screen.forEach((src) => { new window.Image().src = imageUrl(src); });
-          if (stage === "in") enter(places[i].stop.id);
+          if (stage === "going") siteOf(at(i))?.screen.forEach((src) => { new window.Image().src = imageUrl(src); });
+          if (stage === "in") enter(at(i));
         },
-        screen: (at) => {
+        screen: (box) => {
           const el = open.current;
           if (!el) return;
-          el.dataset.on = String(!!at);
-          if (at) el.style.translate = `${(at.x + at.w / 2).toFixed(1)}px ${(at.y + at.h / 2).toFixed(1)}px`;
+          el.dataset.on = String(!!box);
+          // On the corner of the screen, or in the middle where something hangs next to it.
+          if (box) el.style.translate = `${(box.x + (here.current === "under" ? 7 : box.w / 2)).toFixed(1)}px ${(box.y + box.h / 2).toFixed(1)}px`;
         },
         party: () => setParty(true),
         move: (x, z, yaw) => {
@@ -171,17 +210,20 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           marker.current.style.top = `${(v * 100).toFixed(2)}%`;
         },
         stick: (at) => { if (stick.current) show(stick.current, at); },
-        swipe: (by) => { const i = (heading.current + by + row.length) % row.length; head(i); next.go(row[i].id); },
-        go: (id) => { head(row.findIndex((p) => p.id === id)); next.go(id); },
-      }, old, beat, first);
+        swipe: (by) => { const { row } = realms[here.current]; const i = (heading.current + by + row.length) % row.length; head(i); next.go(row[i].id); },
+        go: (id) => { head(realms[here.current].row.findIndex((p) => p.id === id)); next.go(id); },
+      }, old, beat, first, start);
       walk.current = next;
       setWay(first);
-      if (old) { setSeen(old.seen); setMoved(true); setParty(old.seen.length === places.length); }
+      if (old) { setVisited({ top: old.seen, under: old.below }); setMoved(true); setParty(old.seen.length === realms.top.places.length); }
       setReady(true);
-      const wanted = params.get("at");
-      if (wanted) next.go(wanted);
+      if (wanted) {
+        next.go(realms[start].places[wanted.i].stop.id);
+        // Once is enough: after that they stay wherever they go.
+        write((q) => q.delete("at"));
+      }
       // If they have not closed it again while the city was loading.
-      if (sent >= 0 && new URLSearchParams(window.location.search).has("in")) next.within(sent);
+      if (sent && new URLSearchParams(window.location.search).has("in")) next.within(sent.i, sent.world);
       if (!localStorage.getItem(TAUGHT)) setLesson(true);
     }).catch(() => {
       if (!live) return;
@@ -216,7 +258,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [near, ready, party, way]);
+  }, [near, ready, party, way, world]);
 
   /** Out through the screen again, and maybe on to the next place. */
   const out = useCallback(() => {
@@ -231,17 +273,15 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     history.current.next = next;
     // Back does the rest, below.
     if (history.current.pushed) { window.history.back(); return; }
-    const url = new URL(window.location.href);
-    url.searchParams.delete("in");
-    window.history.replaceState(null, "", url);
+    write((q) => { q.delete("in"); tell(q, here.current); });
     out();
   }, [out]);
   useEffect(() => {
     const back = () => {
       const id = new URLSearchParams(window.location.search).get("in");
-      if (!id) out();
+      if (!id) { write((q) => tell(q, here.current)); out(); }
       // Forward again
-      else { history.current.pushed = true; const i = places.findIndex((p) => p.stop.id === id); if (i >= 0) { setInside({ id, flown: false }); walk.current?.within(i); } }
+      else { history.current.pushed = true; const to = find(id); if (to) { setInside({ id, flown: false }); walk.current?.within(to.i, to.world); } }
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -264,21 +304,25 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     setMoved(false);
     setMap(false);
     walk.current?.setWay(to);
-    window.history.replaceState(null, "", `?way=${to}`);
+    write((q) => q.set("way", to));
   };
   const restart = () => { setBefore(walk.current?.saved ?? null); setParty(false); walk.current?.restart(); };
   const undo = () => { if (before) walk.current?.restore(before); setBefore(null); };
 
+  const { places, pins, row } = realms[world];
+  const dark = world === "under";
+  const seen = visited[world];
   const stop = near >= 0 ? places[near]?.stop : null;
-  const last = party && !stop;
+  const last = party && !stop && !dark;
   const shots = (stop && pictures.get(stop.id)) || NONE;
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
   const site = inside && siteOf(inside.id);
-  const after = site && row[(row.findIndex((p) => p.id === site.id) + 1) % row.length];
+  const its = realms[find(site?.id ?? null)?.world ?? world];
+  const after = site && its.row[(its.row.findIndex((p) => p.id === site.id) + 1) % its.row.length];
 
   return (
-    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-dive={dive ?? ""}>
-      <div ref={host} className={styles.stage} role="img" aria-label="Sydney drawn in ink, with a small person hopping through it" />
+    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-world={world} data-dive={dive ?? ""}>
+      <div ref={host} className={styles.stage} role="img" aria-label={dark ? "The same Sydney in black, with old projects lit up like neon signs" : "Sydney drawn in ink, with a small person hopping through it"} />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
         {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
       </div>
@@ -286,21 +330,22 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
 
       <header className={styles.top}>
         <h1 className={styles.name}>{siteData.hero.name}</h1>
-        <ul className={styles.wells} style={{ "--across": wells.length > 9 ? Math.ceil(wells.length / 2) : wells.length } as React.CSSProperties} aria-label={`${seen.length} of ${places.length} places visited`}>
-          {wells.map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
+        <ul className={styles.wells} style={{ "--across": wells[world].length > 9 ? Math.ceil(wells[world].length / 2) : wells[world].length } as React.CSSProperties} aria-label={`${seen.length} of ${wells[world].length} places visited`}>
+          {wells[world].map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
         </ul>
         {/* For anyone in a hurry. Fetched ahead only once the city has loaded. */}
         <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
         <nav className={styles.tools}>
           <Hello links={contactLinks}><MessageCircle size={19} aria-hidden />Say hi</Hello>
           {!HINTS[way] && <button onClick={teach} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
-          <button onClick={restart} disabled={!seen.length} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
+          <button onClick={restart} disabled={!visited.top.length && !dark} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
         </nav>
       </header>
+      {dark && <button className={styles.up} onClick={() => go(UP)}><ArrowUp size={20} strokeWidth={2.8} aria-hidden />Back up</button>}
       {before && <p className={styles.undo} role="status">Blank paper again.<button onClick={undo}>Undo</button></p>}
 
-      {ready && !HINTS[way] && lesson && !dive && !inside && <Lesson known={known} near={!!stop} onDone={taught} />}
-      {ready && !moved && HINTS[way] && (
+      {ready && !HINTS[way] && lesson && !dive && !inside && !dark && <Lesson known={known} near={!!stop} onDone={taught} />}
+      {ready && !moved && !dark && HINTS[way] && (
         <p className={styles.hint} role="img" aria-label={HINTS[way]}><span className={styles.finger}><Pointer size={38} strokeWidth={1.6} /></span></p>
       )}
       <div ref={stick} className={styles.stick} aria-hidden><i /><b /></div>
@@ -313,7 +358,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           : (
             <div className={styles.fold}>
               <Chart
-                pins={pins} seen={seen} near={stop?.id ?? null} marker={marker} onPin={go} onSpot={fly}
+                key={world} pins={pins} share={visited.top.length / realms.top.places.length} seen={seen} near={stop?.id ?? null} marker={marker} onPin={go} onSpot={fly}
                 {...(way === "map" && { onCarry: (x: number, z: number) => walk.current?.carry({ x, z }), onDrop: () => walk.current?.release() })}
               />
               {way !== "map" && (
@@ -352,7 +397,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         )}
       </aside>
       <div className={styles.lids} aria-hidden />
-      {site && <Inside key={site.id} site={site} colour={places[places.findIndex((p) => p.stop.id === site.id)].colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
+      {site && <Inside key={site.id} site={site} under={its === realms.under} colour={its.pins.find((p) => p.id === site.id)!.colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
     </main>
   );
 }

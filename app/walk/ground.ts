@@ -4,6 +4,7 @@ import { TAG } from "../sydney/solids";
 // What a small person can stand on. The whole city is drawn once from straight
 // above into a grid that keeps the highest surface at every point, so paths,
 // roofs, terraces, wharves and the road over the Bridge all work the same way.
+// What stands at the places goes on top of that, once for each of the two cities.
 
 const CELL = 0.14;
 /** The part of the map you can walk: x runs east, z runs south. */
@@ -20,14 +21,14 @@ export type Ground = {
   top: (x: number, z: number) => number;
   /** Is there a bridge or raised road here? */
   deck: (x: number, z: number) => boolean;
+  /** The same ground with something more standing on it. */
+  with: (shape: THREE.BufferGeometry) => Ground;
 };
 
-export function buildGround(land: THREE.Mesh): Ground {
-  const pos = land.geometry.attributes.position.array as Float32Array;
-  const info = land.geometry.attributes.info.array as Uint8Array;
-  const index = land.geometry.index!.array;
-  const low = new Float32Array(N * N);
-  const over = new Float32Array(N * N);
+export function buildGround(shape: THREE.BufferGeometry, low = new Float32Array(N * N), over = new Float32Array(N * N)): Ground {
+  const pos = shape.attributes.position.array as Float32Array;
+  const info = shape.attributes.info.array as Uint8Array;
+  const index = shape.index!.array;
   const cell = (v: number, from: number) => (v - from) / CELL;
 
   const line = (grid: Float32Array, a: number, b: number) => {
@@ -87,5 +88,6 @@ export function buildGround(land: THREE.Mesh): Ground {
     },
     top: (x, z) => Math.max(at(low, x, z), at(over, x, z)),
     deck: (x, z) => at(over, x, z) > at(low, x, z),
+    with: (more) => buildGround(more, low.slice(), over.slice()),
   };
 }

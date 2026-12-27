@@ -219,6 +219,56 @@
       "signal-shelf",
       "repoproof",
       "launchproof"
+    ],
+    "under": [
+      {
+        "id": "blender-donut",
+        "line": "My first time in 3D."
+      },
+      {
+        "id": "degree6",
+        "line": "My LinkedIn network, drawn as a web."
+      },
+      {
+        "id": "city-sights",
+        "line": "Places to eat and things to see nearby."
+      },
+      {
+        "id": "dungeon-game",
+        "line": "Explore, fight and find the treasure."
+      },
+      {
+        "id": "decentralised-twitter",
+        "line": "A Twitter that nobody owns, for a hackathon."
+      },
+      {
+        "id": "car-lifestory-web",
+        "line": "Every service, trip and cost of a car in one place."
+      },
+      {
+        "id": "kwizi",
+        "line": "A quiz app, built from a designer's drawings."
+      },
+      {
+        "id": "the-internet",
+        "line": "A website about the web."
+      },
+      {
+        "id": "space-invaders",
+        "line": "Solo Mission: dodge, shoot, repeat."
+      },
+      {
+        "id": "quant-trading-bot",
+        "line": "A bot that trades shares, tested on past prices."
+      },
+      {
+        "id": "bellevue-mower",
+        "line": "A website for a lawn-mowing round."
+      },
+      {
+        "id": "ios-calculator",
+        "line": "The iPhone calculator, rebuilt from scratch."
+      }
     ]
   },
   "districts": [

@@ -13,8 +13,37 @@ export const facing = (bearing: number) => Math.PI - (bearing * Math.PI) / 180;
 
 export type Boat = { mesh: THREE.Object3D; path: THREE.CatmullRomCurve3; speed: number; at: number };
 export type City = Terrain & { group: THREE.Group; boats: Boat[]; /** Everything that stands still. */ land: THREE.Mesh };
-/** Something else to stand in the city: ground to keep clear for it, and how to draw it. */
-export type Plan = { clear: { x: number; z: number; r: number }[]; draw: (s: Solids, ground: Terrain) => void };
+/** What else there will be in the city: ground to keep clear for it, and a hole in the sea. */
+export type Plan = { clear: { x: number; z: number; r: number }[]; hole?: Hole };
+export type Hole = { x: number; z: number; /** How wide, and how far down it goes. */ r: number; deep: number };
+
+/** How far below the sea its surface is, a share `k` of the way out from the middle of a hole to its rim. */
+export const dip = (hole: Hole, k: number) => -hole.deep * (1 - Math.min(1, k)) ** 3;
+
+/** Open water that reaches the horizon, and maybe goes down a hole on the way. */
+function sea(s: Solids, hole?: Hole) {
+  const far = 620;
+  s.as(TAG.WATER, 0);
+  if (!hole) { s.quad([-far, 0, far], [far, 0, far], [far, 0, -far], [-far, 0, -far]); return; }
+  const { x, z, r } = hole;
+  // Eight pieces round a square, then from the square in to the rim.
+  const [xs, zs] = [x, z].map((v) => [-far, v - r * 1.3, v + r * 1.3, far]);
+  for (let i = 0; i < 3; i += 1) for (let j = 0; j < 3; j += 1) {
+    if (i === 1 && j === 1) continue;
+    s.quad([xs[i], 0, zs[j + 1]], [xs[i + 1], 0, zs[j + 1]], [xs[i + 1], 0, zs[j]], [xs[i], 0, zs[j]]);
+  }
+  const n = 64;
+  const rim = (i: number): V3 => { const a = (i / n) * Math.PI * 2; return [x + Math.cos(a) * r, 0, z + Math.sin(a) * r]; };
+  for (let q = 0; q < 4; q += 1) {
+    const corner = (k: number): V3 => [[xs[2], zs[2]], [xs[1], zs[2]], [xs[1], zs[1]], [xs[2], zs[1]]].map(([a, b]): V3 => [a, 0, b])[k % 4];
+    for (let i = 0; i < n / 4; i += 1) s.tri(corner(q), rim((q * n) / 4 + i), rim((q * n) / 4 + i + 1));
+    s.tri(corner(q), rim(((q + 1) * n) / 4), corner(q + 1));
+  }
+  s.patch(n, 18, (u, v) => {
+    const [a, k] = [u * Math.PI * 2, (1 - v) ** 1.25];
+    return [x + Math.cos(a) * r * k, dip(hole, k), z + Math.sin(a) * r * k];
+  }, true);
+}
 
 /** North of the harbour the road comes down off the Bridge and runs on along the ridge, as the real one does. */
 function highway(s: Solids, height: (x: number, z: number) => number, start: Point[]) {
@@ -66,8 +95,7 @@ export function buildCity(plan?: Plan): City {
     if (r) hold(p.x, p.z, r);
   };
 
-  // Open water reaches the horizon.
-  s.as(TAG.WATER, 0).quad([-620, 0, 620], [620, 0, 620], [620, 0, -620], [-620, 0, -620]);
+  sea(s, plan?.hole);
 
   // The two everyone knows.
   on(0.21545, 0.8571, 20, 3.4, () => operaHouse(s));
@@ -270,8 +298,6 @@ export function buildCity(plan?: Plan): City {
     const p = place(lng, lat);
     tree(p.x - 0.5, p.z - 0.5, 1.25, true);
   }
-
-  plan?.draw(s, terrain);
 
   const group = new THREE.Group();
   const land = new THREE.Mesh(s.geometry());
