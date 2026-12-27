@@ -67,8 +67,8 @@ export class Vortex {
     this.material.uniforms.uCanvas.value.set(width, height);
   }
 
-  /** `yaw` is the way the camera looks round, so that every picture can be seen. */
-  draw(time: number, yaw: number) {
+  /** `yaw` is the way the camera looks round, so that every picture can be seen. None of them blows right into the camera. */
+  draw(time: number, yaw: number, eye: THREE.Vector3) {
     this.cards.forEach(({ mesh, at }, i) => {
       // 1 at the top, and 0 as it goes in.
       const h = 1 - ((at + time * 0.021) % 1);
@@ -78,7 +78,7 @@ export class Vortex {
       mesh.position.set(HOLE.x + Math.cos(a) * r, -1.2 + HIGH * h, HOLE.z + Math.sin(a) * r);
       mesh.rotation.set(-0.1, yaw + 0.5 * Math.sin(a * 1.0 + 1), 0.26 * Math.sin(time * 0.8 + i * 2.1), "YXZ");
       const size = Math.min(1, (1 - h) * 9) * (0.35 + 0.65 * Math.min(1, h * 2.2));
-      mesh.scale.setScalar(Math.max(0.001, size));
+      mesh.scale.setScalar(Math.max(0.001, size * THREE.MathUtils.smoothstep(eye.distanceTo(mesh.position), 4, 10)));
     });
   }
 

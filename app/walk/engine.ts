@@ -1014,7 +1014,7 @@ export class Walk {
       // Thrown out of the sea, and down on the beach.
       m.y = -3;
       if (!this.calm) { g.size = 0.3 * this.way.size; g.v = 0; m.ride *= 0.3; }
-      this.launch({ ...this.arc(this.clear({ x: 49.4, z: 51.4 })), peak: 13, time: 1.7 });
+      this.launch({ ...this.arc(this.clear({ x: 49.2, z: 49.1 })), peak: 13, time: 1.7 });
       if (this.leap && !this.calm) (this.leap as Arc & { t: number }).t = 0.07;
     } else {
       m.yaw = m.goal = YAW + (this.id === "roo" ? SIDE_ON : 0);
@@ -1598,7 +1598,7 @@ export class Walk {
       // Facing us from wherever we look, and swaying a little.
       mesh.rotation.y = Math.atan2(this.camera.position.x - x, this.camera.position.z - z) + 0.42 * Math.sin(now * 0.8 + place * 2.3);
     }
-    if (world.id === "top") this.vortex.draw(now, YAW + v.turn);
+    if (world.id === "top") this.vortex.draw(now, YAW + v.turn, this.camera.position);
     this.trail(dt);
     if (!this.calm) sail(this.city.boats, now);
     this.fireworks.draw(now, this.painter.renderer.domElement, this.ratio, this.camera.aspect * (1 - v.right / (this.host.clientWidth || 1)));
