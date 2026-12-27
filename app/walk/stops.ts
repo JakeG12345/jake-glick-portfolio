@@ -67,7 +67,7 @@ const placed = new Set(extra.flatMap(({ made }) => made.map((p) => p.id)));
 export const oldProjects = archive.filter((p) => !placed.has(p.id));
 
 /** There is ground for this many of them, besides the wall that has them all. */
-const ROOM = 12;
+export const ROOM = 12;
 const wall = stopInfo.find((stop) => stop.id === "project-graveyard");
 /** The city under this one, for as long as there are old projects: first the wall, then those that Studio gives a place of their own, and the way back up. */
 export const underInfo: StopInfo[] = !wall ? [] : [

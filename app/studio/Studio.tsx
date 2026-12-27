@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { oldProjects, ROOM } from "../walk/stops";
 import { WAY_IDS, WAYS } from "../walk/ways";
 import styles from "./studio.module.css";
 
@@ -21,6 +22,10 @@ const TABS: Array<{ id: Tab; label: string }> = [
 
 const TIERS = ["flagship", "built", "artifact", "learning"];
 const LINK_KINDS = ["repo", "live", "video", "store"];
+
+/** The old projects that have a picture, so they can have a sign in the city under the sea. */
+const SIGNS = oldProjects.map((p) => p.id);
+const SIGN_NAMES = Object.fromEntries(oldProjects.map((p) => [p.id, p.title]));
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const list = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
@@ -376,7 +381,10 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
   const courses = Array.isArray(value.courses) ? (value.courses as Json[]) : [];
   const walk = (value.walk ?? {}) as Json;
   const places = Array.isArray(walk.places) ? (walk.places as Json[]) : [];
+  const under = Array.isArray(walk.under) ? (walk.under as Json[]) : [];
+  const unused = SIGNS.filter((id) => !under.some((item) => item.id === id));
 
+  const setUnder = (next: Json[]) => onChange({ ...value, walk: { ...walk, under: next } });
   const setSection = (name: string, key: string, next: string) => {
     const section = (sections[name] ?? {}) as Json;
     onChange({ ...value, sections: { ...sections, [name]: { ...section, [key]: next } } });
@@ -443,6 +451,49 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
           values={list(walk.side)}
           onChange={(v) => onChange({ ...value, walk: { ...walk, side: v } })}
         />
+      </div>
+
+      <p className={styles.groupTitle}>
+        Walk: the old projects with their own sign in the city under the sea, up to {ROOM}. The wall there shows every one.
+      </p>
+      <div className={styles.chips}>
+        {under.map((item, index) => (
+          <div className={styles.subCard} key={index}>
+            <div className={styles.grid}>
+              <Select
+                label="Old project"
+                value={str(item.id)}
+                options={SIGNS.filter((id) => id === item.id || unused.includes(id))}
+                names={SIGN_NAMES}
+                onChange={(id) => setUnder(under.map((u, i) => (i === index ? { id, line: "" } : u)))}
+              />
+              <Text
+                label="One line about it (empty uses its summary)"
+                value={str(item.line)}
+                onChange={(line) => setUnder(under.map((u, i) => (i === index ? { ...u, line } : u)))}
+              />
+            </div>
+            <div className={styles.chip}>
+              {index > 0 && (
+                <button
+                  className={styles.addButton}
+                  type="button"
+                  onClick={() => setUnder([...under.slice(0, index - 1), item, under[index - 1], ...under.slice(index + 1)])}
+                >
+                  Move earlier
+                </button>
+              )}
+              <button className={styles.addButton} type="button" onClick={() => setUnder(under.filter((_, i) => i !== index))}>
+                Remove sign
+              </button>
+            </div>
+          </div>
+        ))}
+        {under.length < ROOM && unused.length > 0 && (
+          <button className={styles.addButton} type="button" onClick={() => setUnder([...under, { id: unused[0], line: "" }])}>
+            + Add an old project
+          </button>
+        )}
       </div>
 
       <p className={styles.groupTitle}>Stats — map stops and archive items are counted automatically</p>
