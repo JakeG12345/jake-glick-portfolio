@@ -3,7 +3,7 @@
     "kicker": "Sydney portfolio city",
     "name": "Jake Glick",
     "intro": "Software builder from Sydney. Roll around the map to see the work.",
-    "line": "I build software, games and a community for young builders in Sydney.",
+    "line": "I build software, games and a community for young entrepreneurs in Sydney.",
     "photo": "/jake-glick.jpg"
   },
   "stats": {
@@ -98,8 +98,8 @@
       "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e"
     }
   ],
-  "homeLayout": "projects",
-  "walkWay": "foot",
+  "homeLayout": "walk",
+  "walkWay": "roo",
   "districts": [
     {
       "id": "about",

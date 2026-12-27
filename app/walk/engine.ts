@@ -67,6 +67,8 @@ const SPRAY = "#9fd0e0";
 /** Sights that add a little colour of their own when you pass them. */
 const SIGHTS: [number, number][] = [[4.6, 3.8], [-3.6, -6], [-5.4, 25.9], [-4.4, -15.3], [-17.6, 10.5], [57.8, 36.7], [66.3, -1.9], [35.5, -14.7], [19.5, -1.1], [14.1, 45.6], [54.5, 42.3], [62.3, -23.7]];
 const PRINTS = 44;
+/** How far a kangaroo turns when it stands, so that all of it shows and its head is clear of its rider. */
+const SIDE_ON = 0.95;
 /** The camera for the last picture, on a wide screen and a tall one: how far to their right, how high, how far back, and how many degrees down. */
 const POSTCARD = {
   foot: [[-3.4, 4.15, 12.4, 6], [-0.5, 4.8, 13.8, 5.5]],
@@ -90,7 +92,7 @@ export class Walk {
   private bits: { mesh: THREE.Mesh; v: THREE.Vector3; life: number; size: number }[] = [];
   private prints: { mesh: THREE.Mesh; age: number[]; at: [x: number, y: number, z: number, r: number, yaw: number, long: number][]; next: number };
 
-  private me = { x: 0, y: 0, z: 0, yaw: YAW, goal: YAW, lead: 1 as 1 | -1, land: 0, still: 0, run: 0, vx: 0, vz: 0, afloat: false, boat: 0, stuck: 0, dash: 0, ride: 0, held: 0, pull: 0 };
+  private me = { x: 0, y: 0, z: 0, yaw: YAW, goal: YAW, lead: 1 as 1 | -1, land: 0, still: 0, run: 0, vx: 0, vz: 0, afloat: false, boat: 0, stuck: 0, dash: 0, ride: 0, held: 0, pull: 0, look: 0 };
   /** How they get about, how big that makes them, and where they stand at each place. */
   private id: WayId = "foot";
   private way: Way = WAYS.foot;
@@ -187,7 +189,7 @@ export class Walk {
 
     this.use(way);
     this.grow.size = this.way.size;
-    this.me.ride = way === "roo" ? 1 : 0;
+    if (way === "roo") Object.assign(this.me, { ride: 1, yaw: YAW + SIDE_ON, goal: YAW + SIDE_ON, look: -SIDE_ON });
     const { x, z } = this.outset;
     [this.me.x, this.me.z] = [x, z];
     if (saved) {
@@ -311,8 +313,8 @@ export class Walk {
     this.fireworks.stop(this.clock.now);
     this.pet.mark = null;
     this.drops.forEach((d) => { d.visible = true; });
-    this.prints.age.fill(99);
-    this.prints.at.forEach((p) => { p[1] = -5; });
+    // As old as a footprint gets, so they all dry up at the next step.
+    this.prints.age = this.prints.age.map((age) => Math.max(age, 30));
     this.wipe = true;
     this.hooks.seen([]);
     this.fly(this.outset, true);
@@ -397,7 +399,7 @@ export class Walk {
       this.show = null;
     } else if (!this.calm && !this.hop && !this.leap && !m.afloat && m.still > 0.35 && s.t < 30 && this.view.card > 0.4) {
       // Jumping for joy.
-      m.goal = YAW + (this.id === "roo" ? 0.95 : 0.1);
+      m.goal = YAW + (this.id === "roo" ? SIDE_ON : 0.1);
       this.hop = { x0: m.x, y0: m.y, z0: m.z, x1: m.x, y1: m.y, z1: m.z, t: 0, time: this.huge ? 0.7 : 0.46, h: 0.62 * this.grow.size, quick: false };
     }
   }
@@ -595,6 +597,9 @@ export class Walk {
     m.held = to(m.held, this.held ? 1 : 0, 6);
     m.pull += ((this.sling?.power ?? 0) - m.pull) * soft(dt, 16);
     m.dash = to(m.dash, this.hop?.quick ? 1 : 0, 5);
+    // A kangaroo stands side-on, so its rider turns to look at whoever is watching.
+    const facing = this.id === "roo" && (m.still > 0.3 || this.view.card > 0.3 || !this.moved);
+    m.look += ((facing ? clamp(swing(m.yaw, YAW + this.view.turn), -0.9, 0.9) : 0) - m.look) * soft(dt, 6);
     this.jolt *= 1 - soft(dt, 7);
     this.ripple(dt);
 
@@ -642,7 +647,7 @@ export class Walk {
         m.run = 0;
         m.still += dt;
         // Turn round to face whoever is watching.
-        if (m.still > 0.5) m.goal = YAW + this.view.turn + (this.id === "roo" ? 0.95 : this.near >= 0 ? -0.1 : 0.25);
+        if (m.still > 0.5) m.goal = YAW + this.view.turn + (this.id === "roo" ? SIDE_ON : this.near >= 0 ? -0.1 : 0.25);
       }
     }
     const far = Math.hypot(m.x - x0, m.z - z0);
@@ -974,9 +979,10 @@ export class Walk {
     if (!this.moved && !this.seen.size && this.places.length) {
       // Until the first step, show where to go: them on one side and the first place on the other.
       const [first] = this.places;
-      const lean = clamp(1 - (wideness * dist) / 7.5, 0, 0.46);
+      const [span, most, back] = this.id === "roo" ? [9.5, 0.54, 0.66] : [7.5, 0.46, 0.6];
+      const lean = clamp(1 - (wideness * dist) / span, 0, most);
       [tx, tz] = [tx + (first.x - tx) * lean, tz + (first.z - tz) * lean];
-      dist *= 1 + lean * (this.id === "roo" ? 0.9 : 0.6);
+      dist *= 1 + lean * back;
     }
     // Rise above any building that would hide them.
     const yaw = YAW + v.turn;
@@ -1061,7 +1067,7 @@ export class Walk {
     this.person.pose({
       hop: riding ? null : hop, lead: m.lead, leap: riding || this.leap?.fall ? null : this.leap ? this.leap.t : fall < 1 ? 0.5 : null,
       land: m.land, speed, afloat: m.boat, still: m.still, joy: ease(clamp(v.card * 1.6 - 0.4, 0, 1)),
-      dash: riding ? Math.max(m.dash, this.leap ? 1 : 0) : m.dash, ride: ease(m.ride), held: this.leap?.fall ? 1 : m.held, pull: m.pull, time: now,
+      dash: riding ? Math.max(m.dash, this.leap ? 1 : 0) : m.dash, ride: ease(m.ride), held: this.leap?.fall ? 1 : m.held, pull: m.pull, look: m.look, time: now,
     });
     // One paper boat, big enough for whoever is in it.
     this.person.boat.position.set(0, -(up + loose) * m.ride, -on * m.ride);
