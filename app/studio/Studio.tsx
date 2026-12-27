@@ -374,6 +374,8 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
   const contacts = Array.isArray(value.contactLinks) ? (value.contactLinks as Json[]) : [];
   const experiences = Array.isArray(value.experiences) ? (value.experiences as Json[]) : [];
   const courses = Array.isArray(value.courses) ? (value.courses as Json[]) : [];
+  const walk = (value.walk ?? {}) as Json;
+  const places = Array.isArray(walk.places) ? (walk.places as Json[]) : [];
 
   const setSection = (name: string, key: string, next: string) => {
     const section = (sections[name] ?? {}) as Json;
@@ -402,6 +404,45 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         />
         <Text label="Opening line (projects layout)" wide value={str(hero.line)} onChange={(v) => onChange({ ...value, hero: { ...hero, line: v } })} />
         <Text label="Photo (projects layout)" value={str(hero.photo)} onChange={(v) => onChange({ ...value, hero: { ...hero, photo: v } })} />
+      </div>
+
+      <p className={styles.groupTitle}>Walk: the words at each place, in the order that “Next stop” goes through them</p>
+      <div className={styles.chips}>
+        {places.map((item, index) => {
+          const update = (key: string, next: string | string[]) => {
+            const copy = [...places];
+            copy[index] = { ...item, [key]: next };
+            onChange({ ...value, walk: { ...walk, places: copy } });
+          };
+          const earlier = () => {
+            const copy = [...places];
+            [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]];
+            onChange({ ...value, walk: { ...walk, places: copy } });
+          };
+          return (
+            <div className={styles.subCard} key={str(item.id)}>
+              <div className={styles.grid}>
+                <Text label="Place" value={str(item.id)} readOnly />
+                <Text label="Title" value={str(item.title)} onChange={(v) => update("title", v)} />
+                <Text label="Name on the map" value={str(item.short)} onChange={(v) => update("short", v)} />
+                <Text label="One line about it" wide value={str(item.line)} onChange={(v) => update("line", v)} />
+                <StringList label="Facts, a few words each" values={list(item.facts)} onChange={(v) => update("facts", v)} />
+              </div>
+              {index > 0 && (
+                <button className={styles.addButton} type="button" onClick={earlier}>
+                  Move earlier
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className={styles.grid}>
+        <StringList
+          label="Side projects: the IDs shown together with Signal Shelf, first one largest"
+          values={list(walk.side)}
+          onChange={(v) => onChange({ ...value, walk: { ...walk, side: v } })}
+        />
       </div>
 
       <p className={styles.groupTitle}>Stats — map stops and archive items are counted automatically</p>

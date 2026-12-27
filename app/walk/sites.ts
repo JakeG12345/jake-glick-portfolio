@@ -1,0 +1,147 @@
+import { Award, BriefcaseBusiness, CalendarCheck, CalendarDays, ChartColumn, Clapperboard, Code, Download, Gamepad2, Globe, GraduationCap, Hammer, Images, Landmark, Lock, MapPin, PenLine, Rocket, Send, Smartphone, Sparkles, Table2, Tent, TrendingUp, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
+import { contactLinks } from "../cityModel";
+import { projectById, type Project } from "../data/projects";
+import siteData from "../data/site.json";
+import { schoolProjects } from "../sydney/stops";
+import { allOf, shotsOf, type Shot } from "./shots";
+import { linksOf, madeAt, stopInfo } from "./stops";
+
+// What is on the screen at each place: a small website of its own. Names,
+// lines and facts come from Studio, and so do the projects, their pictures and
+// their links. This file only says how each website is put together.
+
+type Way = { label: string; href: string };
+export type Tile = { icon: LucideIcon; text: string };
+/** One thing that was made: its pictures, what it is and where to see it. */
+export type Card = { title: string; note?: string; line?: string; shots: Shot[]; links: Way[] };
+export type Job = { role: string; company: string; date: string; image?: string; /** Where on the map it is. */ place?: string };
+export type Section =
+  /** Things it does, as pictures with a word or two. `flow` puts arrows between them. */
+  | { kind: "tiles"; title?: string; tiles: Tile[]; flow?: boolean }
+  /** What matters most, large, with its pictures beside it. */
+  | { kind: "lead"; title?: string; card: Card; tiles?: Tile[] }
+  | { kind: "cards"; title?: string; cards: Card[]; /** More of the same is on its way. */ more?: string }
+  /** The same thing as it grew, year by year. */
+  | { kind: "years"; title?: string; years: { year: string; shot: Shot }[] }
+  | { kind: "jobs"; title: string; jobs: Job[] }
+  /** Where it has got to: what is happening, what comes after, and what is still to come. */
+  | { kind: "road"; title?: string; steps: { text: string; note: string; now?: boolean }[] }
+  | { kind: "wall"; shots: Shot[] };
+
+export type Site = {
+  id: string;
+  title: string;
+  line: string;
+  facts: Tile[];
+  /** The same pictures as on the screen outside. */
+  screen: string[];
+  /** The first is the one that matters. */
+  links: Way[];
+  sections: Section[];
+};
+
+/** A small picture for a fact, picked by what it says. */
+const ICONS: [RegExp, LucideIcon][] = [
+  [/camp/i, Tent],
+  [/coming|soon|way|making|building/i, Hammer],
+  [/founder/i, Rocket],
+  [/certificate/i, Award],
+  [/class of|school|graduate/i, GraduationCap],
+  [/lead|developer|engineer/i, Code],
+  [/work|intern/i, BriefcaseBusiness],
+  [/ios|android|phone|mobile/i, Smartphone],
+  [/private|stays/i, Lock],
+  [/excel|sheet/i, Table2],
+  [/online|web/i, Globe],
+  [/20\d\d/, CalendarDays],
+  [/sydney|eveleigh|bondi|australia/i, MapPin],
+];
+const fact = (text: string): Tile => ({ text, icon: ICONS.find(([says]) => says.test(text))?.[1] ?? Sparkles });
+
+const card = (p: Project, over: Partial<Card> = {}): Card => ({ title: p.title, note: p.year.replace(/\s*-\s*/, "–"), line: p.summary, shots: allOf(p), links: p.links, ...over });
+const some = (ids: string[]) => ids.map((id) => projectById.get(id)).filter((p) => p !== undefined);
+const lead = (id: string, title?: string, tiles?: Tile[]): Section[] => some([id]).map((p) => ({ kind: "lead", title, card: card(p), tiles }));
+const picture = (src: string, title: string, year: string): Shot => ({ src, title, year, links: [] });
+
+/** Jobs that have a place of their own in the city. */
+const JOBS_AT: Record<string, string> = { Jashby: "jashby", AIgile: "what-the-puck", Quantium: "quantium-work-experience" };
+
+const MADE: Record<string, () => Section[]> = {
+  portfolio: () => [
+    { kind: "jobs", title: "Where I've worked", jobs: siteData.experiences.map((e) => {
+      const place = JOBS_AT[e.company];
+      return { ...e, date: e.date.replace(/\s*-\s*/, " – "), ...(stopInfo.some((s) => s.id === place) && { place, image: `/walk/${place}.webp` }) };
+    }) },
+  ],
+  jashby: () => [
+    { kind: "tiles", tiles: [{ icon: Table2, text: "Real spreadsheets" }, { icon: Trophy, text: "Levels to beat" }, { icon: CalendarCheck, text: "A challenge a day" }] },
+    ...some(["jashby"]).map((p): Section => ({ kind: "lead", card: card(p, { title: "Live at jashby.com", note: undefined, shots: [picture("/projects/live-jashby.png", "Jashby", "2025")] }) })),
+  ],
+  "what-the-puck": () => some(["what-the-puck"]).flatMap((p): Section[] => {
+    const shots = allOf(p);
+    const years = shots.flatMap((shot) => { const year = shot.src.match(/20\d\d/)?.[0]; return year ? [{ year, shot }] : []; }).sort((a, b) => +a.year - +b.year);
+    const rest = shots.filter((shot) => !years.some((y) => y.shot === shot));
+    return [
+      { kind: "years", title: "How it grew", years },
+      { kind: "tiles", tiles: [{ icon: Gamepad2, text: "Built in Unity" }, { icon: Smartphone, text: "Launched on iOS & Android" }, { icon: Users, text: "Made with AIgile" }] },
+      ...(rest.length ? [{ kind: "lead", card: card(p, { title: "My first big launch", note: undefined, shots: rest }) } as const] : []),
+    ];
+  }),
+  "whatsapp-wrapped": () => [
+    { kind: "tiles", flow: true, tiles: [{ icon: Download, text: "Export a chat" }, { icon: Upload, text: "Drop it in" }, { icon: Sparkles, text: "Get its year" }] },
+    { kind: "tiles", title: "What you get", tiles: [{ icon: Images, text: "A recap to share" }, { icon: Landmark, text: "A museum to walk through" }, { icon: Lock, text: "Nobody else sees your chat" }] },
+  ],
+  "quantium-work-experience": () => [
+    { kind: "tiles", title: "What I worked on", tiles: [{ icon: ChartColumn, text: "Analytics for CommBank iQ" }, { icon: Globe, text: "A web scraper for market data" }] },
+  ],
+  "moriah-college": () => [
+    ...lead("moriah-jiu-jitsu", undefined, [{ icon: Users, text: "Athletes" }, { icon: Trophy, text: "Live scores" }, { icon: ChartColumn, text: "Leaderboards" }]),
+    { kind: "cards", title: "More from school", cards: schoolProjects.filter((p) => p.id !== "moriah-jiu-jitsu").map((p) => card(p)) },
+  ],
+  "idea-aid": () => [
+    { kind: "cards", title: "Certificates", cards: siteData.courses.map((c) => ({ title: c.name, note: c.year, shots: [{ ...picture(c.image, c.name, c.year), links: [{ label: "Certificate", href: c.href }] }], links: [{ label: "See the certificate", href: c.href }] })) },
+    ...lead("idea-aid", "My final project"),
+  ],
+  "signal-shelf": () => [
+    ...lead("signal-shelf"),
+    { kind: "cards", title: "Other small projects", cards: (madeAt.get("signal-shelf") ?? []).filter((p) => p.id !== "signal-shelf").map((p) => card(p)), more: "More on the way" },
+  ],
+  roblox: () => {
+    const [first, ...others] = madeAt.get("roblox") ?? [];
+    return [
+      ...(first ? lead(first.id) : []),
+      ...(others.length ? [{ kind: "cards", cards: others.map((p) => card(p)) } as const] : []),
+    ];
+  },
+  "studio-kit": () => [
+    { kind: "tiles", title: "One loop, run with AI", flow: true, tiles: [{ icon: TrendingUp, text: "Spot the trend" }, { icon: PenLine, text: "Write it" }, { icon: Clapperboard, text: "Make the video" }, { icon: Send, text: "Post it" }, { icon: ChartColumn, text: "Learn from it" }] },
+    { kind: "road", title: "Where it's at", steps: [
+      { text: "Building it", note: "Now", now: true },
+      { text: "First business partners", note: "In the works" },
+      { text: "Launch", note: "Coming soon" },
+    ] },
+  ],
+  "project-graveyard": () => [{ kind: "wall", shots: shotsOf("project-graveyard") }],
+};
+
+const said = new Map(siteData.walk.places.map((p) => [p.id, p]));
+/** The button that matters says where it goes. */
+const named = ({ label, href }: Way): Way => {
+  const { hostname } = new URL(href);
+  return { href, label: label !== "Live site" ? label : hostname.split(".").length > 2 ? "Open it" : hostname };
+};
+const MAIL = contactLinks.find((l) => l.href.startsWith("mailto:"));
+
+/** The website at a place. */
+export function siteOf(id: string): Site | null {
+  const stop = stopInfo.find((s) => s.id === id);
+  if (!stop) return null;
+  const project = projectById.get(id);
+  const sections = MADE[id]?.() ?? (project ? lead(id) : []);
+  const links = id === "portfolio" ? contactLinks.map(({ label, href }) => ({ label, href }))
+    : id === "studio-kit" && MAIL ? [{ label: "Got a business? Say hi", href: MAIL.href }]
+    : id === "idea-aid" ? siteData.courses.map((c) => ({ label: `${c.name.split(":")[0]} certificate`, href: c.href }))
+    : id === "signal-shelf" ? (projectById.get(id)?.links ?? []).map(named)
+    : linksOf(id).map(named);
+  return { id, title: stop.title, line: stop.line, facts: (said.get(id)?.facts ?? [stop.year]).filter(Boolean).map(fact), screen: stop.images, links, sections };
+}

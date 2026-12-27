@@ -101,7 +101,7 @@ export class Painter {
   /** Drawn on top of the finished picture at full sharpness: project screenshots. */
   readonly sheets = new THREE.Scene();
   /** Feet heavy enough to flatten what they land on: where, how high, and how wide. A width of 0 is no foot. */
-  readonly press = [new THREE.Vector4(), new THREE.Vector4()];
+  readonly press = [0, 1].map(() => new THREE.Vector4(0, 0, 0, 0));
   private facts = facts(false, { value: this.press });
   private below = facts(true, { value: this.press });
   private quad = new THREE.Mesh(triangle);

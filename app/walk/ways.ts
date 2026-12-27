@@ -31,6 +31,8 @@ export type Way = {
   near: number;
   /** Stop this close to a place, and they go the rest of the way by themselves. */
   pull: number;
+  /** Tap the ground this close and they go there on foot. Any further is a leap. */
+  reach: number;
 };
 
 const foot: Way = {
@@ -45,6 +47,7 @@ const foot: Way = {
   down: [24, 29],
   near: 2.3,
   pull: 0,
+  reach: 5,
 };
 
 export const WAYS = {
@@ -61,6 +64,7 @@ export const WAYS = {
     down: [31, 37],
     near: 4.6,
     pull: 11,
+    reach: 22,
   },
   roo: {
     name: "Kangaroo",
@@ -74,6 +78,7 @@ export const WAYS = {
     down: [25, 31],
     near: 3,
     pull: 7,
+    reach: 6,
   },
   sling: { ...foot, name: "Slingshot", far: [13, 15] },
   map: { ...foot, name: "Big map", far: [13, 17], down: [27, 31] },

@@ -4,23 +4,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Images, LayoutGrid, MapIcon, Pointer, X } from "lucide-react";
+import { CircleQuestionMark, LayoutGrid, MapIcon, Maximize, MessageCircle, Pointer, RotateCcw, X } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import siteData from "../data/site.json";
 import { LIST } from "../home";
-import Chart, { onChart, type Pin } from "./Chart";
+import { imageUrl } from "../sydney/url";
+import Chart, { markerAt, type Pin } from "./Chart";
 import Dock from "./Dock";
-import type { Saved, Stick, Walk } from "./engine";
+import type { Saved, Skill, Stick, Walk } from "./engine";
+import Hello from "./Hello";
+import Inside from "./Inside";
+import Lesson from "./Lesson";
 import Mark from "./Mark";
-import Pictures, { Look, MANY } from "./Pictures";
+import Pictures from "./Pictures";
 import { buildPlaces } from "./places";
 import { shotsOf, type Shot } from "./shots";
-import { linksOf, madeAt, oldProjects, stopInfo } from "./stops";
+import { siteOf } from "./sites";
+import { linksOf, oldProjects, shortOf, stopInfo } from "./stops";
 import Switch from "./Switch";
 import styles from "./walk.module.css";
 import { wayOf, type WayId } from "./ways";
 
 const KEEP = "walk";
+/** Kept for good, so that nobody gets the same lesson twice. */
+const TAUGHT = "walk-lesson";
 /** Studio says which way of getting about people start with. */
 const chosen = wayOf(siteData.walkWay) ?? "foot";
 const stones = oldProjects.map((p) => p.color);
@@ -34,16 +41,15 @@ const hue = (hex: string) => {
   return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) + Math.PI * 2) % (Math.PI * 2);
 };
 const wells = [...places].sort((a, b) => hue(a.colour) - hue(b.colour));
-/** What to open for a place: the wall if it has a lot of pictures, or else the first one. */
-const opening = (id = "") => { const n = pictures.get(id)?.length ?? 0; return n > MANY ? "wall" : n ? 0 : null; };
 const pins: Pin[] = places.map((p) => ({
-  id: p.stop.id, title: p.stop.title, colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
-  cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
+  id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
+  cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined, tall: p.high > 8,
 }));
 
-/** For going through them one after another: Jake first, then the newest, and all the old projects last. */
-const age = ({ stop }: (typeof places)[number]) => (stop.id === "project-graveyard" ? 0 : Math.max(1, ...(stop.year.match(/\d{4}/g) ?? []).map(Number)));
-const row = [places[0], ...places.slice(1).sort((a, b) => age(b) - age(a) || +madeAt.has(b.stop.id) - +madeAt.has(a.stop.id))].map((p) => pins[places.indexOf(p)]);
+/** For going through them one after another, in the order that Studio has them. */
+const order = siteData.walk.places.map((p) => p.id);
+const turnOf = ({ id }: Pin) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
+const row = [...pins].sort((a, b) => turnOf(a) - turnOf(b));
 
 function saved(): Saved | null {
   try {
@@ -63,7 +69,7 @@ const refreshGap = () => new Promise<number>((done) => {
   requestAnimationFrame(count);
 });
 
-/** What a wordless hint shows, where it is not the usual one. */
+/** The other ways of getting about have a hint of their own instead of the lesson. */
 const HINTS: Partial<Record<WayId, string>> = {
   sling: "Pull back anywhere and let go to fly the other way",
   map: "Drag the face on the map to pick yourself up, and let go to drop in",
@@ -101,14 +107,25 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const [near, setNear] = useState(-1);
   const [seen, setSeen] = useState<string[]>([]);
   const [map, setMap] = useState(false);
-  /** The full-screen pictures: which one, or the whole wall. */
-  const [look, setLook] = useState<number | "wall" | null>(null);
+  /** On the way in through a screen, or back out. */
+  const [dive, setDive] = useState<"going" | "blink" | "in" | null>(null);
+  /** The website that is open, and whether they flew into it. */
+  const [inside, setInside] = useState<{ id: string; flown: boolean } | null>(null);
+  /** What they know how to do. The lesson is on until they know it all, or have closed it. */
+  const [known, setKnown] = useState<Skill[]>([]);
+  const [lesson, setLesson] = useState(false);
+  /** What there was before they started again, for as long as that can be undone. */
+  const [before, setBefore] = useState<Saved | null>(null);
+  const open = useRef<HTMLButtonElement>(null);
   /** Everything has been seen: the last card is on its way, or has been closed. */
   const [party, setParty] = useState(false);
   const [way, setWay] = useState<WayId>(chosen);
   /** The place they are at, or on their way to, for the row of places along the bottom. */
   const [goal, setGoal] = useState(0);
   const heading = useRef(0);
+  const flat = useRef(false);
+  /** Going into a website is a step that the browser's Back button undoes. */
+  const history = useRef({ pushed: false, next: undefined as string | undefined });
 
   useEffect(() => {
     let live = true;
@@ -116,6 +133,16 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     const params = new URLSearchParams(window.location.search);
     const first = wayOf(params.get("way")) ?? chosen;
     const head = (i: number) => { heading.current = i; setGoal(i); };
+    const enter = (id: string) => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("in", id);
+      window.history.pushState(null, "", url);
+      history.current.pushed = true;
+      setInside({ id, flown: true });
+    };
+    // Someone sent them a place's website, so that comes first, and the city after it.
+    const sent = places.findIndex((p) => p.stop.id === params.get("in"));
+    if (sent >= 0) queueMicrotask(() => { if (live) setInside({ id: places[sent].stop.id, flown: false }); });
     Promise.all([import("./engine"), refreshGap()]).then(([{ Walk: Engine }, beat]) => {
       if (!live || !host.current) return;
       const old = saved();
@@ -123,11 +150,23 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         near: (i) => { setNear(i); if (i >= 0) { setMap(false); head(row.indexOf(pins[i])); } },
         seen: (ids) => { setSeen(ids); keep(); },
         moved: () => setMoved(true),
-        pick: (i) => setLook(opening(places[i]?.stop.id)),
+        did: (what) => setKnown((old) => (old.includes(what) ? old : [...old, what])),
+        dive: (i, stage) => {
+          setDive(stage === "out" ? null : stage);
+          if (stage === "going") siteOf(places[i].stop.id)?.screen.forEach((src) => { new window.Image().src = imageUrl(src); });
+          if (stage === "in") enter(places[i].stop.id);
+        },
+        screen: (at) => {
+          const el = open.current;
+          if (!el) return;
+          el.dataset.on = String(!!at);
+          if (at) el.style.translate = `${(at.x + at.w / 2).toFixed(1)}px ${(at.y + at.h / 2).toFixed(1)}px`;
+        },
         party: () => setParty(true),
-        move: (x, z) => {
+        move: (x, z, yaw) => {
           if (!marker.current) return;
-          const [u, v] = onChart(x, z);
+          marker.current.style.setProperty("--look", `${(-yaw).toFixed(3)}rad`);
+          const [u, v] = markerAt(x, z);
           marker.current.style.left = `${(u * 100).toFixed(2)}%`;
           marker.current.style.top = `${(v * 100).toFixed(2)}%`;
         },
@@ -141,11 +180,15 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
       setReady(true);
       const wanted = params.get("at");
       if (wanted) next.go(wanted);
+      // If they have not closed it again while the city was loading.
+      if (sent >= 0 && new URLSearchParams(window.location.search).has("in")) next.within(sent);
+      if (!localStorage.getItem(TAUGHT)) setLesson(true);
     }).catch(() => {
       if (!live) return;
       setFailed(true);
-      // No 3D on this device at all: the list shows the same things.
-      if (!document.createElement("canvas").getContext("webgl2")) router.replace(LIST);
+      // No 3D on this device at all: the list shows the same things, after the website they came for.
+      flat.current = !document.createElement("canvas").getContext("webgl2");
+      if (flat.current && !new URLSearchParams(window.location.search).has("in")) router.replace(LIST);
     });
     window.addEventListener("pagehide", keep);
     return () => {
@@ -175,8 +218,45 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     return () => window.removeEventListener("resize", measure);
   }, [near, ready, party, way]);
 
-  useEffect(() => { walk.current?.rest(look !== null); }, [look]);
+  /** Out through the screen again, and maybe on to the next place. */
+  const out = useCallback(() => {
+    const { next } = history.current;
+    history.current = { pushed: false, next: undefined };
+    setInside(null);
+    setDive(null);
+    if (flat.current) router.replace(LIST);
+    walk.current?.leave(next);
+  }, [router]);
+  const leave = useCallback((next?: string) => {
+    history.current.next = next;
+    // Back does the rest, below.
+    if (history.current.pushed) { window.history.back(); return; }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("in");
+    window.history.replaceState(null, "", url);
+    out();
+  }, [out]);
+  useEffect(() => {
+    const back = () => {
+      const id = new URLSearchParams(window.location.search).get("in");
+      if (!id) out();
+      // Forward again
+      else { history.current.pushed = true; const i = places.findIndex((p) => p.stop.id === id); if (i >= 0) { setInside({ id, flown: false }); walk.current?.within(i); } }
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [out]);
+  const covered = useCallback(() => walk.current?.rest(true), []);
 
+  const taught = useCallback(() => { setLesson(false); localStorage.setItem(TAUGHT, "1"); }, []);
+  const teach = () => { walk.current?.lesson(); setKnown([]); setLesson(true); };
+  useEffect(() => {
+    if (!before) return;
+    const t = setTimeout(() => setBefore(null), 9000);
+    return () => clearTimeout(t);
+  }, [before]);
+
+  const step = useCallback(() => { setMap(false); if (near >= 0) walk.current?.open(near); }, [near]);
   const go = useCallback((id: string) => { setMap(false); walk.current?.go(id); }, []);
   const fly = useCallback((x: number, z: number) => { setMap(false); walk.current?.fly({ x, z }); }, []);
   const change = (to: WayId) => {
@@ -186,15 +266,18 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     walk.current?.setWay(to);
     window.history.replaceState(null, "", `?way=${to}`);
   };
-  const restart = () => { setParty(false); setMoved(false); walk.current?.restart(); };
+  const restart = () => { setBefore(walk.current?.saved ?? null); setParty(false); walk.current?.restart(); };
+  const undo = () => { if (before) walk.current?.restore(before); setBefore(null); };
 
   const stop = near >= 0 ? places[near]?.stop : null;
   const last = party && !stop;
   const shots = (stop && pictures.get(stop.id)) || NONE;
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
+  const site = inside && siteOf(inside.id);
+  const after = site && row[(row.findIndex((p) => p.id === site.id) + 1) % row.length];
 
   return (
-    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way}>
+    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-dive={dive ?? ""}>
       <div ref={host} className={styles.stage} role="img" aria-label="Sydney drawn in ink, with a small person hopping through it" />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
         {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
@@ -208,16 +291,21 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         </ul>
         {/* For anyone in a hurry. Fetched ahead only once the city has loaded. */}
         <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
+        <nav className={styles.tools}>
+          <Hello links={contactLinks}><MessageCircle size={19} aria-hidden />Say hi</Hello>
+          {!HINTS[way] && <button onClick={teach} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
+          <button onClick={restart} disabled={!seen.length} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
+        </nav>
       </header>
+      {before && <p className={styles.undo} role="status">Blank paper again.<button onClick={undo}>Undo</button></p>}
 
-      {ready && !moved && (
-        <p className={styles.hint} role="img" aria-label={HINTS[way] ?? "Hop with the arrow keys, or drag with a finger. Hold shift, or drag further, to sprint"}>
-          {!HINTS[way] && <span className={styles.keys}><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>⇧</kbd></span>}
-          <span className={styles.finger}><Pointer size={38} strokeWidth={1.6} /></span>
-        </p>
+      {ready && !HINTS[way] && lesson && !dive && !inside && <Lesson known={known} near={!!stop} onDone={taught} />}
+      {ready && !moved && HINTS[way] && (
+        <p className={styles.hint} role="img" aria-label={HINTS[way]}><span className={styles.finger}><Pointer size={38} strokeWidth={1.6} /></span></p>
       )}
       <div ref={stick} className={styles.stick} aria-hidden><i /><b /></div>
-      {choose && ready && <Switch way={way} onWay={change} onRestart={restart} />}
+      <button ref={open} className={styles.enter} style={{ "--c": stop ? places[near].colour : undefined } as React.CSSProperties} onClick={step} aria-label={stop ? `Go into ${stop.title}` : "Go in"} title="Go in" tabIndex={-1}><Maximize size={24} strokeWidth={2.4} aria-hidden /></button>
+      {choose && ready && <Switch way={way} onWay={change} />}
 
       <aside ref={side} className={styles.side} data-map={map || way === "map"} data-calm={moved}>
         {way === "swipe"
@@ -237,17 +325,19 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           )}
         {(stop || last) && (
           <article ref={card} key={stop?.id ?? "end"} className={styles.card} data-end={!stop} style={{ "--c": stop ? places[near].colour : "#f3b53a" } as React.CSSProperties} aria-live="polite">
-            {shots.length > 0 && <Pictures shots={shots} onPick={setLook} />}
+            {shots.length > 0 && <Pictures shots={shots} onPick={step} />}
             {stop ? (
-              <div className={styles.head}>
-                {shots.length > 0 && <Image className={styles.thumb} data-cutout={shots[0].cutout} src={shots[0].src} alt="" width={160} height={120} />}
-                <div className={styles.title}>
-                  <h2>{stop.title}</h2>
-                  <p>{stop.year.replace(/\s*-\s*/, "–")}</p>
+              <>
+                <div className={styles.head}>
+                  <Image className={styles.thumb} src={shots[0]?.src ?? stop.images[0]} alt="" width={160} height={120} />
+                  <div className={styles.title}>
+                    <h2>{stop.title}</h2>
+                    <p>{stop.line}</p>
+                  </div>
+                  {links.length > 0 && <Links links={links} always={false} />}
                 </div>
-                {links.length > 0 && <Links links={links} always={!shots.length} />}
-                {shots.length > 0 && <button className={styles.open} onClick={() => setLook(opening(stop.id))} aria-label={`Pictures of ${stop.title}`}><Images size={24} aria-hidden /></button>}
-              </div>
+                <button className={styles.open} onClick={step}><Maximize size={20} strokeWidth={2.4} aria-hidden /><span>Go inside</span></button>
+              </>
             ) : (
               <div className={styles.end}>
                 <button onClick={() => walk.current?.celebrate()} aria-label="Fireworks again"><Image src="/walk/figure.webp" alt="" width={263} height={460} unoptimized /></button>
@@ -258,11 +348,11 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
                 <button className={styles.close} onClick={() => setParty(false)} aria-label="Close"><X size={18} aria-hidden /></button>
               </div>
             )}
-            {stop?.id === "portfolio" && <p className={styles.line}>{stop.line}</p>}
           </article>
         )}
       </aside>
-      {look !== null && <Look shots={shots} from={look === "wall" ? null : look} onClose={() => setLook(null)} />}
+      <div className={styles.lids} aria-hidden />
+      {site && <Inside key={site.id} site={site} colour={places[places.findIndex((p) => p.stop.id === site.id)].colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
     </main>
   );
 }

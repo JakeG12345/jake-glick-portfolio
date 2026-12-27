@@ -72,6 +72,12 @@ export class Aim {
     this.arrow.scale.setScalar(k * 0.85);
   }
 
+  /** Only the ring on the ground, round somewhere they are on their way to. */
+  mark(to: THREE.Vector3, colour: string, size: number, now: number, dt: number) {
+    this.show(to, to, null, colour, size, 0, now, dt);
+    this.dots.forEach((dot) => { dot.visible = false; });
+  }
+
   hide() {
     this.group.visible = false;
   }

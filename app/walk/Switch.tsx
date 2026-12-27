@@ -1,11 +1,10 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
 import { WAY_IDS, WAYS, type WayId } from "./ways";
 import styles from "./walk.module.css";
 
-/** For comparing: a number for each way of getting about, and one more button to begin again with no colour. */
-export default function Switch({ way, onWay, onRestart }: { way: WayId; onWay: (way: WayId) => void; onRestart: () => void }) {
+/** For comparing: a number for each way of getting about. */
+export default function Switch({ way, onWay }: { way: WayId; onWay: (way: WayId) => void }) {
   return (
     <nav className={styles.ways} aria-label="Ways to get around">
       {WAY_IDS.map((id, i) => (
@@ -14,7 +13,6 @@ export default function Switch({ way, onWay, onRestart }: { way: WayId; onWay: (
           {id === way && <span>{WAYS[id].name}</span>}
         </button>
       ))}
-      <button aria-label="Start again" title="Start again" onClick={onRestart}><RotateCcw size={17} aria-hidden /></button>
     </nav>
   );
 }
