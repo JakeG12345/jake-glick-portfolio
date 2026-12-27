@@ -1342,7 +1342,7 @@
     "category": "Learning",
     "tier": "learning",
     "status": "On GitHub",
-    "summary": "The recipes behind an app from my SwiftUI course.",
+    "summary": "The data behind an app from my SwiftUI course.",
     "detail": "",
     "stack": [
       "SwiftUI"
