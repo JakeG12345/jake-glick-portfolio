@@ -641,6 +641,8 @@ export class Walk {
   private finale(dt: number) {
     const s = this.show;
     if (!s) return;
+    // The fireworks are up here, so they wait for whoever is still down there.
+    if (this.trip || this.world.id === "under") { s.t = 0; return; }
     s.t += dt;
     const m = this.me;
     if (s.stage === "wait") {

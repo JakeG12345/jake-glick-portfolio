@@ -295,7 +295,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     setMoved(false);
     setMap(false);
     walk.current?.setWay(to);
-    window.history.replaceState(null, "", `?way=${to}`);
+    window.history.replaceState(null, "", world === "under" ? `?under&way=${to}` : `?way=${to}`);
   };
   const restart = () => { setBefore(walk.current?.saved ?? null); setParty(false); walk.current?.restart(); };
   const undo = () => { if (before) walk.current?.restore(before); setBefore(null); };
