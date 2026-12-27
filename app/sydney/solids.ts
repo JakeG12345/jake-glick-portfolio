@@ -32,6 +32,8 @@ export class Solids {
   private m = { x: 0, y: 0, z: 0, c: 1, s: 0, k: 1 };
   private tip = { c: 1, s: 0, y: 0 };
   tag: number = TAG.WALL;
+  /** What a dyed surface is made of, where nobody says. */
+  dyed: number = TAG.WALL;
   seed = 1;
   /** Set while drawing a patch that closes on itself, such as a round tower. */
   wrap = false;
@@ -73,7 +75,7 @@ export class Solids {
   }
 
   /** Paint in one real colour until the next as(). The colour takes the place of the seed and of u and v. */
-  dye(hex: string, tag: number = TAG.WALL) {
+  dye(hex: string, tag: number = this.dyed) {
     this.tag = tag;
     const n = parseInt(hex.slice(1), 16);
     this.rgb = [n >> 16, (n >> 8) & 255, n & 255];

@@ -140,7 +140,6 @@ export const EMBLEMS: Record<string, (s: Solids, colour: string) => void> = {
     });
     // If you know, you know.
     [["#ffc21f", -0.52, 0.42], ["#35b8ff", 0.05, 0.5], ["#ff5a4f", 0.56, 0.4]].forEach(([hex, x, y]) => ball(s.dye(hex as string), x as number, y as number, 0, 0.05));
-    s.dye(WHITE, TAG.FRAME).beam([-0.62, -0.36, 0], [0.62, -0.36, 0], 0.03);
   },
   "the-internet": (s) => {
     ball(s.dye("#143d7a"), 0, 0, 0, 0.5, 0.5, 0.5, 24, 14);
@@ -183,7 +182,6 @@ export const EMBLEMS: Record<string, (s: Solids, colour: string) => void> = {
     s.dye("#ffe066", TAG.FRAME);
     const line: V3[] = days.map(([a, b], i) => [(i - 3) * 0.21, (a + b) / 2 - 0.02 + (i % 2 ? 0.1 : -0.12), 0.16]);
     line.slice(1).forEach((p, i) => s.beam(line[i], p, 0.034));
-    s.dye("#6a769c", TAG.FRAME).beam([-0.8, -0.7, 0], [0.8, -0.7, 0], 0.03).beam([-0.8, -0.7, 0], [-0.8, 0.7, 0], 0.03);
   },
   "bellevue-mower": (s) => {
     // Cut in stripes.
@@ -211,7 +209,7 @@ export const EMBLEMS: Record<string, (s: Solids, colour: string) => void> = {
     digit(s, "fgbc", 0.27, 0.36, 0.1, 0.22);
     for (let j = 0; j < 4; j += 1) for (let i = 0; i < 4; i += 1) {
       const orange = i === 3;
-      disc(s.dye(orange ? "#ff9f0a" : j === 0 ? "#b9c0d6" : "#59617f", orange ? TAG.FRAME : TAG.WALL), 0.083, 0.05, (i - 1.5) * 0.21, 0.17 - j * 0.22, 0.09, 18);
+      disc(s.dye(orange ? "#ff9f0a" : j === 0 ? "#b9c0d6" : "#59617f", orange ? TAG.FRAME : undefined), 0.083, 0.05, (i - 1.5) * 0.21, 0.17 - j * 0.22, 0.09, 18);
     }
   },
   pragma: (s) => {

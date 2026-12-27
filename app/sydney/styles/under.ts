@@ -93,6 +93,8 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
     else {
       // Moonlight, with the night showing in the shadows.
       c = s.dye * mix(vec3(0.34, 0.37, 0.52), vec3(0.8, 0.79, 0.76), smoothstep(0.05, 0.75, light)) * (0.7 + 0.3 * hollow(s, 0.4)) * (0.95 + 0.07 * tooth);
+      // Lit from inside, like the lanterns at Vivid.
+      if (s.tag == WHITE) c = s.dye * mix(vec3(0.74, 0.74, 0.84), vec3(1.16, 1.13, 1.06), smoothstep(0.0, 0.7, light)) * (0.82 + 0.18 * hollow(s, 0.3));
       if (s.tag == GOLD) c = max(c, s.dye * 0.9);
       line *= 0.85;
     }

@@ -509,7 +509,7 @@ export function placeOf(stop: StopInfo, site: Site, ground: (place: Omit<Place, 
     float: site.float && { ...site.float, at: hang(site.float.at) },
     hole: !!site.hole,
     draw: (s: Solids) => site.draw(s, stop),
-    pictured: stop.id in SITES,
+    pictured: stop.id in SITES && !site.whole,
   };
   return { ...place, ground: ground(place) };
 }

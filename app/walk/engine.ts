@@ -1581,7 +1581,8 @@ export class Walk {
       const size = clamp(Math.hypot(this.camera.position.x - x, this.camera.position.y, this.camera.position.z - z) / 20, 1, 2.6);
       mesh.position.set(x, this.city.height(p.x, p.z) + y + (size - 1) * 0.9 + Math.sin(now * 1.2 + place * 1.7) * 0.07, z);
       mesh.scale.setScalar(size);
-      mesh.rotation.y = YAW + 0.42 * Math.sin(now * 0.8 + place * 2.3);
+      // Facing us from wherever we look, and swaying a little.
+      mesh.rotation.y = Math.atan2(this.camera.position.x - x, this.camera.position.z - z) + 0.42 * Math.sin(now * 0.8 + place * 2.3);
     }
     if (world.id === "top") this.vortex.draw(now, YAW + v.turn);
     this.trail(dt);

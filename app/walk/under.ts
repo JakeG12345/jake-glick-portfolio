@@ -13,12 +13,12 @@ import { mix } from "./shapes";
 const NIGHT = "#0c1122";
 
 type Ground = { at: [number, number]; face?: number; /** Floating on the water. */ raft?: boolean };
-/** Taken one after another, in the order that the projects have in Studio. */
+/** Taken one after another, in the order that the projects have in Studio. The rafts keep out of the way of the ferries and the yachts. */
 const GROUNDS: Ground[] = [
-  { at: [32, 3], raft: true },
+  { at: [45, 7], raft: true },
   ...["what-the-puck", "jashby", "whatsapp-wrapped", "signal-shelf", "studio-kit", "roblox", "moriah-college", "idea-aid", "quantium-work-experience"].map(groundOf),
   { at: [68, 26], raft: true },
-  { at: [50, -7.5], raft: true },
+  { at: [44, 68.5], raft: true },
 ];
 
 /** As a sign would glow: never dull, and never dark. */
@@ -68,7 +68,7 @@ export function buildUnder(stops: StopInfo[]): Place[] {
     const wall = i === 0;
     const colour = hole ? "#ffe9a8" : wall ? "#ff5b8a" : neon(stop.color);
     const { at, face, raft = false } = wall ? { at: [15.1, 9.6] as [number, number] } as Ground : hole ? { at: [HOLE.x, HOLE.z] as [number, number] } as Ground : GROUNDS[(i - 1) % GROUNDS.length];
-    const room = hole ? HOLE.r : wall ? 2.7 : raft ? 3.5 : 3.1;
+    const room = hole ? HOLE.r : wall ? 2.7 : 3.1;
     const base = raft ? 0.16 : 0;
     const site: Site = {
       at, face, room, colour, hole,
@@ -78,7 +78,7 @@ export function buildUnder(stops: StopInfo[]): Place[] {
       spot: wall ? [-2.0, 1.6] : [-1.85, 1.75],
       drop: [0, 4.1, 0],
       board: hole ? undefined : wall ? { x: 0.3, z: -0.5, w: 4.4, h: 2.48, up: 0.62 } : { x: 0, z: -0.45, w: 2.85, h: 1.6, up: 0.85 + base },
-      float: hole || wall ? undefined : { at: [2.2, 1.5 + base, 0.3], draw: (s) => s.at(0, 0, 0, 0, () => (EMBLEMS[stop.id] ?? gem)(s, colour), 1.12) },
+      float: hole || wall ? undefined : { at: [2.45, 1.6 + base, 0.3], draw: (s) => { s.dyed = TAG.WHITE; s.at(0, 0, 0, 0, () => (EMBLEMS[stop.id] ?? gem)(s, colour), 1.36); } },
       draw: () => {},
     };
     return placeOf(stop, site, (p) => (s) => {

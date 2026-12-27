@@ -32,10 +32,14 @@ const TAUGHT = "walk-lesson";
 /** Studio says which way of getting about people start with. */
 const chosen = wayOf(siteData.walkWay) ?? "foot";
 const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) => !src.endsWith(".svg")).slice(0, 12);
-const pinOf = (p: Place): Pin => ({
-  id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, image: p.stop.images[0],
-  cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined, tall: p.high > 8, way: p.stop.id === UP ? "up" : p.hole ? "down" : undefined,
-});
+const pinOf = (p: Place): Pin => {
+  const way = p.stop.id === UP ? "up" : p.hole ? "down" : undefined;
+  return {
+    id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, way, tall: p.high > 8,
+    images: way ? [way === "up" ? "/walk/hole-lit.webp" : "/walk/hole.webp"] : p.whole ? wall.slice(0, 4) : p.stop.images.slice(0, 1),
+    cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
+  };
+};
 /** For going through them one after another, in the order that Studio has them. */
 const order = siteData.walk.places.map((p) => p.id);
 const turnOf = ({ id }: Pin) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
@@ -56,7 +60,7 @@ const hue = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) + Math.PI * 2) % (Math.PI * 2);
 };
-const wells = [...realms.top.places].sort((a, b) => hue(a.colour) - hue(b.colour));
+const wells = Object.fromEntries(WORLDS.map((w) => [w, realms[w].places.filter((p) => p.stop.id !== UP).sort((a, b) => hue(a.colour) - hue(b.colour))])) as Record<WorldId, Place[]>;
 
 function saved(): Saved | null {
   try {
@@ -304,8 +308,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const shots = (stop && pictures.get(stop.id)) || NONE;
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
   const site = inside && siteOf(inside.id);
-  const inRow = site && realms[find(site.id)?.world ?? world].row;
-  const after = site && inRow && inRow[(inRow.findIndex((p) => p.id === site.id) + 1) % inRow.length];
+  const its = realms[find(site?.id ?? null)?.world ?? world];
+  const after = site && its.row[(its.row.findIndex((p) => p.id === site.id) + 1) % its.row.length];
 
   return (
     <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-world={world} data-dive={dive ?? ""}>
@@ -317,11 +321,9 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
 
       <header className={styles.top}>
         <h1 className={styles.name}>{siteData.hero.name}</h1>
-        {dark ? <button className={styles.up} onClick={() => go(UP)}><ArrowUp size={20} strokeWidth={2.4} aria-hidden />Back up</button> : (
-          <ul className={styles.wells} style={{ "--across": wells.length > 9 ? Math.ceil(wells.length / 2) : wells.length } as React.CSSProperties} aria-label={`${seen.length} of ${places.length} places visited`}>
-            {wells.map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
-          </ul>
-        )}
+        <ul className={styles.wells} style={{ "--across": wells[world].length > 9 ? Math.ceil(wells[world].length / 2) : wells[world].length } as React.CSSProperties} aria-label={`${seen.length} of ${wells[world].length} places visited`}>
+          {wells[world].map((p) => <li key={p.stop.id} data-on={seen.includes(p.stop.id)} style={{ "--c": p.colour } as React.CSSProperties} />)}
+        </ul>
         {/* For anyone in a hurry. Fetched ahead only once the city has loaded. */}
         <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
         <nav className={styles.tools}>
@@ -330,6 +332,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           <button onClick={restart} disabled={!visited.top.length && !dark} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
         </nav>
       </header>
+      {dark && <button className={styles.up} onClick={() => go(UP)}><ArrowUp size={20} strokeWidth={2.8} aria-hidden />Back up</button>}
       {before && <p className={styles.undo} role="status">Blank paper again.<button onClick={undo}>Undo</button></p>}
 
       {ready && !HINTS[way] && lesson && !dive && !inside && !dark && <Lesson known={known} near={!!stop} onDone={taught} />}
@@ -385,7 +388,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         )}
       </aside>
       <div className={styles.lids} aria-hidden />
-      {site && <Inside key={site.id} site={site} colour={places.concat(realms.top.places, realms.under.places).find((p) => p.stop.id === site.id && !p.hole)!.colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
+      {site && <Inside key={site.id} site={site} under={its === realms.under} colour={its.pins.find((p) => p.id === site.id)!.colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
     </main>
   );
 }

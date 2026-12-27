@@ -41,6 +41,7 @@
 .screen span { position: relative; min-width: 0; min-height: 0; background: center top / cover; }
 .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .screen[data-many="true"] { grid-template: 1fr 1fr / 1fr 1fr; }
+.screen[data-many="wall"] { grid-template: repeat(3, 1fr) / repeat(4, 1fr); }
 .site[data-flown="true"] .bar { animation: appear 0.3s 0.72s backwards; }
 .site[data-flown="true"] .words > * { animation: up 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 .site[data-flown="true"] .words > :nth-child(2) { animation-delay: 0.57s; }
@@ -116,6 +117,7 @@
 .end > button { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 18px 10px 10px; text-align: left; background: var(--c); color: var(--on-c); border: 2px solid var(--ink); border-radius: var(--round); transition: transform 0.15s; }
 .end > button:hover { transform: translateX(4px); }
 .end > button img { width: 112px; height: 64px; object-fit: cover; object-position: top; border-radius: calc(var(--round) * 0.6); }
+.end > button img[data-hole="true"] { width: 72px; height: 72px; margin: -4px 6px -4px 0; border-radius: 0; }
 .end > button span { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
 .end > button small { display: block; font-size: 14px; font-weight: 500; letter-spacing: 0; }
 
@@ -172,8 +174,11 @@
 .site[data-place="studio-kit"] .hero { position: relative; }
 .site[data-place="studio-kit"] .page::before { content: ""; display: block; max-width: none; height: 16px; margin: 0 calc(-1 * max(var(--side), env(safe-area-inset-right))) 0 calc(-1 * max(var(--side), env(safe-area-inset-left))); background: repeating-linear-gradient(-45deg, #14110a 0 16px, #ffd91a 16px 32px); }
 
-/* Old projects: lights off */
-.site[data-place="project-graveyard"] { --paper: #12121a; --ink: #f1effc; --soft: #22222e; --line: #4a4a5e; }
+/* Old projects: the lights are off, and the name is up in neon */
+.site[data-under="true"] { --paper: #0b0e1b; --ink: #e6ebff; --soft: #161c36; --line: color-mix(in srgb, var(--c) 62%, #3a4468); --on: #10162a; --pattern: radial-gradient(rgb(223 230 255 / 0.1) 1px, transparent 1.5px) 0 0 / 26px 26px local; }
+.site[data-under="true"] .words h1 { color: color-mix(in srgb, var(--c) 22%, #fff); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 80%, transparent), 0 0 44px var(--c); }
+.site[data-under="true"] .screen { border-color: var(--c); box-shadow: 0 0 40px -6px var(--c); }
+.site[data-under="true"] :is(.tiles, .facts) svg { color: var(--c); }
 
 @media (max-width: 899px) {
   .bar span { display: none; }

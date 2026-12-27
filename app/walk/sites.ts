@@ -56,7 +56,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/20\d\d/, CalendarDays],
   [/sydney|eveleigh|bondi|australia/i, MapPin],
 ];
-const fact = (text: string): Tile => ({ text, icon: ICONS.find(([says]) => says.test(text))?.[1] ?? Sparkles });
+const fact = (text: string, or = Sparkles): Tile => ({ text, icon: ICONS.find(([says]) => says.test(text))?.[1] ?? or });
 
 const card = (p: Project, over: Partial<Card> = {}): Card => ({ title: p.title, note: p.year.replace(/\s*-\s*/, "–"), line: p.summary, shots: allOf(p), links: p.links, ...over });
 const some = (ids: string[]) => ids.map((id) => projectById.get(id)).filter((p) => p !== undefined);
@@ -124,12 +124,8 @@ const MADE: Record<string, () => Section[]> = {
   "project-graveyard": () => [{ kind: "wall", shots: shotsOf("project-graveyard") }],
 };
 
-/** One of the old projects, for as long as it has a place in the city under this one. */
-const old = (id: string): Section[] => some([id]).map((p) => ({
-  kind: "lead",
-  card: card(p, { title: "What it is", note: undefined, links: [] }),
-  tiles: p.stack.slice(0, 5).map((text) => ({ text, icon: Hammer })),
-}));
+/** An old project fits on one page. Any pictures besides the one on its screen come after it. */
+const old = (p: Project): Section[] => { const shots = allOf(p).slice(1); return shots.length ? [{ kind: "wall", shots }] : []; };
 
 const said = new Map(siteData.walk.places.map((p) => [p.id, p]));
 /** The button that matters says where it goes. */
@@ -145,11 +141,15 @@ export function siteOf(id: string): Site | null {
   const stop = up ?? underInfo.find((s) => s.id === id && id !== UP);
   if (!stop) return null;
   const project = projectById.get(id);
-  const sections = MADE[id]?.() ?? (!project ? [] : up ? lead(id) : old(id));
+  const sections = MADE[id]?.() ?? (!project ? [] : up ? lead(id) : old(project));
+  const facts = (said.get(id)?.facts ?? [stop.year]).filter(Boolean).map((text) => fact(text));
+  // There is no more to an old project than this, so it says what it was made with.
+  if (project && !up) facts.push(...project.stack.slice(0, 4).map((text) => fact(text, Code)));
   const links = id === "portfolio" ? contactLinks.map(({ label, href }) => ({ label, href }))
     : id === "studio-kit" && MAIL ? [{ label: "Got a business? Say hi", href: MAIL.href }]
     : id === "idea-aid" ? siteData.courses.map((c) => ({ label: `${c.name.split(":")[0]} certificate`, href: c.href }))
     : id === "signal-shelf" ? (projectById.get(id)?.links ?? []).map(named)
     : linksOf(id).map(named);
-  return { id, title: stop.title, line: stop.line, facts: (said.get(id)?.facts ?? [stop.year]).filter(Boolean).map(fact), screen: stop.images, links, sections };
+  const screen = id === "project-graveyard" ? shotsOf(id).map((shot) => shot.src).slice(0, 12) : stop.images.slice(0, 4);
+  return { id, title: stop.title, line: project && !up ? project.summary : stop.line, facts, screen, links, sections };
 }

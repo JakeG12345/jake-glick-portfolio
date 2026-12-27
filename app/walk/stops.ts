@@ -41,7 +41,7 @@ const SCREENS: Record<string, string[]> = {
 };
 const words = new Map(siteData.walk.places.map((p) => [p.id, p]));
 /** What it is called where there is little room. */
-export const shortOf = (id: string) => words.get(id)?.short || stopInfo.find((stop) => stop.id === id)?.title || "";
+export const shortOf = (id: string) => words.get(id)?.short || [...stopInfo, ...underInfo].find((stop) => stop.id === id)?.title || "";
 const named = (stop: StopInfo): StopInfo => {
   const said = words.get(stop.id);
   return { ...stop, title: said?.title || stop.title, line: said?.line || stop.line, images: SCREENS[stop.id] ?? stop.images };
