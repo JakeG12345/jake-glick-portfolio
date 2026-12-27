@@ -193,6 +193,7 @@
   .page[data-way="map"] .pin { width: clamp(56px, 7.6vw, 104px); height: clamp(56px, 7.6vw, 104px); }
   .page[data-way="map"] .round { width: 68%; height: 68%; }
   .page[data-way="map"] .card { position: fixed; left: 14px; bottom: 14px; width: min(300px, calc(40vw - 42px)); }
+  .page[data-way="map"] .ways ~ .side .card { left: 66px; width: min(300px, calc(40vw - 94px)); }
   .page[data-way="swipe"] .side { bottom: 118px; }
   .page[data-way="swipe"] .dock { position: fixed; bottom: 14px; left: 50%; translate: -50% 0; max-width: calc(100vw - 28px); }
   .page[data-way="swipe"] .hint { bottom: 118px; }
