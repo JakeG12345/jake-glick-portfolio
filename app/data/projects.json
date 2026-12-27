@@ -1,15 +1,15 @@
 [
   {
     "id": "whatsapp-wrapped",
-    "title": "WhatsAppWrapped",
+    "title": "WhatsApp Wrapped",
     "shortTitle": "Wrapped",
     "year": "2026",
     "zone": "Archive district",
     "category": "Data story",
     "tier": "flagship",
-    "status": "Blackbird camp build",
-    "summary": "A local-first WhatsApp export analyzer that turns messy chat history into a recap deck and a walkable museum.",
-    "detail": "The browser parses .txt and .zip exports locally, calculates stats, builds shareable cards, and avoids storing raw messages. It is the project that set the tone for this portfolio city.",
+    "status": "Built at Blackbird's startup camp",
+    "summary": "I turned my group chat into a museum you can walk around: the best moments, the running jokes and the quotes, each in its own room.",
+    "detail": "I built the first version in six hours at Blackbird's startup camp and pitched it that afternoon. Your browser reads the chat and does the counting, an AI finds the best moments, and the messages themselves are never stored.",
     "stack": [
       "Next 16",
       "React 19",
@@ -24,8 +24,8 @@
       "Safe cover asset used"
     ],
     "source": "GitHub API and local README",
-    "image": "/projects/whatsapp-wrapped-cover.png",
-    "imageAlt": "WhatsAppWrapped recap cover screen",
+    "image": "/projects/whatsapp-wrapped-museum.webp",
+    "imageAlt": "The museum in WhatsApp Wrapped, with a room for each part of a group chat",
     "color": "#22d66f",
     "x": -2,
     "z": -7,
@@ -37,7 +37,11 @@
         "kind": "repo"
       }
     ],
-    "featured": true
+    "featured": true,
+    "gallery": [
+      "/projects/whatsapp-wrapped-street.webp",
+      "/projects/whatsapp-wrapped-recap.webp"
+    ]
   },
   {
     "id": "jashby",

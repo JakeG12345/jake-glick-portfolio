@@ -162,34 +162,52 @@ const SITES: Record<string, Site> = {
   },
   // Hyde Park, in the middle of the city.
   "whatsapp-wrapped": {
-    at: [-1.6, 30.3], room: 3.2, colour: "#25d366", parts: ["phones"], spot: [0.1, 2.0], drop: [-1.5, 4.5, -0.3], high: 5.4,
+    at: [-1.6, 30.3], room: 3.2, colour: "#25d366", parts: ["phones"], spot: [0.1, 2.0], drop: [-1.62, 4.8, -0.3], high: 5.4,
     board: { x: 1.35, z: -0.2, w: 2.8, h: 1.6, up: 0.6 },
     draw: (s) => {
-      s.at(-1.5, 0, -0.3, 0.16, () => {
-        s.dye("#12201a").box(1.6, 3.15, 0.24, 0, 0.02, 0);
-        panel(s, "#e8f6e4", 0, 0.16, 0.12, 1.42, 2.86);
-        panel(s, "#1fae54", 0, 2.62, 0.14, 1.42, 0.4);
-        ball(s.dye(WHITE), -0.48, 2.82, 0.19, 0.12, 0.12, 0.03, 10, 6);
-        panel(s, WHITE, 0.08, 2.78, 0.16, 0.66, 0.09);
-        ([[-0.2, 0.8, 0], [0.24, 0.72, 1], [-0.28, 0.62, 0], [0.16, 0.9, 1]] as const).forEach(([x, w, mine], i) => {
-          const y = 2.14 - i * 0.5;
-          panel(s, mine ? "#25d366" : WHITE, x, y, 0.15, w, 0.34);
-          s.tri([x + (mine ? 1 : -1) * (w / 2 - 0.02), y + 0.12, 0.2], [x + (mine ? 1 : -1) * (w / 2 - 0.02) + (mine ? 0 : 0.16), y - 0.1, 0.2], [x + (mine ? 1 : -1) * (w / 2 - 0.02) + (mine ? -0.16 : 0), y + 0.01, 0.2]);
-          panel(s, mine ? "#0e7a3a" : "#a8b5ac", x, y + 0.13, 0.17, w * 0.62, 0.07);
-        });
+      // Blackbird's startup camp: a tent with the light on, and their bird on the ridge.
+      s.at(-1.62, 0, -0.4, 0.16, () => {
+        const [w, h, f, b] = [1.24, 2.2, 0.8, -0.9];
+        s.dye("#8b74f2");
+        s.quad([-w, 0, b], [-w, 0, f], [0, h, f], [0, h, b]);
+        s.quad([w, 0, f], [w, 0, b], [0, h, b], [0, h, f]);
+        s.tri([w, 0, b], [-w, 0, b], [0, h, b]);
+        // The same walls from the inside, in lamplight. A little smaller, so the two never touch.
+        const [iw, ih, ib] = [w - 0.07, h - 0.1, b + 0.05];
+        s.dye("#ffd35c").tri([-iw, 0, ib], [iw, 0, ib], [0, ih, ib]);
+        s.quad([-iw, 0.02, f], [iw, 0.02, f], [iw, 0.02, ib], [-iw, 0.02, ib]);
+        s.dye("#f7b733").quad([-iw, 0, f], [-iw, 0, ib], [0, ih, ib], [0, ih, f]);
+        s.quad([iw, 0, ib], [iw, 0, f], [0, ih, f], [0, ih, ib]);
+        // Two flaps, tied back, and the poles that cross above them.
+        s.dye("#b3a2ff").tri([-w, 0, f + 0.02], [-w * 0.4, 0, f + 0.16], [0, h, f + 0.02]);
+        s.tri([w * 0.4, 0, f + 0.16], [w, 0, f + 0.02], [0, h, f + 0.02]);
+        for (const m of [-1, 1]) for (const z of [f + 0.05, b - 0.05]) s.dye(WHITE).beam([m * (w + 0.08), 0, z], [-m * 0.17, h + 0.3, z], 0.1, 0.1);
+        cut(s, "#0a0a0a", LOGOS.legs, 1.75, 0.08, 0, h - 0.13, -0.05);
+        cut(s, "#0a0a0a", LOGOS.bird, 1.75, 0.4, 0, h - 0.13, -0.05);
+        cut(s, "#ffb400", LOGOS.beak, 1.75, 0.16, 0, h - 0.13, -0.05);
+        for (const m of [-1, 1]) ball(s.dye(WHITE), 0.262, h + 1.15, -0.05 + m * 0.19, 0.075, 0.075, 0.045, 8, 5);
       });
-      // Made at Blackbird's camp, so their name is on it, and a blackbird sits on top.
       s.dye(WHITE).box(2.94, 0.66, 0.1, 1.35, 2.31, -0.27);
       word(s, "#0a0a0a", "blackbird", 0.44, 0.07, 1.35, 2.39, -0.19);
-      s.at(-1.86, 3.13, -0.3, 0.16, () => {
-        cut(s, "#0a0a0a", LOGOS.legs, 1.15, 0.05, 0, -0.08, 0);
-        cut(s, "#0a0a0a", LOGOS.bird, 1.15, 0.26, 0, -0.08, 0);
-        cut(s, "#ffb400", LOGOS.beak, 1.15, 0.1, 0, -0.08, 0);
-        for (const m of [-1, 1]) ball(s.dye(WHITE), 0.172, 0.76, m * 0.125, 0.05, 0.05, 0.03, 8, 5);
+      // A fire to sit round.
+      s.at(1.72, 0, 1.3, 0.2, () => {
+        for (let i = 0; i < 8; i += 1) ball(s.dye(i % 2 ? "#c9c4b8" : "#aaa497"), Math.sin(i * 0.785) * 0.34, 0.07, Math.cos(i * 0.785) * 0.34, 0.1, 0.08, 0.1, 7, 5);
+        for (const a of [0.3, 1.35, 2.4]) s.dye("#8a5a34").beam([Math.sin(a) * 0.28, 0.1, Math.cos(a) * 0.28], [-Math.sin(a) * 0.28, 0.16, -Math.cos(a) * 0.28], 0.1, 0.1);
+        for (const [hex, r, h, x, z] of [["#ff6a33", 0.27, 0.82, 0, 0], ["#ffc93c", 0.17, 0.5, 0.05, 0.16]] as const) {
+          s.dye(hex).patch(12, 7, (u, v) => {
+            const [a, wide] = [u * Math.PI * 2, r * (1 - v) ** 0.7 * (0.65 + 1.2 * v)];
+            return [x + Math.sin(a) * wide + 0.12 * v * v, 0.12 + v * h, z + Math.cos(a) * wide];
+          });
+        }
       });
-      s.at(-0.72, 3.02, -0.16, 0.16, () => cut(s, "#25d366", LOGOS.whatsapp, 0.86, 0.2, 0, 0, 0));
-      // The recap: a podium of who talked the most.
-      ([[0.3, "#ffc93c"], [0.52, "#25d366"], [0.2, "#5fb2ea"]] as const).forEach(([h, hex], i) => s.dye(hex).box(0.3, h, 0.3, -0.55 + i * 0.32, 0.02, 0.75));
+      // What was built there: a group chat, on a phone.
+      s.at(-2.72, 0, 1.02, 0.5, () => {
+        s.dye("#12201a").box(0.8, 1.5, 0.14, 0, 0.02, 0);
+        panel(s, "#e8f6e4", 0, 0.1, 0.07, 0.7, 1.34);
+        panel(s, "#1fae54", 0, 1.24, 0.09, 0.7, 0.2);
+        ([[-0.09, 0.42, 0], [0.12, 0.38, 1], [-0.12, 0.34, 0]] as const).forEach(([x, w, mine], i) => panel(s, mine ? "#25d366" : WHITE, x, 0.9 - i * 0.31, 0.1, w, 0.2));
+        cut(s, "#25d366", LOGOS.whatsapp, 0.62, 0.16, 0, 1.55, 0);
+      });
     },
   },
   // Barangaroo Reserve, on the point below the Bridge, and taller than anything else in the city.

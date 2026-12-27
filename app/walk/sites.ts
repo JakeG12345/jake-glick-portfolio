@@ -15,14 +15,15 @@ export type Tile = { icon: LucideIcon; text: string };
 /** One thing that was made: its pictures, what it is and where to see it. */
 export type Card = { title: string; note?: string; line?: string; shots: Shot[]; links: Way[] };
 export type Job = { role: string; company: string; date: string; image?: string; /** Where on the map it is. */ place?: string };
+export type Step = { shot: Shot; when?: string; text?: string };
 export type Section =
   /** Things it does, as pictures with a word or two. `flow` puts arrows between them. */
   | { kind: "tiles"; title?: string; tiles: Tile[]; flow?: boolean }
   /** What matters most, large, with its pictures beside it. */
   | { kind: "lead"; title?: string; card: Card; tiles?: Tile[] }
   | { kind: "cards"; title?: string; cards: Card[]; /** More of the same is on its way. */ more?: string }
-  /** The same thing as it grew, year by year. */
-  | { kind: "years"; title?: string; years: { year: string; shot: Shot }[] }
+  /** Pictures in the order things happened, each with when that was, or a few words, or both. */
+  | { kind: "story"; title?: string; steps: Step[] }
   | { kind: "jobs"; title: string; jobs: Job[] }
   /** Where it has got to: what is happening, what comes after, and what is still to come. */
   | { kind: "road"; title?: string; steps: { text: string; note: string; now?: boolean }[] }
@@ -54,7 +55,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/excel|sheet/i, Table2],
   [/online|web/i, Globe],
   [/20\d\d/, CalendarDays],
-  [/sydney|eveleigh|bondi|australia/i, MapPin],
+  [/sydney|eveleigh|bondi|surry|australia/i, MapPin],
 ];
 const fact = (text: string, or = Sparkles): Tile => ({ text, icon: ICONS.find(([says]) => says.test(text))?.[1] ?? or });
 
@@ -62,6 +63,7 @@ const card = (p: Project, over: Partial<Card> = {}): Card => ({ title: p.title, 
 const some = (ids: string[]) => ids.map((id) => projectById.get(id)).filter((p) => p !== undefined);
 const lead = (id: string, title?: string, tiles?: Tile[]): Section[] => some([id]).map((p) => ({ kind: "lead", title, card: card(p), tiles }));
 const picture = (src: string, title: string, year: string): Shot => ({ src, title, year, links: [] });
+const step = (src: string, text: string, when = ""): Step => ({ shot: picture(src, text, when), text, when });
 
 /** Jobs that have a place of their own in the city. */
 const JOBS_AT: Record<string, string> = { Jashby: "jashby", AIgile: "what-the-puck", Quantium: "quantium-work-experience" };
@@ -82,14 +84,20 @@ const MADE: Record<string, () => Section[]> = {
     const years = shots.flatMap((shot) => { const year = shot.src.match(/20\d\d/)?.[0]; return year ? [{ year, shot }] : []; }).sort((a, b) => +a.year - +b.year);
     const rest = shots.filter((shot) => !years.some((y) => y.shot === shot));
     return [
-      { kind: "years", title: "How it grew", years },
+      { kind: "story", title: "How it grew", steps: years.map(({ year, shot }) => ({ shot: { ...shot, year }, when: year })) },
       { kind: "tiles", tiles: [{ icon: Gamepad2, text: "Built in Unity" }, { icon: Smartphone, text: "Launched on iOS & Android" }, { icon: Users, text: "Made with AIgile" }] },
       ...(rest.length ? [{ kind: "lead", card: card(p, { title: "My first big launch", note: undefined, shots: rest }) } as const] : []),
     ];
   }),
   "whatsapp-wrapped": () => [
-    { kind: "tiles", flow: true, tiles: [{ icon: Download, text: "Export a chat" }, { icon: Upload, text: "Drop it in" }, { icon: Sparkles, text: "Get its year" }] },
-    { kind: "tiles", title: "What you get", tiles: [{ icon: Images, text: "A recap to share" }, { icon: Landmark, text: "A museum to walk through" }, { icon: Lock, text: "Nobody else sees your chat" }] },
+    // The app as it really was at those times on 8 July 2026, opened again from its history.
+    { kind: "story", title: "One day at camp", steps: [
+      step("/walk/camp-1009.webp", "The first version", "10:09 am"),
+      step("/walk/camp-1407.webp", "It turns into a museum", "2:07 pm"),
+      step("/walk/camp-1527.webp", "Now it's a whole street", "3:27 pm"),
+      step("/walk/camp-pitch.webp", "The pitch", "4:20 pm"),
+    ] },
+    ...lead("whatsapp-wrapped", "What I built", [{ icon: Download, text: "Export a chat" }, { icon: Upload, text: "Drop it in" }, { icon: Landmark, text: "Walk around it" }]),
   ],
   "quantium-work-experience": () => [
     { kind: "tiles", title: "What I worked on", tiles: [{ icon: ChartColumn, text: "Analytics for CommBank iQ" }, { icon: Globe, text: "A web scraper for market data" }] },
@@ -148,6 +156,8 @@ export function siteOf(id: string): Site | null {
   const links = id === "portfolio" ? contactLinks.map(({ label, href }) => ({ label, href }))
     : id === "studio-kit" && MAIL ? [{ label: "Got a business? Say hi", href: MAIL.href }]
     : id === "idea-aid" ? siteData.courses.map((c) => ({ label: `${c.name.split(":")[0]} certificate`, href: c.href }))
+    // What was built there has its own links, further down.
+    : id === "whatsapp-wrapped" ? []
     : id === "signal-shelf" ? (projectById.get(id)?.links ?? []).map(named)
     : linksOf(id).map(named);
   const screen = id === "project-graveyard" ? shotsOf(id).map((shot) => shot.src).slice(0, 12) : stop.images.slice(0, 4);
