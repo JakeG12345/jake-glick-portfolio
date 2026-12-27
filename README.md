@@ -56,9 +56,20 @@ place. Once everything has been seen there are fireworks over the Bridge.
 
 - The places are the map's stops plus the newest projects in
   `app/walk/stops.ts`. Hide a project in `/studio` and its place goes with it.
-- Where a place stands and what it looks like: `app/walk/places.ts`.
-  The person: `app/walk/person.ts`.
-- `/walk?at=<project id>` leaps straight to that place.
+  Moriah Jiu-Jitsu is shown at the school for as long as the school is on.
+- Where a place stands and what it looks like: `app/walk/places.ts`, with the
+  logos in `app/walk/logos.ts`. The person: `app/walk/person.ts`.
+- The name, the one line and the facts of each place, the order of "Next stop",
+  and which side projects go with Signal Shelf are under "Walk" in `/studio`.
+- Every screen opens: the camera goes in through the person's eyes, and the
+  screen turns into a small website (`app/walk/Inside.tsx`). What is on each
+  one is put together in `app/walk/sites.ts`, and how it looks is at the end of
+  `app/walk/inside.module.css`. `/?in=<place>` opens one straight away.
+- The first visit has a short lesson in moving pictures (`app/walk/Lesson.tsx`),
+  which the question mark at the top brings back.
+- On the side map a place is a question mark until it has been visited, and
+  after that its picture, `public/walk/<place>.webp`.
+- `/walk?at=<place>` leaps straight to that place.
 - There are six ways to get around (`app/walk/ways.ts`): on foot, as a giant,
   on a kangaroo, by slingshot, by dragging the person across a big map, or by
   swiping from place to place. `/ways` has a switch for trying them all, and
@@ -80,7 +91,7 @@ to the JSON files and the dev server hot-reloads, so a save shows up at once.
 | --- | --- | --- |
 | Projects | `app/data/projects.json` | all 49 archive entries, and the base copy for map stops built from them |
 | Map stops | `app/data/city.json` | the 13 city stops: landmark copy, per-stop overrides, model height and heading |
-| Site copy | `app/data/site.json` | hero, stats, section headings, contact links, experience, footer |
+| Site copy | `app/data/site.json` | hero, the words on the walk, stats, section headings, contact links, experience, footer |
 
 Plot coordinates stay in `app/MuseumPortfolio.tsx` because they are derived from
 real Sydney latitude/longitude, not hand-set.

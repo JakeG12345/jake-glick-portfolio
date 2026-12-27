@@ -100,6 +100,127 @@
   ],
   "homeLayout": "walk",
   "walkWay": "roo",
+  "walk": {
+    "places": [
+      {
+        "id": "portfolio",
+        "title": "Jake Glick",
+        "short": "Jake",
+        "line": "I build software, games and a community for young entrepreneurs in Sydney.",
+        "facts": [
+          "Sydney",
+          "Class of 2026",
+          "Founder"
+        ]
+      },
+      {
+        "id": "studio-kit",
+        "title": "The future of marketing",
+        "short": "Marketing",
+        "line": "I'm building it now. Coming soon.",
+        "facts": [
+          "2026",
+          "Building"
+        ]
+      },
+      {
+        "id": "jashby",
+        "title": "Jashby",
+        "short": "Jashby",
+        "line": "Learn spreadsheets like a game.",
+        "facts": [
+          "Co-founder",
+          "2024–2025",
+          "Excel & Google Sheets"
+        ]
+      },
+      {
+        "id": "whatsapp-wrapped",
+        "title": "WhatsApp Wrapped",
+        "short": "WhatsApp Wrapped",
+        "line": "Your group chat, as a year in review.",
+        "facts": [
+          "Built at Blackbird's camp",
+          "2026",
+          "Stays on your phone"
+        ]
+      },
+      {
+        "id": "what-the-puck",
+        "title": "What The Puck",
+        "short": "What The Puck",
+        "line": "Golf meets ice hockey.",
+        "facts": [
+          "Lead developer",
+          "2022–2024",
+          "iOS & Android"
+        ]
+      },
+      {
+        "id": "roblox",
+        "title": "Roblox games",
+        "short": "Roblox",
+        "line": "Worlds to play in, and the videos about them.",
+        "facts": [
+          "2026",
+          "In the making"
+        ]
+      },
+      {
+        "id": "signal-shelf",
+        "title": "Signal Shelf & side projects",
+        "short": "Side projects",
+        "line": "Little tools I make for myself.",
+        "facts": [
+          "2026",
+          "More on the way"
+        ]
+      },
+      {
+        "id": "moriah-college",
+        "title": "Moriah College",
+        "short": "School",
+        "line": "Made at school, for school.",
+        "facts": [
+          "Class of 2026"
+        ]
+      },
+      {
+        "id": "idea-aid",
+        "title": "CS50x by Harvard",
+        "short": "CS50",
+        "line": "The online course where I learned computer science.",
+        "facts": [
+          "2 certificates",
+          "2023–2024",
+          "Online"
+        ]
+      },
+      {
+        "id": "quantium-work-experience",
+        "title": "Quantium",
+        "short": "Quantium",
+        "line": "A week with the data people.",
+        "facts": [
+          "Work experience",
+          "July 2024",
+          "Eveleigh"
+        ]
+      },
+      {
+        "id": "project-graveyard",
+        "title": "Old projects",
+        "short": "Old projects",
+        "line": "Everything I learned on.",
+        "facts": []
+      }
+    ],
+    "side": [
+      "signal-shelf",
+      "repoproof",
+      "launchproof"
+    ]
+  },
   "districts": [
     {
       "id": "about",

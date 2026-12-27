@@ -1,6 +1,8 @@
+import { ShapeUtils, Vector2 } from "three";
 import type { StopInfo } from "../explore/geography";
 import type { Plan } from "../sydney/city";
 import { Solids, TAG, type V3 } from "../sydney/solids";
+import { LOGOS, outlines, WORDS } from "./logos";
 import type { Part } from "./person";
 import { roo } from "./pet";
 
@@ -13,15 +15,19 @@ export const YAW = (40 * Math.PI) / 180;
 /** The lawn at Mrs Macquarie's Point, with the Opera House and the Bridge behind. Where it begins, and where it ends. */
 export const LOOKOUT = { x: 13.6, z: 13.3 };
 
-type Board = { x: number; z?: number; w: number; h: number; turn?: number; /** Height of its lower edge. */ up?: number };
+type Board = { x: number; z?: number; w: number; h: number; turn?: number; /** Height of its lower edge. */ up?: number; /** Hanging from something, so it needs no posts. */ hung?: boolean };
 type Site = {
   /** World position: x runs east, z runs south. */
   at: [x: number, z: number];
   /** Radius of the cleared ground. */
   room: number;
-  /** The colour you carry away, and which part of you it fills. */
+  /** The colour you carry away, and which parts of you it fills. */
   colour: string;
-  part?: Part;
+  parts?: Part[];
+  /** How much of it the camera should take in from top to bottom, for anything taller than the rest. */
+  high?: number;
+  /** How far round the camera goes to see it best, where something behind is in the way. */
+  face?: number;
   /** Where you stand, seen from the camera: right, and towards us. */
   spot: [x: number, z: number];
   /** Where the paint drop hangs. */
@@ -33,7 +39,9 @@ type Site = {
 export type Place = {
   stop: StopInfo;
   colour: string;
-  part?: Part;
+  parts: Part[];
+  high: number;
+  face: number;
   x: number;
   z: number;
   room: number;
@@ -60,6 +68,35 @@ const ball = (s: Solids, x: number, y: number, z: number, rx: number, ry = rx, r
 /** A flat panel facing us, standing a little proud of whatever is behind it. */
 const panel = (s: Solids, hex: string, x: number, y: number, z: number, w: number, h: number) => s.dye(hex).box(w, h, 0.05, x, y, z);
 
+/** A logo or a word cut out of something thick. Its foot is at y, its middle at x, and it faces us. `h` is the height of the square it was drawn in. */
+function cut(s: Solids, hex: string, d: string, h: number, deep: number, x: number, y: number, z: number, wide = 24, edge = mix(hex, INK, 0.3)) {
+  const k = h / 24;
+  const rings = outlines(d).map((ring) => ring.map(([a, b]) => new Vector2(x + (a - wide / 2) * k, y + (24 - b) * k)));
+  const within = (p: Vector2, ring: Vector2[]) => ring.reduce((on, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !on : on;
+  }, false);
+  // A ring inside another one is a hole, and a ring inside that is solid again.
+  const depth = rings.map((r, i) => rings.filter((q, j) => j !== i && within(r[0], q)).length);
+  const [front, back] = [z + deep / 2, z - deep / 2];
+  rings.forEach((r, i) => { if (ShapeUtils.area(r) > 0 === depth[i] % 2 > 0) r.reverse(); });
+  rings.forEach((outer, i) => {
+    if (depth[i] % 2) return;
+    const holes = rings.filter((r, j) => depth[j] === depth[i] + 1 && within(r[0], outer));
+    const points = [outer, ...holes].flat();
+    s.dye(hex);
+    for (const corners of ShapeUtils.triangulateShape(outer, holes)) {
+      const [p, q, r] = corners.map((c) => points[c]);
+      const [a, b] = (q.x - p.x) * (r.y - p.y) > (q.y - p.y) * (r.x - p.x) ? [q, r] : [r, q];
+      s.tri([p.x, p.y, front], [a.x, a.y, front], [b.x, b.y, front]);
+      s.tri([p.x, p.y, back], [b.x, b.y, back], [a.x, a.y, back]);
+    }
+  });
+  s.dye(edge);
+  for (const ring of rings) ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; s.quad([p.x, p.y, back], [q.x, q.y, back], [q.x, q.y, front], [p.x, p.y, front]); });
+}
+const word = (s: Solids, hex: string, name: keyof typeof WORDS, h: number, deep: number, x: number, y: number, z: number) => cut(s, hex, WORDS[name].d, h, deep, x, y, z, WORDS[name].wide);
+
 /** Someone from a game made of blocks. */
 function blocky(s: Solids, shirt: string, legs: string) {
   for (const x of [-0.065, 0.065]) s.dye(legs).box(0.12, 0.24, 0.12, x, 0, 0);
@@ -83,7 +120,7 @@ function puddle(s: Solids, hex: string, r: number, seed: number) {
 /** Two posts and a coloured frame. The screenshot itself is drawn on top later. */
 function frame(s: Solids, hex: string, b: Required<Board>) {
   s.at(b.x, 0, b.z, b.turn, () => {
-    for (const x of [-b.w * 0.36, b.w * 0.36]) s.dye("#8d5f3f").box(0.11, b.up + 0.1, 0.09, x, 0, -0.06);
+    if (!b.hung) for (const x of [-b.w * 0.36, b.w * 0.36]) s.dye("#8d5f3f").box(0.11, b.up + 0.1, 0.09, x, 0, -0.06);
     s.dye(hex).box(b.w + 0.22, b.h + 0.22, 0.13, 0, b.up - 0.11, -0.075);
     s.as(TAG.SHEET, 4).quad([-b.w / 2, b.up, 0], [b.w / 2, b.up, 0], [b.w / 2, b.up + b.h, 0], [-b.w / 2, b.up + b.h, 0]);
   });
@@ -92,7 +129,7 @@ function frame(s: Solids, hex: string, b: Required<Board>) {
 const SITES: Record<string, Site> = {
   // Mrs Macquarie's Point, looking across Farm Cove to the Opera House and the Bridge.
   portfolio: {
-    at: [15.1, 9.6], room: 2.7, colour: "#f3b53a", part: "head", spot: [-0.7, 1.75], drop: [1.0, 3.7, 0],
+    at: [15.1, 9.6], room: 2.7, colour: "#f3b53a", parts: ["head"], spot: [-0.7, 1.75], drop: [1.0, 3.7, 0],
     board: { x: 1.05, z: -0.35, w: 2.0, h: 2.0, up: 0.55 },
     draw: (s) => {
       // A desk with a laptop, a red post box, and the ball this map began with.
@@ -104,6 +141,14 @@ const SITES: Record<string, Site> = {
         [["#25d366", 0.3, 0], ["#ff5b8a", 0.2, 1], ["#f7c948", 0.34, 2], ["#5fb2ea", 0.16, 3]].forEach(([hex, w, i]) => s.dye(hex as string).box(w as number, 0.035, 0.02, 0.12 - 0.19 + (w as number) / 2, 0.88 - (i as number) * 0.065, -0.13));
         s.dye("#e5383b").cyl(0.06, 0.055, 0.13, -0.38, 0.59, 0.08, 10);
       });
+      // How to say hi, along the top of the photo.
+      s.at(1.05, 2.66, -0.42, 0, () => {
+        s.dye("#fff6e0").box(0.46, 0.33, 0.12, -0.78, 0.06, 0);
+        s.dye("#e5383b").beam([-1.0, 0.375, 0.065], [-0.78, 0.2, 0.075], 0.035).beam([-0.56, 0.375, 0.065], [-0.78, 0.2, 0.075], 0.035);
+        cut(s, "#0a66c2", LOGOS.linkedin, 0.42, 0.12, -0.24, 0.02, 0);
+        cut(s, INK, LOGOS.x, 0.4, 0.12, 0.28, 0.02, 0);
+        cut(s, "#24292f", LOGOS.github, 0.44, 0.12, 0.8, 0.02, 0);
+      });
       s.dye("#d8262c").cyl(0.21, 0.21, 0.72, -1.72, 0, -0.35, 16);
       ball(s, -1.72, 0.72, -0.35, 0.235, 0.17);
       s.dye(INK).box(0.2, 0.045, 0.06, -1.7, 0.58, -0.16);
@@ -112,26 +157,39 @@ const SITES: Record<string, Site> = {
       for (const [a, b] of [[0.1, 0.35], [1.35, 0.1], [-1.1, 0.2], [0.5, -0.5], [-0.5, 1.1]]) ball(s.dye(INK), 0.95 + Math.sin(a) * Math.cos(b) * 0.165, 0.2 + Math.sin(b) * 0.165, 1.05 + Math.cos(a) * Math.cos(b) * 0.165, 0.062, 0.062, 0.062, 8, 6);
     },
   },
-  // South Eveleigh, where the work experience really was. A bar chart you could live in.
+  // South Eveleigh, where the work experience really was. A bar chart you could live in, with the ring from their logo on the roof.
   "quantium-work-experience": {
-    at: [-19.3, 50.4], room: 3.1, colour: "#2f9be0", part: "tie", spot: [0.2, 1.9], drop: [0.6, 4.6, -0.2],
+    at: [-19.3, 50.4], room: 3.1, colour: "#2f9be0", parts: ["tie"], spot: [0.2, 1.9], drop: [-1.5, 5.1, -0.2], high: 5.8,
+    board: { x: 1.42, z: -0.2, w: 2.6, h: 1.46, up: 0.62 },
     draw: (s) => {
-      s.dye("#1c3f66").box(3.9, 0.14, 1.7, 0, 0, -0.2);
-      const bars = [0.95, 1.55, 1.25, 2.3, 3.1];
-      bars.forEach((h, i) => {
-        const x = -1.5 + i * 0.75;
-        s.dye(["#8fd0f5", "#5db4ec", "#2f9be0", "#2379c4", "#1b5aa0"][i]).box(0.56, h, 0.72, x, 0.14, -0.35);
-        for (let k = 0; k < Math.floor(h / 0.36); k += 1) for (const d of [-0.13, 0.13]) panel(s, i < 2 ? "#ffffff" : "#ffe9a8", x + d, 0.3 + k * 0.36, 0.01, 0.14, 0.17);
+      s.at(-1.4, 0, -0.3, 0.12, () => {
+        s.dye("#0f2a4a").box(2.75, 0.62, 1.3, 0, 0.02, 0);
+        word(s, WHITE, "quantium", 0.5, 0.05, 0, 0.03, 0.67);
+        const bars = [0.75, 1.25, 1.0, 1.75, 2.35];
+        bars.forEach((h, i) => {
+          const x = -1.06 + i * 0.53;
+          s.dye(["#8fd0f5", "#5db4ec", "#2f9be0", "#2379c4", "#1b5aa0"][i]).box(0.42, h, 0.62, x, 0.64, -0.1);
+          for (let k = 0; k < Math.floor(h / 0.3); k += 1) for (const d of [-0.1, 0.1]) panel(s, i < 2 ? "#ffffff" : "#ffe9a8", x + d, 0.74 + k * 0.3, 0.21, 0.11, 0.15);
+        });
+        // The trend line runs across the roofs, up to the ring.
+        const tops = bars.slice(0, 4).map((h, i): V3 => [-1.06 + i * 0.53, h + 0.98, -0.1]);
+        [...tops, [0.72, 3.2, -0.1] as V3].forEach((p, i, all) => { if (i) s.dye("#ffb020").beam(all[i - 1], p, 0.06); });
+        tops.forEach((p) => ball(s.dye("#ff7a2f"), ...p, 0.1, 0.1, 0.1, 10, 7));
+        s.dye("#8aa0bd").box(0.12, 0.2, 0.12, 1.06, 2.99, -0.1);
+        s.at(1.06, 3.76, -0.1, 0, () => {
+          s.dye(WHITE).patch(30, 1, (u, v) => [Math.cos(u * Math.PI * 2) * 0.64 * v, Math.sin(u * Math.PI * 2) * 0.64 * v, 0.06]);
+          s.patch(30, 1, (u, v) => [-Math.cos(u * Math.PI * 2) * 0.64 * v, Math.sin(u * Math.PI * 2) * 0.64 * v, -0.06]);
+          s.dye("#c8d4e4").patch(30, 1, (u, v) => [Math.cos(u * Math.PI * 2) * 0.64, Math.sin(u * Math.PI * 2) * 0.64, 0.06 - v * 0.12]);
+          cut(s, "#07070d", LOGOS.ring, 1.04, 0.1, 0, -0.52, 0.1);
+          ball(s.dye(WHITE), 0.3, -0.3, 0.13, 0.155, 0.155, 0.07, 14, 7);
+          ball(s.dye("#07070d"), 0.3, -0.3, 0.17, 0.105, 0.105, 0.07, 14, 7);
+        });
       });
-      // The trend line runs across the roofs.
-      const tops = bars.map((h, i): V3 => [-1.5 + i * 0.75, h + 0.52, -0.35]);
-      tops.forEach((p, i) => { if (i) s.dye("#ffb020").beam(tops[i - 1], p, 0.07); });
-      tops.forEach((p) => ball(s.dye("#ff7a2f"), ...p, 0.12, 0.12, 0.12, 10, 7));
     },
   },
   // Hyde Park, in the middle of the city.
   "whatsapp-wrapped": {
-    at: [-1.6, 30.3], room: 3.2, colour: "#25d366", part: "phones", spot: [0.1, 2.0], drop: [-1.5, 4.5, -0.3],
+    at: [-1.6, 30.3], room: 3.2, colour: "#25d366", parts: ["phones"], spot: [0.1, 2.0], drop: [-1.5, 4.5, -0.3], high: 5.4,
     board: { x: 1.35, z: -0.2, w: 2.8, h: 1.6, up: 0.6 },
     draw: (s) => {
       s.at(-1.5, 0, -0.3, 0.16, () => {
@@ -147,37 +205,60 @@ const SITES: Record<string, Site> = {
           panel(s, mine ? "#0e7a3a" : "#a8b5ac", x, y + 0.13, 0.17, w * 0.62, 0.07);
         });
       });
+      // Made at Blackbird's camp, so their name is on it, and a blackbird sits on top.
+      s.dye(WHITE).box(2.94, 0.66, 0.1, 1.35, 2.31, -0.27);
+      word(s, "#0a0a0a", "blackbird", 0.44, 0.07, 1.35, 2.39, -0.19);
+      s.at(-1.86, 3.13, -0.3, 0.16, () => {
+        cut(s, "#0a0a0a", LOGOS.legs, 1.15, 0.05, 0, -0.08, 0);
+        cut(s, "#0a0a0a", LOGOS.bird, 1.15, 0.26, 0, -0.08, 0);
+        cut(s, "#ffb400", LOGOS.beak, 1.15, 0.1, 0, -0.08, 0);
+        for (const m of [-1, 1]) ball(s.dye(WHITE), 0.172, 0.76, m * 0.125, 0.05, 0.05, 0.03, 8, 5);
+      });
+      s.at(-0.72, 3.02, -0.16, 0.16, () => cut(s, "#25d366", LOGOS.whatsapp, 0.86, 0.2, 0, 0, 0));
       // The recap: a podium of who talked the most.
       ([[0.3, "#ffc93c"], [0.52, "#25d366"], [0.2, "#5fb2ea"]] as const).forEach(([h, hex], i) => s.dye(hex).box(0.3, h, 0.3, -0.55 + i * 0.32, 0.02, 0.75));
     },
   },
-  // Barangaroo Reserve, on the point below the Bridge.
+  // Barangaroo Reserve, on the point below the Bridge, and taller than anything else in the city.
   jashby: {
-    at: [-16.4, 4.4], room: 3.0, colour: "#18a55c", part: "trousers", spot: [0.1, 1.9], drop: [-1.35, 4.7, -0.3],
-    board: { x: 1.3, z: -0.2, w: 2.7, h: 1.45, up: 0.6 },
+    at: [-16.4, 4.4], room: 3.0, colour: "#18a55c", parts: ["trousers"], spot: [0.1, 1.9], drop: [0.1, 4.3, 0.2], high: 10.4, face: -0.36,
+    board: { x: 1.42, z: -0.2, w: 2.6, h: 1.4, up: 0.6 },
     draw: (s) => {
       // A tower that steps up like a column chart, with a spreadsheet for windows.
-      s.at(-1.35, 0, -0.35, 0.14, () => {
-        ([[1.7, 1.3, 1.35, 0.02, "#18a55c", 4, 4], [1.26, 1.0, 1.0, 1.37, "#4cc98a", 3, 3], [0.84, 0.72, 0.8, 2.37, "#18a55c", 2, 2]] as const).forEach(([w, d, h, y, hex, across, up]) => {
-          s.dye(hex).box(w, h, d, 0, y, 0);
-          s.dye("#f4fff6").box(w + 0.12, 0.08, d + 0.12, 0, y + h - 0.04, 0);
+      s.at(-1.25, 0, -0.35, 0.14, () => {
+        let y = 0.02;
+        ([[1.96, 1.56, 2.5, 5, 8], [1.56, 1.24, 2.4, 4, 8], [1.16, 0.94, 2.1, 3, 7], [0.76, 0.64, 1.3, 2, 4]] as const).forEach(([w, d, h, across, up], tier) => {
+          s.dye(tier % 2 ? "#4cc98a" : "#18a55c").box(w, h, d, 0, y, 0);
+          s.dye("#f4fff6").box(w + 0.12, 0.09, d + 0.12, 0, y + h - 0.045, 0);
+          const [cw, ch] = [(w - 0.14) / across, (h - 0.2) / up];
           for (let i = 0; i < across; i += 1) for (let j = 0; j < up; j += 1) {
-            const [cw, ch] = [(w - 0.16) / across, (h - 0.2) / up];
             const head = i === 0 || j === up - 1;
-            panel(s, head ? "#bff0d3" : WHITE, -w / 2 + 0.08 + (i + 0.5) * cw, y + 0.08 + j * ch, d / 2, cw - 0.07, ch - 0.07);
-            s.dye(head ? "#bff0d3" : WHITE).box(0.05, ch - 0.07, (d - 0.16) / 3 - 0.07, w / 2, y + 0.08 + j * ch, -d / 2 + 0.08 + ((i % 3) + 0.5) * ((d - 0.16) / 3));
+            panel(s, head ? "#bff0d3" : WHITE, -w / 2 + 0.07 + (i + 0.5) * cw, y + 0.08 + j * ch, d / 2, cw - 0.06, ch - 0.06);
           }
+          const deep = (d - 0.14) / 3;
+          for (const m of [-1, 1]) for (let i = 0; i < 3; i += 1) for (let j = 0; j < up; j += 1) {
+            s.dye(j === up - 1 ? "#bff0d3" : WHITE).box(0.05, ch - 0.06, deep - 0.06, (m * w) / 2, y + 0.08 + j * ch, -d / 2 + 0.07 + (i + 0.5) * deep);
+          }
+          y += h;
+        });
+        // Its logo on the roof: a little table with one cell filled in.
+        s.at(0, y + 0.1, 0, 0, () => {
+          s.dye("#0b5c33").box(0.14, 0.16, 0.14, 0, -0.06, 0);
+          s.dye(WHITE).box(0.98, 0.92, 0.12, 0, 0.08, 0);
+          for (const m of [1, -1]) s.dye("#18b96f").box(0.36, 0.33, 0.04, -0.27, 0.61, m * 0.07);
+          for (const x of [-0.49, -0.06, 0.49]) s.dye("#123524").box(0.08, 1.0, 0.18, x, 0.04, 0);
+          for (const h of [0.04, 0.54, 0.96]) s.dye("#123524").box(1.06, 0.08, 0.18, 0, h, 0);
         });
         // The selected cell, and the pointer about to click it.
-        s.dye("#0b5c33").box(0.5, 0.33, 0.05, 0.03, 1.72, 0.52);
-        s.dye("#ffd34d").box(0.4, 0.23, 0.06, 0.03, 1.77, 0.53);
-        s.at(0.42, 1.36, 0.72, 0, () => { s.dye(INK).tri([0, 0.42, 0], [0.02, 0, 0], [0.32, 0.12, 0]); s.beam([0.14, 0.12, 0], [0.24, -0.1, 0], 0.08, 0.02); });
+        s.dye("#0b5c33").box(0.44, 0.35, 0.05, 0.0, 1.16, 0.82);
+        s.dye("#ffd34d").box(0.34, 0.25, 0.06, 0.0, 1.21, 0.83);
+        s.at(0.34, 0.84, 1.0, 0, () => { s.dye(INK).tri([0, 0.42, 0], [0.02, 0, 0], [0.32, 0.12, 0]); s.beam([0.14, 0.12, 0], [0.24, -0.1, 0], 0.08, 0.02); });
       });
     },
   },
   // Beside the harbour under the north end of the Bridge, with Luna Park behind.
   "what-the-puck": {
-    at: [3.6, -13.4], room: 3.2, colour: "#ef3f3f", part: "shoes", spot: [0.2, 2.35], drop: [-1.0, 3.2, 0.2],
+    at: [3.6, -13.4], room: 3.2, colour: "#ef3f3f", parts: ["shoes"], spot: [0.2, 2.35], drop: [-1.0, 3.2, 0.2],
     board: { x: 1.6, z: -0.75, w: 2.7, h: 1.52, up: 0.6 },
     draw: (s) => {
       // Golf crossed with ice hockey: a rink with a hole and a flag in it.
@@ -206,39 +287,9 @@ const SITES: Record<string, Site> = {
       });
     },
   },
-  // Centennial Park: a dojo on the lawn.
-  "moriah-jiu-jitsu": {
-    at: [22.6, 51.2], room: 3.2, colour: "#ff6a33", part: "belt", spot: [0.1, 2.3], drop: [-1.35, 3.7, -0.4],
-    board: { x: 1.5, z: -0.3, w: 2.6, h: 1.8, up: 0.55 },
-    draw: (s) => {
-      s.at(-1.3, 0, -0.2, 0.14, () => {
-        s.dye("#b77b4d").box(2.6, 0.12, 2.3, 0, 0.02, 0.1);
-        s.dye("#fbefd6").box(2.0, 1.0, 0.95, 0, 0.14, -0.55);
-        for (const x of [-0.72, 0.72]) panel(s, "#ffffff", x, 0.34, -0.08, 0.4, 0.5);
-        panel(s, "#7a4a2b", 0, 0.14, -0.08, 0.6, 0.72);
-        for (const x of [-1.02, -0.36, 0.36, 1.02]) s.dye("#8d4b26").box(0.09, 1.02, 0.09, x, 0.14, -0.04);
-        // Sweeping roof with upturned corners.
-        const eave = (w: number, d: number, y: number, h: number, hex: string) => {
-          s.dye(hex);
-          for (const m of [1, -1]) s.patch(10, 5, (u, v) => {
-            const x = (u - 0.5) * 2;
-            return [x * w * (1 - v * 0.34) * m, y + h * v ** 1.5 + 0.16 * (1 - v) * Math.abs(x) ** 3, -0.55 + m * d * (1 - v)];
-          });
-          for (const m of [1, -1]) s.patch(5, 4, (u, v) => [m * w * (1 - v * 0.34) * 0.995, y + h * v ** 1.5 + 0.16 * (1 - v), -0.55 - m * (u - 0.5) * 2 * d * (1 - v)]);
-        };
-        eave(1.5, 1.0, 1.1, 0.62, "#ff6a33");
-        s.dye("#d9481a").box(2.05, 0.1, 0.14, 0, 1.68, -0.55);
-        // Competition mat, blue against red.
-        s.dye("#2f68c8").box(1.15, 0.05, 0.95, -0.6, 0.14, 0.62);
-        s.dye("#ef3f3f").box(1.15, 0.05, 0.95, 0.6, 0.14, 0.62);
-        s.dye(WHITE).cyl(0.34, 0.34, 0.03, 0, 0.18, 0.62, 20);
-        s.dye("#ff6a33").beam([-0.2, 0.23, 0.68], [0.2, 0.23, 0.56], 0.09, 0.03).beam([-0.02, 0.24, 0.62], [0.1, 0.24, 0.8], 0.07, 0.03);
-      });
-    },
-  },
   // The school on Queens Park Road, where it really is.
   "moriah-college": {
-    at: [37.2, 50.6], room: 3.5, colour: "#2f5fc0", part: "jacket", spot: [0.3, 2.35], drop: [-1.3, 4.0, -0.7],
+    at: [37.2, 50.6], room: 3.5, colour: "#2f5fc0", parts: ["jacket", "belt"], spot: [0.3, 2.35], drop: [-1.3, 4.0, -0.7],
     board: { x: 1.75, z: 0.0, w: 2.5, h: 1.56, up: 0.55 },
     draw: (s) => {
       const [wall, brick, roof, glass] = ["#fbf0d9", "#d9895b", "#2f5fc0", "#a9dcf5"];
@@ -257,10 +308,13 @@ const SITES: Record<string, Site> = {
           for (let i = 0; i < 4; i += 1) s.dye(glass).box(0.05, 0.28, 0.26, m * 1.15 + 0.31, 0.26, -0.6 + i * 0.4);
           panel(s, glass, m * 1.15, 0.26, 0.84, 0.34, 0.28);
         }
-        // Basketball court and the flag.
-        s.dye("#3aa676").box(1.36, 0.03, 0.95, 0, 0.02, 0.6);
-        s.dye(WHITE).box(0.03, 0.012, 0.9, 0, 0.05, 0.6).cyl(0.2, 0.2, 0.012, 0, 0.05, 0.6, 18);
-        s.dye("#3aa676").cyl(0.16, 0.16, 0.012, 0, 0.056, 0.6, 18);
+        // The jiu-jitsu mat in the yard, with a match going on, and the flag.
+        s.dye("#ffcf4a").box(1.5, 0.05, 1.12, 0, 0.02, 0.62);
+        s.dye("#2f68c8").box(1.22, 0.03, 0.84, 0, 0.065, 0.62);
+        s.dye("#e8f1ff").cyl(0.31, 0.31, 0.012, 0, 0.095, 0.62, 20);
+        s.at(-0.2, 0.1, 0.6, 1.35, () => blocky(s, WHITE, WHITE), 0.92);
+        s.at(0.2, 0.1, 0.66, -1.5, () => blocky(s, "#2b4fae", "#2b4fae"), 0.92);
+        for (const [x, z, hex] of [[-0.2, 0.6, INK], [0.2, 0.66, "#ff6a33"]] as const) s.dye(hex).box(0.27, 0.05, 0.27, x, 0.31, z);
         s.dye("#e9e9e9").cyl(0.022, 0.026, 2.2, -1.74, 0.02, 0.95, 8);
         s.dye(roof).quad([-1.72, 1.72, 0.95], [-1.08, 1.7, 1.01], [-1.08, 2.14, 1.01], [-1.72, 2.16, 0.95]);
         s.dye(WHITE).quad([-1.7, 1.88, 0.97], [-1.1, 1.865, 1.03], [-1.1, 1.965, 1.03], [-1.7, 1.98, 0.97]);
@@ -269,7 +323,7 @@ const SITES: Record<string, Site> = {
   },
   // At Bondi, between the Pavilion and the Icebergs pool.
   "idea-aid": {
-    at: [53.8, 38.6], room: 2.9, colour: "#a35cf5", part: "pack", spot: [0.1, 2.1], drop: [-1.35, 4.0, -0.2],
+    at: [53.8, 38.6], room: 2.9, colour: "#a35cf5", parts: ["pack"], spot: [0.1, 2.1], drop: [-1.35, 4.0, -0.2],
     board: { x: 1.35, z: -0.2, w: 2.7, h: 1.68, up: 0.55 },
     draw: (s) => {
       s.at(-1.35, 0, -0.2, 0.2, () => {
@@ -285,15 +339,20 @@ const SITES: Record<string, Site> = {
           return [m * 0.27 + dx * 0.42 * fold * (dx * m < 0 ? 0.62 : 1), 1.22 + dy * 0.5 * fold, -dz * 0.72 * fold];
         });
         ball(s.dye("#e0789c"), 0, 0.92, -0.46, 0.3, 0.2, 0.26);
+        // It has passed.
+        s.dye(INK).cyl(0.27, 0.3, 0.2, 0, 1.66, 0, 16);
+        s.box(0.86, 0.06, 0.86, 0, 1.86, 0, 0.6);
+        s.dye("#ffcf4a").cyl(0.05, 0.05, 0.04, 0, 1.92, 0, 8).beam([0, 1.94, 0], [0.42, 1.94, 0.3], 0.03).beam([0.42, 1.94, 0.3], [0.46, 1.58, 0.33], 0.05);
       });
-      // Harvard's banner, because it was made for CS50.
+      word(s, "#a51c30", "cs50", 0.56, 0.18, 1.35, 2.34, -0.27);
+      // Harvard's banner, because it is their course.
       s.dye("#5b3a24").cyl(0.04, 0.05, 2.95, -2.55, 0.02, 0.35, 8);
       ball(s.dye("#ffcf4a"), -2.55, 3.0, 0.35, 0.09);
       s.dye("#a51c30").quad([-2.5, 1.62, 0.36], [-1.72, 1.62, 0.36], [-1.72, 2.82, 0.36], [-2.5, 2.82, 0.36]);
       s.tri([-2.5, 1.62, 0.36], [-2.11, 1.36, 0.36], [-1.72, 1.62, 0.36]);
       for (const [x, y] of [[-2.3, 2.42], [-1.92, 2.42], [-2.11, 1.95]]) { s.dye(WHITE).box(0.13, 0.2, 0.03, x - 0.07, y, 0.37).box(0.13, 0.2, 0.03, x + 0.07, y, 0.37); }
       // Ideas going off.
-      for (const [x, y, z] of [[-0.55, 2.3, 0.2], [-1.75, 2.45, -0.3]]) {
+      for (const [x, y, z] of [[-0.42, 1.95, 0.2], [-0.62, 2.75, -0.3]]) {
         ball(s.dye("#ffd34d"), x, y, z, 0.15);
         s.dye("#9aa3b5").cyl(0.07, 0.06, 0.12, x, y - 0.25, z, 8);
       }
@@ -301,7 +360,7 @@ const SITES: Record<string, Site> = {
   },
   // Darling Point, across the bay from the first place. Everything watched and listened to, on one shelf.
   "signal-shelf": {
-    at: [30.4, 24.2], room: 3.1, colour: "#4a5cff", part: "book", spot: [0.15, 2.0], drop: [-1.4, 4.45, -0.3],
+    at: [30.4, 24.2], room: 3.1, colour: "#4a5cff", parts: ["book"], spot: [0.15, 2.0], drop: [-1.4, 4.45, -0.3],
     board: { x: 1.4, z: -0.2, w: 2.8, h: 1.57, up: 0.6 },
     draw: (s) => {
       s.at(-1.4, 0, -0.35, 0.16, () => {
@@ -341,9 +400,9 @@ const SITES: Record<string, Site> = {
       });
     },
   },
-  // Up at the zoo in Taronga: a world made of blocks, and someone in it who would like to come along.
+  // Up at the zoo in Taronga: a world made of blocks, with the logo over it, and someone in it who would like to come along.
   roblox: {
-    at: [38.2, -17.6], room: 3.4, colour: "#12b5ab", part: "pet", spot: [0.8, 2.55], drop: [0.6, 3.5, -0.4],
+    at: [38.2, -17.6], room: 3.4, colour: "#12b5ab", parts: ["pet"], spot: [0.8, 2.55], drop: [0.6, 3.5, -0.4],
     board: { x: 1.75, z: -0.75, w: 2.8, h: 1.57, up: 0.6 },
     draw: (s) => {
       s.at(-1.2, 0, -0.05, 0.12, () => {
@@ -380,6 +439,7 @@ const SITES: Record<string, Site> = {
           s.dye("#ffd34d").box(0.4, 0.2, 0.05, 0.02, 1.4, 0.0);
           ball(s.dye("#ffd34d"), 0, 1.16, 0.06, 0.13, 0.13, 0.03, 5, 4);
         });
+        s.at(2.95, 2.27, -0.72, -0.12, () => cut(s, "#e2231a", LOGOS.roblox, 0.92, 0.22, 0, 0.02, 0));
         s.at(0.62, 0.19, 0.6, -0.12, () => roo(s, "#12b5ab"), 1.7);
         s.at(1.24, 0.19, 0.95, -0.5, () => roo(s, "#ffd34d"), 0.9);
         s.at(-0.35, 0.19, 0.72, 0.15, () => blocky(s, "#ef3f3f", "#2f5fc0"), 1.12);
@@ -387,9 +447,10 @@ const SITES: Record<string, Site> = {
       });
     },
   },
-  // Pyrmont, where there is always something going up. This one is a film studio.
+  // Pyrmont, where there is always something going up.
   "studio-kit": {
-    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", part: "hat", spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
+    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", parts: ["hat"], spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
+    board: { x: 0.3, z: 0.7, w: 2.4, h: 1.35, up: 0.95, hung: true },
     draw: (s) => {
       const [steel, slab] = ["#ffc414", "#ece6da"];
       const lattice = (a: V3, b: V3, r: number, n: number, bar = 0.05) => {
@@ -429,34 +490,19 @@ const SITES: Record<string, Site> = {
           s.dye("#cfc8ba").box(0.95, 0.24, 0.95, 0, 0.02, 0);
           lattice([0, 0.26, 0], [0, 3.0, 0], 0.17, 7);
           s.dye("#ff8a1f").box(0.46, 0.12, 0.46, 0, 3.0, 0);
-          s.at(0, 0, 0, 0.42, () => {
+          s.at(0, 0, 0, 0.82, () => {
             s.dye(steel).box(0.36, 0.38, 0.4, 0.02, 3.12, 0.3);
             panel(s, "#bfe8f7", 0.02, 3.2, 0.5, 0.28, 0.22);
             lattice([-2.6, 3.36, 0], [1.05, 3.36, 0], 0.13, 12, 0.045);
             s.dye(steel).beam([-0.1, 3.44, 0], [0, 4.0, 0], 0.07).beam([0.1, 3.44, 0], [0, 4.0, 0], 0.07);
             s.dye(INK).beam([0, 3.98, 0], [-1.95, 3.5, 0], 0.025).beam([0, 3.98, 0], [0.95, 3.5, 0], 0.025);
             s.dye("#a9a294").box(0.42, 0.42, 0.4, 0.86, 2.9, 0);
-            s.dye(INK).box(0.24, 0.1, 0.3, -1.4, 3.14, 0).beam([-1.4, 3.14, 0], [-1.4, 2.68, 0], 0.025).beam([-1.4, 2.7, 0], [-1.72, 2.42, 0], 0.02).beam([-1.4, 2.7, 0], [-1.08, 2.42, 0], 0.02);
-            // A clapperboard, open.
-            s.at(-1.4, 1.5, 0, -0.42, () => {
-              s.dye(INK).box(1.1, 0.7, 0.1, 0, 0, 0);
-              for (const y of [0.15, 0.36]) panel(s, "#f4f4f4", 0, y, 0.05, 0.92, 0.03);
-              for (const x of [-0.15, 0.15]) panel(s, "#f4f4f4", x, 0.15, 0.05, 0.03, 0.22);
-              for (let i = 0; i < 5; i += 1) {
-                const [x0, x1] = [-0.55 + i * 0.22, -0.33 + i * 0.22];
-                s.dye(i % 2 ? INK : WHITE).box(0.22, 0.14, 0.12, (x0 + x1) / 2, 0.7, 0);
-                const lift = (x: number) => 0.86 + (x + 0.55) * 0.3;
-                s.dye(i % 2 ? WHITE : INK);
-                for (const m of [1, -1]) {
-                  const [a, b] = m > 0 ? [x0, x1] : [x1, x0];
-                  s.quad([a, lift(a), 0.06 * m], [b, lift(b), 0.06 * m], [b, lift(b) + 0.15, 0.06 * m], [a, lift(a) + 0.15, 0.06 * m]);
-                }
-                s.quad([x0, lift(x0) + 0.15, 0.06], [x1, lift(x1) + 0.15, 0.06], [x1, lift(x1) + 0.15, -0.06], [x0, lift(x0) + 0.15, -0.06]);
-              }
-            });
+            s.dye(INK).box(0.24, 0.1, 0.3, -1.89, 3.14, 0);
           });
         });
       });
+      // The screen it is lowering into place.
+      s.dye(INK).beam([0.3, 3.16, 0.7], [0.3, 2.86, 0.66], 0.03).beam([0.3, 2.88, 0.66], [-0.75, 2.4, 0.63], 0.025).beam([0.3, 2.88, 0.66], [1.35, 2.4, 0.63], 0.025);
       // Keep out, for now.
       for (const [x, z, turn] of [[-1.75, 1.35, 0.12], [1.75, 1.1, -0.2]] as const) s.at(x, 0, z, turn, () => {
         for (const m of [-0.5, 0.5]) s.dye("#8d5f3f").box(0.07, 0.62, 0.07, m, 0.02, 0).box(0.07, 0.05, 0.42, m, 0.02, 0);
@@ -470,7 +516,7 @@ const SITES: Record<string, Site> = {
   },
   // Waverley Cemetery, on the cliffs. Every stone is the colour of an old project.
   "project-graveyard": {
-    at: [48.4, 53.0], room: 3.4, colour: "#ff5b8a", part: "stripes", spot: [0.4, 2.6], drop: [0, 4.4, -1.0],
+    at: [48.4, 53.0], room: 3.4, colour: "#ff5b8a", parts: ["stripes"], spot: [0.4, 2.6], drop: [0, 4.4, -1.0],
     board: { x: 0, z: -1.15, w: 4.4, h: 2.48, up: 0.4 },
     draw: () => {},
   },
@@ -508,14 +554,19 @@ export function buildPlaces(stops: StopInfo[], stones: string[]): { places: Plac
     const out = ([a, b]: readonly [number, number]) => ({ x: x + a * c + b * d, z: z - a * d + b * c });
     const hang = out([site.drop[0], site.drop[2]]);
     return {
-      stop, x, z, room: site.room, colour: site.colour, part: site.part, spot: out(site.spot), drop: [hang.x, site.drop[1], hang.z],
-      board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, ...site.board } : undefined,
+      stop, x, z, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: [hang.x, site.drop[1], hang.z],
+      board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, hung: false, ...site.board } : undefined,
       draw: (s) => { site.draw(s, stop); if (stop.id === "project-graveyard") graves(s, stones); },
       pictured: stop.id in SITES,
     };
   });
   const plan: Plan = {
-    clear: [...places.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })), { x: LOOKOUT.x, z: LOOKOUT.z + 0.4, r: 2.2 }],
+    clear: [
+      ...places.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })),
+      // Nothing between the camera and whoever has stopped there.
+      ...places.map(({ x, z, room }) => ({ x: x - 0.5 * c + (room + 1.7) * d, z: z + 0.5 * d + (room + 1.7) * c, r: 2 })),
+      { x: LOOKOUT.x, z: LOOKOUT.z + 0.4, r: 2.2 },
+    ],
     draw: (s, ground) => places.forEach(({ x, z, room, board, colour, draw }, i) => {
       s.at(x, ground.height(x, z), z, YAW, () => {
         puddle(s, colour, room, i * 1.7);

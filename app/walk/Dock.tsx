@@ -17,7 +17,7 @@ export default function Dock({ pins, seen, goal, onPick }: { pins: Pin[]; seen: 
       {pins.map((p, i) => (
         <li key={p.id}>
           <button aria-label={`Go to ${p.title}`} data-on={i === goal} data-seen={seen.includes(p.id)} style={{ "--c": p.colour } as React.CSSProperties} onClick={() => onPick(i)}>
-            {p.cutout
+            {!seen.includes(p.id) && i !== goal ? <b className={styles.what}>?</b> : p.cutout
               ? <Image className={styles.cutout} src={p.cutout} alt="" width={100} height={100} unoptimized draggable={false} />
               : <span className={styles.round}>{p.image && <Image src={p.image} alt="" width={96} height={96} draggable={false} />}</span>}
           </button>

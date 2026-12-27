@@ -18,17 +18,24 @@ import { WAYS, type Way, type WayId } from "./ways";
 /** A finger or the mouse being dragged: where it began, where it is, and how hard it is pushing. */
 export type Stick = { x0: number; y0: number; x: number; y: number; kind: "steer" | "dash" | "pull" };
 
+/** What a visitor can do, in the order the first visit teaches it. */
+export type Skill = "look" | "walk" | "leap" | "open";
+
 export type Hooks = {
   /** Arrived at a place, or left it (-1). */
   near: (place: number) => void;
   /** Places visited so far. */
   seen: (ids: string[]) => void;
-  /** Called every frame with where they are. */
-  move: (x: number, z: number) => void;
+  /** Called every frame with where they are, and which way the camera looks. */
+  move: (x: number, z: number, yaw: number) => void;
+  /** The visitor has just done one of the things there are to learn. */
+  did: (what: Skill) => void;
   /** The visitor has worked out how to move. */
   moved: () => void;
-  /** Tapped the place they are already standing at. */
-  pick: (place: number) => void;
+  /** Going in through a place's screen. In between, their eyes shut for a moment. */
+  dive: (place: number, stage: "going" | "blink" | "in" | "out") => void;
+  /** Where on the page the screen of the place they are at is, or null. */
+  screen: (at: { x: number; y: number; w: number; h: number } | null) => void;
   /** Everything has been seen and the fireworks have begun. */
   party: () => void;
   /** Someone is dragging, or has let go. */
@@ -39,9 +46,13 @@ export type Hooks = {
   go: (id: string) => void;
 };
 
+/** The mouse, or a finger: on a touch screen one of them walks and the other turns the camera. */
+type Finger = { x: number; y: number; x0: number; y0: number; at: number; touch: boolean; moved: boolean; /** The left button, or a finger. */ main: boolean; steer: boolean };
 type Spot = { x: number; z: number };
 type Wish = { x: number; z: number; far: number };
 type Arc = { to: THREE.Vector3; peak: number; time: number };
+/** On the way in through a screen, or back out of it, in seconds. */
+type Dive = { place: number; t: number; out: boolean; shut: boolean; on: boolean };
 type Hop = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; time: number; h: number; /** Part of a sprint. */ quick: boolean };
 export type Saved = { seen: string[]; walked: number; at: [number, number] };
 
@@ -69,6 +80,8 @@ const SIGHTS: [number, number][] = [[4.6, 3.8], [-3.6, -6], [-5.4, 25.9], [-4.4,
 const PRINTS = 44;
 /** How far a kangaroo turns when it stands, so that all of it shows and its head is clear of its rider. */
 const SIDE_ON = 0.95;
+/** Seconds from wherever the camera is to their eyes, from there through the screen, and all the way back. And how wide they see. */
+const EYES = { reach: 0.86, through: 1.05, back: 0.95, fov: 68 };
 /** The camera for the last picture, on a wide screen and a tall one: how far to their right, how high, how far back, and how many degrees down. */
 const POSTCARD = {
   foot: [[-3.4, 4.15, 12.4, 6], [-0.5, 4.8, 13.8, 5.5]],
@@ -87,7 +100,7 @@ export class Walk {
   private camera = new THREE.PerspectiveCamera(42, 1, 0.4, 600);
   private style: StyleDef;
   private who = new THREE.Vector4();
-  private sheets: { mesh: THREE.Mesh; material: THREE.ShaderMaterial }[] = [];
+  private sheets: { place: number; mesh: THREE.Mesh; material: THREE.ShaderMaterial }[] = [];
   private drops: THREE.Mesh[] = [];
   private bits: { mesh: THREE.Mesh; v: THREE.Vector3; life: number; size: number }[] = [];
   private prints: { mesh: THREE.Mesh; age: number[]; at: [x: number, y: number, z: number, r: number, yaw: number, long: number][]; next: number };
@@ -113,18 +126,33 @@ export class Walk {
   private hop: Hop | null = null;
   private leap: (Arc & { from: THREE.Vector3; t: number; /** Dropped, not jumped. */ fall?: boolean }) | null = null;
   private gift: { place: number; t: number } | null = null;
-  private target: (Spot & { best: number; idle: number; rush: boolean }) | null = null;
+  private target: (Spot & { best: number; idle: number; rush: boolean; /** Tapped, so there is a ring round it. */ shown?: boolean }) | null = null;
+  /** Where the mouse is pointing, and how they would fly there if it is too far to walk. */
+  private hover: { to: THREE.Vector3; place: number; peak: number; at: number } | null = null;
+  private dive: Dive | null = null;
+  /** The place whose screen they are to go into as soon as they get there. */
+  private wanted = -1;
   private near = -1;
   private seen = new Set<number>();
   private sights = new Set<number>();
   private walked = 0;
   private colour = new Map(PARTS.map((p) => [p, 0]));
 
-  private view = { x: 0, y: 0, z: 0, dist: 11, pitch: rad(24), turn: 0, tip: 0, zoom: 1, focus: 0, card: 0, right: 0, bottom: 0, intro: 1, rush: 0, lean: 0, leaning: 0 };
+  private view = { x: 0, y: 0, z: 0, dist: 11, pitch: rad(24), turn: 0, tip: 0, zoom: 1, focus: 0, card: 0, right: 0, bottom: 0, intro: 1, rush: 0, lean: 0, leaning: 0, tower: 0 };
   private inset = { right: 0, bottom: 0 };
   private keys = new Set<string>();
-  private pointers = new Map<number, { x: number; y: number; x0: number; y0: number; at: number; touch: boolean; moved: boolean; /** The left button, or a finger. */ main: boolean }>();
+  private pointers = new Map<number, Finger>();
   private pinch = 0;
+  /** The camera is coming round to the front of the place they are at, until the visitor turns it themselves. */
+  private square = false;
+  /** Which way that is, for the place they are at or on their way to. */
+  private front = 0;
+  /** Turned by the visitor since the person last moved, who then stays as they are to be looked at from all sides. */
+  private spun = false;
+  /** Keys that turn the camera, and how fast it is turning. */
+  private spin = { left: false, right: false, v: 0 };
+  /** What the visitor has worked out so far, and how close they are to the rest. */
+  private tried = { look: 0, walk: 0, known: new Set<Skill>() };
   private clock = { last: 0, now: 0 };
   private ratio = 1;
   private gaps: number[] = [];
@@ -151,12 +179,12 @@ export class Walk {
     this.style = { ...INK, id: "walk", sun: { up: 42, bearing: 75 }, glsl: `#define WALKER\n${INK.glsl}`, uniforms: { uWho: { value: this.who }, uRings: { value: this.rings } } };
     host.appendChild(this.painter.renderer.domElement);
     this.camera.layers.enable(1);
-    const scarf = places.find((p) => p.part === "pet")?.colour ?? "#12b5ab";
+    const scarf = places.find((p) => p.parts.includes("pet"))?.colour ?? "#12b5ab";
     this.pet = new Pet(scarf);
     this.mount = new Mount(scarf);
     this.city.group.add(this.person.group, this.pet.group, this.mount.group, this.aim.group);
 
-    places.forEach((p) => {
+    places.forEach((p, place) => {
       this.drops.push(this.seenOnly(drop(p.colour)));
       if (!p.board) return;
       const { w, h, up, turn } = p.board;
@@ -169,7 +197,7 @@ export class Walk {
       mesh.rotation.y = YAW + turn;
       mesh.translateZ(0.012);
       this.painter.sheets.add(mesh);
-      this.sheets.push({ mesh, material });
+      this.sheets.push({ place, mesh, material });
     });
 
     this.fireworks = new Fireworks(places.map((p) => p.colour), this.painter.uniforms.tD, new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW)));
@@ -238,10 +266,73 @@ export class Walk {
     const far = Math.hypot(to.x - m.x, to.z - m.z);
     this.target = null;
     this.hop = null;
+    this.wanted = -1;
     this.drop();
     this.touched();
     if (far < 0.6) { this.near = -2; return; }
+    // On the way to a place the camera comes round to the front of it.
+    this.square = known;
+    if (known) this.front = this.places[this.spots.findIndex((p) => p.x === to.x && p.z === to.z)]?.face ?? 0;
     this.launch(this.arc(known ? to : this.clear(to)));
+  }
+
+  /** Go in through a place's screen, after a leap if it is not the place they are at. */
+  open(i: number) {
+    if (this.dive || !this.places[i]) return;
+    if (this.near !== i) this.fly(this.spots[i], true);
+    this.wanted = i;
+  }
+
+  /** Already inside, for someone who came straight to a place's website. */
+  within(i: number) {
+    const [m, spot] = [this.me, this.spots[i]];
+    if (!spot || !this.screen(i)) return;
+    this.view.intro = 1;
+    this.moved = true;
+    this.target = this.hop = this.leap = null;
+    [m.x, m.z] = [spot.x, spot.z];
+    m.y = this.huge ? this.bed(m.x, m.z) : this.ground.under(m.x, m.z, 9);
+    m.afloat = false;
+    this.arrive(0);
+    this.view.turn = this.front;
+    this.settle();
+    this.dive = { place: i, t: 99, out: false, shut: true, on: true };
+    this.look(0);
+    this.draw(0);
+    this.rest(true);
+  }
+
+  /** Come back out of the screen, and maybe go straight on to another place. */
+  leave(next?: string) {
+    const d = this.dive;
+    if (!d) return;
+    this.rest(false);
+    this.dive = { ...d, t: this.calm ? 99 : 0, out: true };
+    this.after = next ?? null;
+  }
+  private after: string | null = null;
+
+  /** Turn the camera. From then on it looks that way, and forward is that way too. */
+  turn(by: number, tip = 0) {
+    const v = this.view;
+    v.turn += by;
+    v.tip = clamp(v.tip + tip, -0.3, 0.8);
+    this.square = false;
+    this.spun = true;
+    this.wake = Math.max(this.wake, 20);
+    this.tried.look += Math.abs(by);
+    if (this.tried.look > 0.6) this.learnt("look");
+  }
+
+  private learnt(what: Skill) {
+    if (this.tried.known.has(what)) return;
+    this.tried.known.add(what);
+    this.hooks.did(what);
+  }
+
+  /** Begin the lesson again. */
+  lesson() {
+    this.tried = { look: 0, walk: 0, known: new Set() };
   }
 
   private launch(arc: Arc) {
@@ -290,8 +381,10 @@ export class Walk {
     this.drop();
     this.hop = this.target = this.gift = null;
     this.moved = false;
-    this.left = -1;
-    Object.assign(this.view, { intro: 1, zoom: 1, turn: 0, tip: 0 });
+    this.left = this.wanted = -1;
+    Object.assign(this.view, { intro: 1, zoom: 1 });
+    this.square = true;
+    this.front = this.places[at]?.face ?? 0;
     // One jump, growing or shrinking on the way, to somewhere that suits them now.
     const to = at >= 0 ? this.spots[at] : id === "swipe" ? this.closest() : this.huge ? m : this.clear(m);
     this.launch({ ...this.arc(to), peak: 1.7 * big + 0.8, time: 0.72 });
@@ -319,6 +412,21 @@ export class Walk {
     this.hooks.seen([]);
     this.fly(this.outset, true);
     this.moved = false;
+  }
+
+  /** Everything they had before they started again. */
+  restore(old: Saved) {
+    this.walked = old.walked;
+    old.seen.forEach((id) => {
+      const i = this.places.findIndex((p) => p.stop.id === id);
+      if (i < 0) return;
+      this.seen.add(i);
+      this.drops[i].visible = false;
+    });
+    this.gift = null;
+    this.wipe = true;
+    this.touched();
+    this.hooks.seen(this.saved.seen);
   }
 
   // ---- Picked up off the map ----
@@ -367,6 +475,9 @@ export class Walk {
   celebrate() {
     this.show = { stage: "fly", t: 0 };
     this.fly(LOOKOUT);
+    // The fireworks are over the Bridge, so that is the way to look.
+    this.square = true;
+    this.front = 0;
     // Already there: straight to the show.
     if (!this.leap) this.watchShow();
   }
@@ -473,11 +584,10 @@ export class Walk {
     return TALL * this.grow.size + 0.9 * this.me.ride;
   }
 
-  /** The finger that is steering, unless dragging means something else here. */
+  /** The finger that is steering. */
   private get thumb() {
-    if (this.pointers.size !== 1 || this.id === "sling" || this.id === "swipe") return null;
-    const [p] = this.pointers.values();
-    return p.touch && p.moved ? p : null;
+    for (const p of this.pointers.values()) if (p.steer && p.moved) return p;
+    return null;
   }
 
   /** Is someone holding a key, or dragging a finger? */
@@ -602,12 +712,17 @@ export class Walk {
     m.look += ((facing ? clamp(swing(m.yaw, YAW + this.view.turn), -0.9, 0.9) : 0) - m.look) * soft(dt, 6);
     this.jolt *= 1 - soft(dt, 7);
     this.ripple(dt);
+    const s = this.spin;
+    s.v += ((+s.left - +s.right) * 2 - s.v) * soft(dt, 9);
+    if (Math.abs(s.v) > 0.02) this.turn(s.v * dt);
 
     if (this.view.intro < 1) {
       // Anyone already pressing something would rather get going.
       this.view.intro = Math.min(1, this.view.intro + dt / (this.keys.size || this.pointers.size ? 0.9 : 3.1));
     } else if (this.held) {
       this.dangle(dt, this.held);
+    } else if (this.dive) {
+      this.pass(dt, this.dive);
     } else if (this.leap) {
       const l = this.leap;
       l.t = Math.min(1, l.t + dt / l.time);
@@ -646,20 +761,26 @@ export class Walk {
       else {
         m.run = 0;
         m.still += dt;
-        // Turn round to face whoever is watching.
-        if (m.still > 0.5) m.goal = YAW + this.view.turn + (this.id === "roo" ? SIDE_ON : this.near >= 0 ? -0.1 : 0.25);
+        // Turn round to face whoever is watching, but not after them as they look round.
+        if (m.still > 0.5 && !this.spun) m.goal = YAW + this.view.turn + (this.id === "roo" ? SIDE_ON : this.near >= 0 ? -0.1 : 0.25);
       }
     }
     const far = Math.hypot(m.x - x0, m.z - z0);
     if (far > 0) m.still = 0;
     if (!this.leap) this.walked += far;
+    if (far > 0) this.spun = false;
+    if (far > 0 && !this.leap && (this.keys.size || this.thumb)) {
+      this.tried.walk += far;
+      if (this.tried.walk > 5 * this.way.size) this.learnt("walk");
+    }
     m.vx += (((m.x - x0) / dt) - m.vx) * soft(dt, 4);
     m.vz += (((m.z - z0) / dt) - m.vz) * soft(dt, 4);
     m.boat += ((m.afloat ? 1 : 0) - m.boat) * soft(dt, m.afloat ? 12 : 9);
     this.watch(dt);
     this.arrive(dt);
+    this.enter();
     this.colours(dt);
-    this.finale(dt);
+    if (!this.dive) this.finale(dt);
     // One this big would stand in front of the place, so it waits behind, next to them.
     const at = this.leap ? null : this.places[this.near];
     if (!this.posed) this.pet.mark = this.huge && at ? { ...beside(at, -3.4, -at.room - 0.5), joy: false } : null;
@@ -672,6 +793,27 @@ export class Walk {
       b.mesh.scale.setScalar(Math.max(0.01, Math.min(1, b.life * 1.6)) * b.size);
       b.mesh.visible = b.life > 0;
     }
+  }
+
+  /** On the way through a screen: they turn to look at it, and the camera does the rest. */
+  private pass(dt: number, d: Dive) {
+    const m = this.me;
+    const before = d.t;
+    d.t += dt;
+    m.still += dt;
+    m.run = 0;
+    if (!d.out) {
+      const { b } = this.screen(d.place)!;
+      m.goal = Math.atan2(b.x - m.x, b.z - m.z);
+      if (before < EYES.reach - 0.16 && d.t >= EYES.reach - 0.16) this.hooks.dive(d.place, "blink");
+      if (!d.on && d.t >= EYES.reach + EYES.through) { d.on = true; this.hooks.dive(d.place, "in"); }
+      return;
+    }
+    if (d.t < EYES.back) return;
+    this.dive = null;
+    this.square = true;
+    this.hooks.dive(d.place, "out");
+    if (this.after) this.go(this.after);
   }
 
   private start(wish: Wish | null) {
@@ -833,6 +975,7 @@ export class Walk {
       if (best !== this.near) {
         if (this.near >= 0) this.left = this.near;
         this.near = best;
+        if (best >= 0) { this.square = true; this.front = this.places[best].face; }
         this.hooks.near(best);
       }
       if (best >= 0 && !this.seen.has(best) && !this.gift) this.gift = { place: best, t: 0 };
@@ -854,6 +997,41 @@ export class Walk {
         if (this.seen.size === this.places.length) this.show = { stage: "wait", t: 0 };
       }
     }
+  }
+
+  /** On through the screen, once they are standing in front of it and any paint has landed. */
+  private enter() {
+    const i = this.wanted;
+    if (i < 0) return;
+    if (this.steering) { this.wanted = -1; return; }
+    if (this.near !== i || this.dive || this.leap || this.hop || this.gift || this.view.intro < 1) return;
+    if (this.bits[0].life > 0.25 || !this.screen(i)) return;
+    this.wanted = -1;
+    this.target = null;
+    this.keys.clear();
+    this.pointers.clear();
+    this.hooks.stick(null);
+    this.learnt("open");
+    this.dive = { place: i, t: this.calm ? 99 : 0, out: false, shut: false, on: false };
+    this.hooks.dive(i, "going");
+  }
+
+  /** A place's screen: its middle, the way it faces, and how big it is. */
+  private screen(place: number) {
+    const mesh = this.sheets.find((s) => s.place === place)?.mesh;
+    if (!mesh) return null;
+    const { width: w, height: h } = (mesh.geometry as THREE.PlaneGeometry).parameters;
+    return { b: mesh.position, n: new THREE.Vector3(Math.sin(mesh.rotation.y), 0, Math.cos(mesh.rotation.y)), w, h };
+  }
+
+  /** The point between their eyes, or a little above it on a kangaroo, to see over its ears. */
+  private eyes() {
+    const m = this.me;
+    const { size } = this.grow;
+    const { up, on } = this.mount.seat();
+    const r = m.ride;
+    const ahead = on * r + 0.16 * size;
+    return new THREE.Vector3(m.x + Math.sin(m.yaw) * ahead, m.y + (up + 0.5) * r + 0.94 * size, m.z + Math.cos(m.yaw) * ahead);
   }
 
   /** Drops of something flying up and out from a point. */
@@ -889,7 +1067,7 @@ export class Walk {
   private colours(dt: number) {
     const all = this.seen.size === this.places.length;
     const wash = clamp(this.walked / 260 + this.sights.size * 0.1, 0, 1) * WASH;
-    const done = new Set([...this.seen].map((i) => this.places[i].part));
+    const done = new Set([...this.seen].flatMap((i) => this.places[i].parts));
     for (const part of PARTS) {
       const goal = all || done.has(part) ? 1 : wash;
       const now = this.colour.get(part)!;
@@ -929,13 +1107,20 @@ export class Walk {
     const tall = w / h < 0.9;
     const { size } = this.grow;
     const big = this.huge;
-    const fov = (tall ? 52 : 40) + 5 * v.rush;
     const place = this.near >= 0 ? this.places[this.near] : null;
     const paused = place && !this.steering ? 1 : 0;
     v.focus += (paused - v.focus) * soft(dt, paused ? 2.6 : 3.5);
+    // A tower is looked up at, from close by.
+    const tower = place ? clamp((place.high - 6) / 3.5, 0, 1) * ease(clamp(v.focus, 0, 1)) : 0;
+    v.tower += (tower - v.tower) * soft(dt, 6);
+    const fov = (tall ? 52 : 40) + 5 * v.rush + (tall ? 10 : 18) * v.tower;
     v.rush += (m.dash - v.rush) * soft(dt, 2.4);
-    const busy = Math.hypot(m.vx, m.vz) > 1.5;
-    if (busy && !this.pointers.size) { v.turn *= 1 - soft(dt, 1.1); v.tip *= 1 - soft(dt, 1.1); }
+    // The camera stays where the visitor has turned it. Only a place turns it, to show its front to someone who has stopped there.
+    if (this.square && (paused || this.leap || this.show)) {
+      const k = soft(dt, this.leap ? 2 : 2.8);
+      v.turn += swing(v.turn, this.front) * k;
+      v.tip -= v.tip * k;
+    }
     v.right += (this.inset.right - v.right) * soft(dt, 6);
     v.bottom += (this.inset.bottom - v.bottom) * soft(dt, 6);
 
@@ -961,7 +1146,7 @@ export class Walk {
     if (place) {
       const f = ease(clamp(v.focus, 0, 1));
       const spot = this.spots[this.near];
-      const y = this.city.height(place.x, place.z) + (big ? 2.7 : tall ? 1.9 : this.id === "roo" ? 1.3 : 1.55);
+      const y = this.city.height(place.x, place.z) + Math.max(big ? 2.7 : tall ? 1.9 : this.id === "roo" ? 1.3 : 1.55, place.high / 2 - 0.7);
       let [cx, cz, wide] = [place.x * 0.72 + spot.x * 0.28, place.z * 0.72 + spot.z * 0.28, big ? 8 : 6.3];
       if (this.id === "roo") {
         // From the tail on one side to the far end of the board on the other.
@@ -971,10 +1156,10 @@ export class Walk {
         wide = end - from + 0.8;
         ({ x: cx, z: cz } = beside(place, (from + end) / 2, on * 0.28));
       }
-      const reach = Math.max(tall ? 0 : big ? 14.5 : this.id === "roo" ? 10.4 : 8.4, wide / (2 * wideness), (big ? 9 : 6) / (2 * tallness)) * v.zoom;
+      const reach = Math.max(tall ? 0 : big ? 14.5 : this.id === "roo" ? 10.4 : 8.4, wide / (2 * wideness), Math.max(big ? 9 : 6, place.high + 1) / (2 * tallness)) * v.zoom;
       [tx, ty, tz] = [tx + (cx - tx) * f, ty + (y - ty) * f, tz + (cz - tz) * f];
       dist += (reach - dist) * f;
-      pitch += (rad(tall ? 24 : 19) + v.tip - pitch) * f;
+      pitch += (rad((tall ? 24 : 19) - 9 * v.tower) + v.tip - pitch) * f;
     }
     if (!this.moved && !this.seen.size && this.places.length) {
       // Until the first step, show where to go: them on one side and the first place on the other.
@@ -1027,10 +1212,46 @@ export class Walk {
     if (this.jolt > 0.01) ey += this.jolt * Math.sin(this.clock.now * 55) * 0.5;
     c.position.set(ex + Math.sin(side) * Math.cos(tilt) * far, ey + Math.sin(tilt) * far, ez + Math.cos(side) * Math.cos(tilt) * far);
     c.up.copy(UP);
-    c.lookAt(ex, ey, ez);
-    c.fov = fov;
+    c.near = this.dive ? 0.06 : 0.4;
     c.aspect = w / h;
-    c.setViewOffset(w, h, v.right / 2, v.bottom / 2, w, h);
+    const aim = new THREE.Vector3(ex, ey, ez);
+    const [wide, off] = this.dive ? this.through(this.dive, aim, fov, w / h) : [fov, 1];
+    c.fov = wide;
+    c.lookAt(aim);
+    c.setViewOffset(w, h, (v.right / 2) * off, (v.bottom / 2) * off, w, h);
+  }
+
+  /** The camera's way to a screen: round behind their head, a blink, and then what they see, closer and closer. Moves the camera and what it looks at, and gives how wide it sees and how much of the page is in its way. */
+  private through(d: Dive, aim: THREE.Vector3, fov: number, aspect: number): [fov: number, off: number] {
+    const c = this.camera;
+    const { b, n, w, h } = this.screen(d.place)!;
+    // Close enough for the picture to fill the page, whatever shape that is.
+    const t = Math.tan(rad(EYES.fov / 2));
+    const end = b.clone().addScaledVector(n, Math.min(h / 2 / t, w / 2 / (t * aspect)) * 0.96);
+    if (d.out) {
+      const e = ease(clamp(d.t / EYES.back, 0, 1));
+      c.position.lerpVectors(end, c.position, e);
+      aim.lerpVectors(b, aim, e);
+      return [EYES.fov + (fov - EYES.fov) * e, e];
+    }
+    const eye = this.eyes();
+    if (d.t < EYES.reach) {
+      const e = ease(d.t / EYES.reach);
+      const back = eye.clone().sub(b).setY(0).normalize().multiplyScalar(1.7 * this.grow.size).add(eye);
+      back.y += 0.5 * this.grow.size;
+      c.position.lerp(back, e);
+      aim.lerp(b, Math.min(1, e * 1.25));
+      return [fov + (EYES.fov - fov) * e * 0.5, 1 - e];
+    }
+    d.shut = true;
+    // A moment to look, then forward, faster and faster.
+    const k = clamp((d.t - EYES.reach) / EYES.through, 0, 1);
+    const e = clamp((k - 0.26) / 0.74, 0, 1) ** 2.2;
+    c.position.lerpVectors(eye, end, e);
+    // Over the kangaroo's ears before coming down.
+    c.position.y = eye.y + (end.y - eye.y) * e * e;
+    aim.copy(b);
+    return [EYES.fov, 0];
   }
 
   private draw(dt: number) {
@@ -1077,6 +1298,8 @@ export class Walk {
     this.painter.press[0].set(m.x, m.y, m.z, flat);
     const { x: px, y: py, z: pz } = this.pet.group.position;
     this.painter.press[1].set(px, py, pz, this.pet.size > 0.5 ? flat * 0.7 : 0);
+    // Seen through their own eyes, they are not in the picture.
+    if (this.dive?.shut && !this.dive.out) g.visible = false;
     this.point(dt);
 
     this.drops.forEach((mesh, i) => {
@@ -1101,7 +1324,25 @@ export class Walk {
     if (!this.calm) sail(this.city.boats, now);
     this.fireworks.draw(now, this.painter.renderer.domElement, this.ratio, this.camera.aspect * (1 - v.right / (this.host.clientWidth || 1)));
     this.painter.render(this.style, this.camera, now, dt);
-    this.hooks.move(m.x, m.z);
+    this.hooks.move(m.x, m.z, YAW + v.turn);
+    this.hooks.screen(this.framed());
+  }
+
+  /** Where the screen of the place they are at is on the page, once the camera has settled on it. */
+  private framed() {
+    const s = this.near >= 0 && !this.dive && !this.leap && !this.gift && !this.held && this.view.focus > 0.55 && !this.show ? this.screen(this.near) : null;
+    if (!s) return null;
+    const c = this.camera;
+    const facing = c.position.clone().sub(s.b).dot(s.n);
+    if (facing < 0.6) return null;
+    const { clientWidth: w, clientHeight: h } = this.host;
+    c.updateMatrixWorld();
+    const [side, up] = [new THREE.Vector3(s.n.z, 0, -s.n.x), UP];
+    const [x0, y0, x1, y1] = [-1, 1].flatMap((k) => {
+      const p = s.b.clone().addScaledVector(side, (k * s.w) / 2).addScaledVector(up, (-k * s.h) / 2).project(c);
+      return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+    });
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
   }
 
   /** Show where the slingshot, or whoever is holding them, would put them down. */
@@ -1114,7 +1355,18 @@ export class Walk {
     else if (this.held) {
       const { to, place } = this.under(this.held);
       show(to, place, null);
-    } else this.aim.hide();
+    } else {
+      // A ring where they are about to come down, or have been asked to walk to.
+      const ring = (to: THREE.Vector3, place: number) =>
+        this.aim.mark(new THREE.Vector3(to.x, Math.max(0, to.y), to.z), place >= 0 ? this.places[place].colour : "#ffc62e", size * 0.8, this.clock.now, dt || 1 / 60);
+      const { leap, target, hover } = this;
+      if (leap && !leap.fall && leap.t > 0.04) ring(leap.to, this.spots.findIndex((s) => Math.hypot(s.x - leap.to.x, s.z - leap.to.z) < 0.1));
+      else if (target?.shown) ring(new THREE.Vector3(target.x, this.huge ? this.bed(target.x, target.z) : this.ground.under(target.x, target.z, 9), target.z), -1);
+      else if (hover && this.clock.now - hover.at < 1.3 && !this.hop && !this.steering && !this.dive) {
+        if (hover.peak > 0) show(hover.to, hover.place, hover.peak);
+        else ring(hover.to, hover.place);
+      } else this.aim.hide();
+    }
   }
 
   /** Footprints open quickly, then slowly dry up. */
@@ -1144,7 +1396,7 @@ export class Walk {
     if (this.resting) return;
     const gap = now - this.clock.last;
     const m = this.me;
-    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || !!this.held || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0 || this.fireworks.on;
+    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || !!this.held || !!this.dive || (!!this.hover && this.clock.now - this.hover.at < 1.5) || Math.abs(this.spin.v) > 0.02 || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0 || this.fireworks.on;
     // Boats, water and breathing only need half the frames.
     if (gap < (busy ? 7 : 31)) return;
     this.clock.last = now;
@@ -1194,7 +1446,11 @@ export class Walk {
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
       this.shift = e.shiftKey;
-      if (this.resting || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (this.resting || this.dive || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Straight in through the screen in front of them.
+      if (key === "enter" && this.near >= 0 && !(e.target instanceof HTMLElement && e.target.closest("button, a"))) this.open(this.near);
+      if (key === "q") this.spin.left = true;
+      if (key === "e") this.spin.right = true;
       const move = ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key);
       // Space still presses a button that has the keyboard's attention.
       const jump = key === " " && !(e.target instanceof HTMLElement && e.target.closest("button, a"));
@@ -1206,27 +1462,45 @@ export class Walk {
       }
       this.keys.add(key);
     }, { signal });
-    window.addEventListener("keyup", (e) => { this.shift = e.shiftKey; this.keys.delete(e.key.toLowerCase()); }, { signal });
-    const drop = () => { this.keys.clear(); this.pointers.clear(); this.shift = false; this.sling = null; this.hooks.stick(null); };
+    window.addEventListener("keyup", (e) => {
+      const key = e.key.toLowerCase();
+      this.shift = e.shiftKey;
+      this.keys.delete(key);
+      if (key === "q") this.spin.left = false;
+      if (key === "e") this.spin.right = false;
+    }, { signal });
+    const drop = () => { this.keys.clear(); this.pointers.clear(); this.shift = this.spin.left = this.spin.right = false; this.sling = null; this.hooks.stick(null); };
     window.addEventListener("blur", drop, { signal });
 
     el.addEventListener("pointerdown", (e) => {
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: e.timeStamp, touch: e.pointerType !== "mouse", moved: false, main: e.button === 0 });
+      const touch = e.pointerType !== "mouse";
+      const box = el.getBoundingClientRect();
+      const others = [...this.pointers.values()];
+      // On a touch screen the thumb on the left walks, and any other finger turns the camera.
+      const steer = touch && this.id !== "sling" && this.id !== "swipe" && !others.some((p) => p.steer)
+        && e.clientX - box.left < box.width * 0.5 && e.clientY - box.top > box.height * 0.36;
+      // Two fingers put down together are for zooming, wherever they are.
+      const first = others[0];
+      const both = !!first && others.length === 1 && !first.moved && e.timeStamp - first.at < 220;
+      if (both) first.steer = false;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: e.timeStamp, touch, moved: false, main: e.button === 0, steer: steer && !both });
       el.setPointerCapture(e.pointerId);
       this.pinch = 0;
+      this.hover = null;
     }, { signal });
     el.addEventListener("pointermove", (e) => {
       const p = this.pointers.get(e.pointerId);
       if (!p) {
-        if (e.pointerType === "mouse") el.style.cursor = this.over(e) ? "pointer" : "grab";
+        if (e.pointerType === "mouse") this.pointAt(e);
         return;
       }
       const [dx, dy] = [e.clientX - p.x, e.clientY - p.y];
       [p.x, p.y] = [e.clientX, e.clientY];
       if (Math.hypot(p.x - p.x0, p.y - p.y0) > 9) p.moved = true;
-      if (this.pointers.size === 2) {
+      const eyes = [...this.pointers.values()].filter((q) => !q.steer);
+      if (!p.steer && eyes.length === 2) {
         // Two fingers: closer or further.
-        const [a, b] = [...this.pointers.values()];
+        const [a, b] = eyes;
         const span = Math.hypot(a.x - b.x, a.y - b.y);
         if (this.pinch) this.view.zoom = clamp((this.view.zoom * this.pinch) / span, 0.62, 2.4);
         this.pinch = span;
@@ -1239,19 +1513,19 @@ export class Walk {
       const far = Math.hypot(x, y);
       if (this.id === "sling" && p.main) this.pull(p, x, y, far);
       else if (this.id === "swipe" && p.main) this.view.lean = clamp(-x / el.clientWidth, -0.5, 0.5);
-      else if (!p.touch) {
-        this.view.turn = clamp(this.view.turn - dx * 0.006, -2.6, 2.6);
-        this.view.tip = clamp(this.view.tip + dy * 0.004, -0.25, 0.7);
-      } else {
+      else if (!p.steer) this.turn(-dx * (p.touch ? 0.0078 : 0.006), dy * (p.touch ? 0.0052 : 0.004));
+      else {
         // The middle of the ring comes along, so turning round never takes a long way back.
         if (far > LEASH) { p.x0 += x * (1 - LEASH / far); p.y0 += y * (1 - LEASH / far); }
         this.hooks.stick({ x0: p.x0, y0: p.y0, x: p.x, y: p.y, kind: far > RUN ? "dash" : "steer" });
       }
     }, { signal });
+    el.addEventListener("pointerleave", () => { this.hover = null; }, { signal });
     const end = (e: PointerEvent) => {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
-      this.hooks.stick(null);
+      this.pinch = 0;
+      if (!this.thumb) this.hooks.stick(null);
       this.view.lean = 0;
       const { sling } = this;
       this.sling = null;
@@ -1276,7 +1550,9 @@ export class Walk {
         this.hooks.swipe(by > 0 ? 1 : -1);
         return;
       }
-      this.view.zoom = clamp(this.view.zoom * Math.exp(e.deltaY * 0.0012), 0.62, 2.4);
+      // Sideways on a trackpad looks round, up and down goes closer or further.
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) this.turn(-e.deltaX * 0.0042);
+      else this.view.zoom = clamp(this.view.zoom * Math.exp(e.deltaY * (e.ctrlKey ? 0.009 : 0.0012)), 0.62, 2.4);
       this.wake = 20;
     }, { signal, passive: false });
   }
@@ -1299,43 +1575,66 @@ export class Walk {
     this.sling = { ...this.arc(to), power, place: place === this.near ? -1 : place };
   }
 
-  /** The point in the city under the pointer. */
-  private pick(e: PointerEvent): Spot | null {
+  /** From the camera through the pointer. */
+  private ray(e: PointerEvent) {
     const box = this.painter.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     this.camera.updateMatrixWorld();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), this.camera);
+    return ray;
+  }
+
+  /** What is under the pointer: a point on the ground or on a roof, the place it belongs to, and whether that is the place's screen. */
+  private pick(e: PointerEvent): { at: Spot; place: number; screen: boolean } | null {
+    const ray = this.ray(e);
     const p = ray.ray.origin.clone();
     const d = ray.ray.direction;
-    if (d.y > -0.01) return null;
+    let at: Spot | null = null;
     for (let i = 0; i < 1600 && p.y > 0; i += 1) {
       p.addScaledVector(d, 0.12);
-      if (p.y <= Math.max(0, this.ground.top(p.x, p.z))) return { x: p.x, z: p.z };
+      if (p.y <= Math.max(0, this.ground.top(p.x, p.z))) { at = { x: p.x, z: p.z }; break; }
     }
-    return null;
-  }
-
-  private over(e: PointerEvent) {
-    const at = this.pick(e);
+    const [sheet] = ray.intersectObjects(this.sheets.map((s) => s.mesh), false);
+    // Nothing stands in front of it, apart from its own frame.
+    if (sheet && (!at || sheet.distance < p.distanceTo(ray.ray.origin) + 1)) {
+      return { at: { x: sheet.point.x, z: sheet.point.z }, place: this.sheets.find((s) => s.mesh === sheet.object)!.place, screen: true };
+    }
     if (!at) return null;
-    return this.places.find((p) => Math.hypot(at.x - p.x, at.z - p.z) < p.room * 0.95) ?? null;
+    const { x, z } = at;
+    return { at, place: this.places.findIndex((q) => Math.hypot(x - q.x, z - q.z) < q.room * 0.95), screen: false };
   }
 
-  private tap(e: PointerEvent) {
-    if (this.view.intro < 1 || this.leap) return;
-    const at = this.pick(e);
-    if (!at) return;
-    const place = this.over(e);
-    if (place && this.places[this.near] === place && this.ground.top(at.x, at.z) > this.city.height(at.x, at.z) + 0.12) {
-      this.hooks.pick(this.near);
-      return;
-    }
-    const known = !!place && this.places[this.near] !== place;
-    const to = known ? this.spots[this.places.indexOf(place)] : at;
+  /** With the mouse over the ground: show whether a click takes a step there or a leap. */
+  private pointAt(e: PointerEvent) {
+    const el = this.painter.renderer.domElement;
+    if (this.dive || this.leap || this.view.intro < 1) { this.hover = null; return; }
+    if (e.timeStamp - this.pointed < 24) return;
+    this.pointed = e.timeStamp;
+    const hit = this.pick(e);
+    el.style.cursor = hit && hit.place >= 0 ? "pointer" : "grab";
+    if (!hit || (hit.place >= 0 && hit.place === this.near) || this.id === "swipe") { this.hover = null; return; }
+    const to = hit.place >= 0 ? this.spots[hit.place] : hit.at;
     const far = Math.hypot(to.x - this.me.x, to.z - this.me.z);
-    if (this.id === "swipe" && known) this.hooks.go(place.stop.id);
-    else if (far > (this.way.hop.fast > 10 ? 75 : 34)) this.fly(to, known);
-    else this.target = { ...to, best: Infinity, idle: 0, rush: far > 12 * this.way.size };
+    const arc = this.arc(far > this.way.reach && hit.place < 0 ? this.clear(to) : to);
+    this.hover = { to: arc.to, place: hit.place, peak: far > this.way.reach ? arc.peak : 0, at: this.clock.now };
+  }
+  private pointed = 0;
+
+  /** Close by, they walk there. Any further and they leap. A screen lets them in. */
+  private tap(e: PointerEvent) {
+    if (this.view.intro < 1 || this.leap || this.dive) return;
+    const hit = this.pick(e);
+    if (!hit) return;
+    const { at, place, screen } = hit;
+    const here = place >= 0 && place === this.near;
+    // On the place they are at, the whole model counts as its screen.
+    if ((screen && this.id !== "swipe") || (here && this.ground.top(at.x, at.z) > this.city.height(at.x, at.z) + 0.12)) { this.open(place); return; }
+    const known = place >= 0 && !here;
+    const to = known ? this.spots[place] : at;
+    const far = Math.hypot(to.x - this.me.x, to.z - this.me.z);
+    if (this.id === "swipe" && known) this.hooks.go(this.places[place].stop.id);
+    else if (far > this.way.reach) { this.fly(to, known); this.learnt("leap"); }
+    else this.target = { ...to, best: Infinity, idle: 0, rush: false, shown: true };
   }
 
   dispose() {

@@ -1,15 +1,17 @@
 import { projectById, projectImageSrc, type Project, type ProjectLink } from "../data/projects";
+import siteData from "../data/site.json";
 import type { StopInfo } from "../explore/geography";
 import { oldProjects as archive } from "../explore/stops";
 import { stopInfo as shared } from "../sydney/stops";
 
 // The walk has the same places as /map, and one more for each of the newest
-// things. Those show for as long as one of their projects is on in Studio.
+// things. Those show for as long as one of their projects is on in Studio. The
+// name of each place, and the one line about it, are in Studio too, under Walk.
 
-type Extra = { id: string; title?: string; made: string[] };
+type Extra = { id: string; made: string[] };
 const NEWEST: Extra[] = [
-  { id: "signal-shelf", made: ["signal-shelf"] },
-  { id: "roblox", title: "Roblox games", made: ["last-harvest", "pack-town", "tasman-land", "story-videos"] },
+  { id: "signal-shelf", made: siteData.walk.side },
+  { id: "roblox", made: ["last-harvest", "pack-town", "tasman-land", "story-videos"] },
   { id: "studio-kit", made: ["studio-kit"] },
 ];
 const extra = NEWEST
@@ -27,18 +29,35 @@ export const picturesOf = (p: Project) =>
 /** The projects that share a place of their own. */
 export const madeAt = new Map<string, Project[]>(extra.map(({ id, made }) => [id, made]));
 
-const added = extra.map(({ id, title, made }): StopInfo => ({
+/** What is on the screen at a place, where that is not simply the pictures of its project. */
+const SCREENS: Record<string, string[]> = {
+  "quantium-work-experience": ["/walk/screen-quantium.webp"],
+  "studio-kit": ["/walk/screen-marketing.webp"],
+  "idea-aid": siteData.courses.slice(0, 1).map((course) => course.image),
+};
+const words = new Map(siteData.walk.places.map((p) => [p.id, p]));
+/** What it is called where there is little room. */
+export const shortOf = (id: string) => words.get(id)?.short || stopInfo.find((stop) => stop.id === id)?.title || "";
+const named = (stop: StopInfo): StopInfo => {
+  const said = words.get(stop.id);
+  return { ...stop, title: said?.title || stop.title, line: said?.line || stop.line, images: SCREENS[stop.id] ?? stop.images };
+};
+
+const added = extra.map(({ id, made }): StopInfo => ({
   id,
   district: "flagship",
   color: made[0].color,
-  title: title ?? made[0].title,
+  title: made[0].title,
   year: made[0].year,
   line: made[0].summary,
-  images: made.flatMap((p) => picturesOf(p).slice(0, 1)),
+  images: id === "signal-shelf" ? picturesOf(made[0]).slice(0, 1) : made.flatMap((p) => picturesOf(p).slice(0, 1)),
 }));
-const last = shared.findIndex((stop) => stop.id === "project-graveyard");
+/** Jiu-jitsu is something that happened at school, so it is shown there for as long as the school is. */
+const atSchool = shared.some((stop) => stop.id === "moriah-college");
+const old = shared.filter((stop) => !(atSchool && stop.id === "moriah-jiu-jitsu"));
+const last = old.findIndex((stop) => stop.id === "project-graveyard");
 /** Every place on the walk, with the old projects last. */
-export const stopInfo: StopInfo[] = last < 0 ? [...shared, ...added] : [...shared.slice(0, last), ...added, ...shared.slice(last)];
+export const stopInfo: StopInfo[] = (last < 0 ? [...old, ...added] : [...old.slice(0, last), ...added, ...old.slice(last)]).map(named);
 
 const placed = new Set(extra.flatMap(({ made }) => made.map((p) => p.id)));
 export const oldProjects = archive.filter((p) => !placed.has(p.id));

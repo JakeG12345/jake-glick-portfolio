@@ -12,7 +12,7 @@
 .failed { position: absolute; inset: 40% 24px auto; text-align: center; font-size: 17px; }
 .failed a { text-decoration: underline; }
 
-.top { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: grid; grid-template-columns: auto 44px; column-gap: 8px; padding: 8px 4px 10px 14px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
+.top { position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: grid; grid-template-columns: auto 44px; column-gap: 8px; padding: 8px 4px 10px 14px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
 .name { font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
 /* A paint box: one well for each place, filled when you have been there. */
 .wells { grid-column: 1; list-style: none; display: grid; grid-template-columns: repeat(var(--across), 13px); gap: 4px; margin-top: 6px; }
@@ -21,27 +21,32 @@
 /* Straight to the list, for anyone in a hurry. */
 .page .all { grid-area: 1 / 2 / 3 / 3; align-self: center; height: 44px; display: grid; place-items: center; border-radius: 4px; transition: background 0.16s; }
 .all:hover { background: #f3b53a; }
+/* Say hi, how it works, and start over */
+.tools { position: absolute; left: -1.5px; top: calc(100% + 8px); display: flex; gap: 8px; }
+.page .tools > button { width: 44px; height: 44px; display: grid; place-items: center; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; transition: background 0.15s, opacity 0.2s; }
+.page .tools > button:hover:enabled { background: #f3b53a; }
+.page .tools > button:disabled { opacity: 0.45; cursor: default; }
+.undo { position: absolute; z-index: 6; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 5px 6px 5px 18px; font-size: 17px; white-space: nowrap; background: var(--ink); color: var(--paper); border-radius: 5px; animation: rise 0.25s ease-out; }
+.page .undo button { height: 38px; padding: 0 14px; font-weight: 700; color: var(--ink); background: #ffc62e; border-radius: 4px; }
+/* On the corner of the screen they are standing at: the way in. */
+.page .enter { position: absolute; z-index: 2; left: 0; top: 0; width: 54px; height: 54px; margin: -34px 0 0 -34px; display: grid; place-items: center; background: var(--c, #ffc62e); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity 0.25s, scale 0.25s, visibility 0.25s; scale: 0.4; }
+.page .enter[data-on="true"] { opacity: 1; visibility: visible; scale: 1; }
+.enter::before { content: ""; position: absolute; inset: -3px; border: 3px solid var(--ink); border-radius: 50%; animation: ping 1.9s infinite; }
+.enter:hover { filter: brightness(1.08); }
+/* On the way in there is nothing but the view, and for a moment not even that. */
+.top, .side, .lesson, .ways { transition: opacity 0.3s; }
+.page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo) { opacity: 0; pointer-events: none; }
+.page:not([data-dive=""]) .side > * { pointer-events: none; }
+.page:not([data-dive=""]) .enter { opacity: 0; visibility: hidden; }
+.lids { position: absolute; z-index: 7; inset: 0; overflow: hidden; pointer-events: none; }
+.lids::before, .lids::after { content: ""; position: absolute; left: -12%; right: -12%; height: 64%; background: #0d1326; }
+.lids::before { top: 0; border-radius: 0 0 50% 50% / 0 0 26% 26%; transform: translateY(-101%); }
+.lids::after { bottom: 0; border-radius: 50% 50% 0 0 / 26% 26% 0 0; transform: translateY(101%); }
+.page[data-dive="blink"] .lids::before { animation: lid 0.36s ease-in-out; }
+.page[data-dive="blink"] .lids::after { --shut: 101%; animation: lid 0.36s ease-in-out; }
+@keyframes lid { 0%, 100% { transform: translateY(var(--shut, -101%)); } 42%, 56% { transform: none; } }
 
 .hint { position: absolute; z-index: 2; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); animation: rise 0.4s 3.2s ease-out backwards; pointer-events: none; }
-.keys { display: grid; grid-template-columns: repeat(3, 38px) 46px; gap: 5px; }
-.keys kbd { display: grid; place-items: center; height: 38px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); font: 18px/1 -apple-system, "Segoe UI", sans-serif; }
-.keys kbd:first-child { grid-column: 2; }
-.keys kbd:nth-child(2) { grid-column: 1; }
-/* Shift, to sprint */
-.keys kbd:nth-child(5) { grid-area: 2 / 4; margin-left: 8px; }
-/* The key that leads to the first place presses itself. */
-.keys kbd:nth-child(4) { animation: press 2.4s 4s infinite; }
-@keyframes press { 0%, 12%, 24%, 100% { transform: none; box-shadow: 0 3px 0 var(--ink); background: var(--paper); } 6%, 18% { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); background: #f3b53a; } }
-.finger { display: none; }
-@media (pointer: coarse) {
-  .keys { display: none; }
-  .finger { display: block; position: relative; width: 132px; height: 58px; }
-  .finger::before { content: ""; position: absolute; left: 20px; top: 12px; width: 92px; height: 12px; border-radius: 6px; background: #f3b53a; border: 1.5px solid var(--ink); transform-origin: 0 50%; animation: smear 2.2s 3.6s infinite backwards; }
-  .finger svg { position: absolute; left: 6px; top: 10px; fill: var(--paper); animation: slide 2.2s 3.6s infinite backwards; }
-}
-@keyframes slide { 0%, 12% { transform: none; } 62%, 78% { transform: translateX(86px); } 90%, 100% { transform: translateX(86px); opacity: 0; } }
-@keyframes smear { 0%, 12% { transform: scaleX(0.08); opacity: 1; } 62%, 78% { transform: none; opacity: 1; } 90%, 100% { transform: none; opacity: 0; } }
-
 /* Round the finger that is steering. Past the edge of the ring, it turns yellow and they sprint. */
 .stick { position: absolute; z-index: 2; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
 .stick[data-kind="steer"], .stick[data-kind="dash"], .stick[data-kind="pull"] { opacity: 1; }
@@ -55,7 +60,7 @@
 .stick[data-kind="pull"] b { box-shadow: inset 0 0 0 5px var(--paper); background: #ffc62e; }
 
 /* For comparing: which way of getting about */
-.ways { position: absolute; z-index: 5; left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 84px); display: grid; background: var(--ink); border-radius: 5px; padding: 3px; }
+.ways { position: absolute; z-index: 4; left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 136px); display: grid; background: var(--ink); border-radius: 5px; padding: 3px; }
 .page .ways button { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 3px; color: var(--paper); font-size: 17px; font-weight: 700; }
 .page .ways button[aria-pressed="true"] { background: #ffc62e; color: var(--ink); }
 .page .ways button:focus-visible { outline-color: #ffc62e; outline-offset: -3px; }
@@ -71,16 +76,24 @@
 .mark { position: absolute; height: auto; max-width: none; translate: -50% -50%; pointer-events: none; }
 .soak { opacity: 0; transform: scale(0.02); transform-box: fill-box; transform-origin: center; transition: opacity 0.4s, transform 2.2s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .soak[data-on="true"] { opacity: 0.5; transform: none; }
-.page .pin { position: absolute; width: 44px; height: 44px; translate: -50% -50%; display: grid; place-items: center; border-radius: 6px; }
+.page .pin { position: absolute; width: 44px; height: 44px; translate: -50% -50%; display: grid; grid-template: 100% / 100%; place-items: center; border-radius: 6px; }
 .pin img { user-select: none; -webkit-user-drag: none; }
 .cutout { width: 100%; height: 100%; object-fit: contain; transition: transform 0.18s; }
+.chart .cutout[data-tall="true"] { height: 170%; align-self: end; transform-origin: 50% 80%; }
 .round { width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); padding: 2.5px; transition: transform 0.18s; }
 .round img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .pin:hover > * { transform: scale(1.16); }
 .pin[data-near="true"] > * { transform: scale(1.2); }
 .pin[data-over="true"] > * { transform: scale(1.32); }
+/* Nobody knows what is there until they have been. */
+.what { display: grid; place-items: center; width: 27px; height: 27px; font-size: 18px; line-height: 1; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--c) 78%, #fff); border: 1.5px solid var(--ink); border-radius: 50%; transition: transform 0.18s; }
+.pin .short { position: absolute; top: calc(50% + 15px); left: 50%; translate: -50% 0; max-width: 84px; width: max-content; font: 700 11px/1.2 Georgia, "Iowan Old Style", serif; text-align: center; color: var(--ink); pointer-events: none; }
+.short span { padding: 0 4px; background: rgb(251 248 240 / 0.86); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.page .pin:hover > .short, .page .pin[data-near="true"] > .short, .page .pin[data-over="true"] > .short { transform: none; }
+.pin[data-near="true"], .pin:hover { z-index: 1; }
 .you { position: absolute; width: 0; height: 0; pointer-events: none; }
 .you::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); border: 1.5px solid #fff; }
+.you .sight { position: absolute; left: -26px; top: -52px; width: 52px; height: 52px; transform-origin: 50% 100%; transform: rotate(var(--look, 0)); fill: rgb(255 198 46 / 0.72); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
 .you img { position: absolute; left: -17px; bottom: 4px; width: 34px; height: auto; max-width: none; transition: opacity 0.6s; }
 
 /* Half the screen: big enough to pick the little person up and put them down somewhere else. */
@@ -114,10 +127,11 @@
 .card > .head:first-child { border-top: 0; box-shadow: inset 5px 0 0 var(--c); padding-left: 18px; }
 .title { flex: 1; min-width: 0; }
 .title h2 { font-size: 20px; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
-.title p { margin-top: 2px; font-size: 14px; opacity: 0.8; }
-.line { padding: 0 16px 14px 18px; font-size: 15px; line-height: 1.4; box-shadow: inset 5px 0 0 var(--c); }
+.title p { margin-top: 3px; font-size: 15px; line-height: 1.3; }
 .links { flex: none; display: flex; gap: 6px; }
-.logo, .page .open, .page .close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.page .open { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; margin: 2px 10px 10px 14px; font-size: 18px; font-weight: 700; background: var(--c); border: 1.5px solid var(--ink); border-radius: 5px; transition: filter 0.15s; }
+.page .open:hover { filter: brightness(1.08); }
+.logo, .page .close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 .logo { width: 40px; height: 40px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: transform 0.16s, background 0.16s; }
 .logo:hover { background: var(--c, #f3b53a); transform: translateY(-2px) rotate(-5deg); }
 /* The last card: them, in all their colours, and where to find Jake */
@@ -164,13 +178,14 @@
 @media (min-width: 900px) {
   .side { top: 14px; right: 14px; bottom: 14px; width: clamp(264px, 25vw, 340px); display: flex; flex-direction: column; gap: 10px; }
   .fold { flex: none; }
-  .unfold, .page .open, .thumb { display: none; }
+  .unfold, .thumb { display: none; }
   .card { min-height: 0; }
+  .card .head { flex-wrap: wrap; }
+  .card .title { flex-basis: 150px; }
 }
 /* A narrow panel has no room for four logos beside something else. */
 @media (min-width: 900px) and (max-width: 1220px) {
   .end .links { flex-wrap: wrap; max-width: 92px; }
-  .card .head { flex-wrap: wrap; }
 }
 
 @media (min-width: 900px) {
@@ -186,6 +201,7 @@
 /* On a phone it is a small map in the corner that opens up. */
 @media (max-width: 899px) {
   .hint { left: 0; right: 0; display: grid; justify-content: center; bottom: calc(26px + env(safe-area-inset-bottom)); }
+  .undo { top: calc(max(12px, env(safe-area-inset-top)) + 148px); }
   .side { inset: 0; }
   .fold { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 112px; transition: width 0.28s cubic-bezier(0.3, 0.9, 0.3, 1); }
   .unfold { position: absolute; inset: 0; }
@@ -193,18 +209,28 @@
   .side:not([data-map="true"]) .pin { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); }
   .side:not([data-map="true"]) .pin > * { display: none; }
   .side:not([data-map="true"]) .you { scale: 0.75; }
+  .side:not([data-map="true"]) .you .sight { left: -21px; top: -42px; width: 42px; height: 42px; }
   .side[data-map="true"] .fold { width: min(calc(100vw - 24px), calc(100dvh - 200px)); }
   .side[data-map="true"] .unfold { inset: 6px 6px auto auto; width: 44px; height: 44px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
   .side[data-map="true"] .unfold svg { display: block; margin: auto; }
   .side[data-map="true"] .pin { width: 50px; height: 50px; }
   .side[data-map="true"] .round { width: 40px; height: 40px; }
+  .page:has(.side[data-map="true"]) .top { z-index: 3; }
+  .side[data-map="true"] .what { width: 32px; height: 32px; font-size: 21px; }
   /* The place itself is right there on the screen, so the card is one row: tap it for the pictures. */
   .card { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
   .card > .pictures, .card > .wall, .links:not([data-always="true"]) { display: none; }
   .card .head { border-top: 0; box-shadow: inset 5px 0 0 var(--c); padding: 9px 8px 9px 14px; }
   .thumb { flex: none; width: 76px; height: 56px; object-fit: cover; object-position: top; border: 1.5px solid var(--ink); border-radius: 3px; }
   .thumb[data-cutout="true"] { border: 0; }
+  /* Tap anywhere on the row to go in. */
+  .card { flex-direction: row; align-items: center; }
+  .card .head { flex: 1; min-width: 0; }
+  .card[data-end="true"] .end { flex: 1; }
+  .page .open { flex: none; width: 50px; min-height: 50px; margin: 0 9px 0 0; border-radius: 50%; }
+  .open span { display: none; }
   .page .open::before { content: ""; position: absolute; inset: 0; }
+  .title p { font-size: 14px; }
 
   /* The big map sits under the thumb, with the city above it. */
   .page { --map: min(calc(100vw - 16px), 53dvh); }
@@ -222,12 +248,11 @@
 }
 .page[data-way="map"] .hint { display: none; }
 /* The hints for the other ways: pull back, and swipe across. */
-.page[data-way="sling"] .finger, .page[data-way="swipe"] .finger { display: block; position: relative; width: 132px; height: 92px; }
+.finger { display: block; position: relative; width: 132px; height: 92px; }
 .page[data-way="sling"] .finger svg, .page[data-way="swipe"] .finger svg { position: absolute; fill: var(--paper); }
 .page[data-way="sling"] .finger::before { content: ""; position: absolute; left: 24px; top: 14px; width: 12px; height: 64px; border-radius: 6px; background: #ffc62e; border: 1.5px solid var(--ink); transform-origin: 50% 0; animation: stretch 2.4s 0.6s infinite backwards; }
 .page[data-way="sling"] .finger::after { content: ""; position: absolute; left: 30px; bottom: 74px; width: 96px; height: 62px; border: dashed var(--ink); border-width: 3px 3px 0 0; border-radius: 0 100% 0 0; animation: appear 2.4s 0.6s infinite backwards; }
 .page[data-way="sling"] .finger svg { left: 12px; top: 8px; animation: tug 2.4s 0.6s infinite backwards; }
-.page[data-way="swipe"] .finger::before { display: none; }
 .page[data-way="swipe"] .finger svg { left: 84px; top: 20px; animation: flick 2s 0.6s infinite backwards; }
 @keyframes tug { 0%, 10% { transform: none; } 50%, 70% { transform: translateY(58px); } 78%, 100% { transform: translateY(58px); opacity: 0; } }
 @keyframes stretch { 0%, 10% { transform: scaleY(0.1); } 50%, 70% { transform: none; opacity: 1; } 76%, 100% { transform: scaleY(0.1); opacity: 0; } }
@@ -235,4 +260,4 @@
 @keyframes flick { 0%, 14% { transform: none; opacity: 0; } 24% { opacity: 1; } 60% { transform: translateX(-84px); opacity: 1; } 74%, 100% { transform: translateX(-96px); opacity: 0; } }
 
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .keys kbd:nth-child(4), .finger::before, .finger svg, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .undo, .enter::before, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }

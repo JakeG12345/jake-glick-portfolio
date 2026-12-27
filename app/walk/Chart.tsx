@@ -11,8 +11,13 @@ const BOX = { x: -37, z: -37, size: 109 };
 const at = (x: number, z: number) => ({ left: `${((x - BOX.x) / BOX.size) * 100}%`, top: `${((z - BOX.z) / BOX.size) * 100}%` });
 /** The place in the city under a point on the map. */
 const inCity = (e: { clientX: number; clientY: number }, box: DOMRect) => [BOX.x + ((e.clientX - box.left) / box.width) * BOX.size, BOX.z + ((e.clientY - box.top) / box.height) * BOX.size] as const;
-/** Where the marker goes, as a share of the map. */
-export const onChart = (x: number, z: number) => [(x - BOX.x) / BOX.size, (z - BOX.z) / BOX.size] as const;
+/** A point in the city as a share of the map. */
+const onChart = (x: number, z: number) => [(x - BOX.x) / BOX.size, (z - BOX.z) / BOX.size] as const;
+/** Where the marker goes. They can hop a little further than the map shows, and then it waits at the edge. */
+export const markerAt = (x: number, z: number) => {
+  const [u, v] = onChart(x, z);
+  return [Math.max(0.04, Math.min(0.96, u)), Math.max(0.1, Math.min(0.97, v))] as const;
+};
 
 const inBox = (v: number, from: number) => Math.max(from - 14, Math.min(from + BOX.size + 14, v));
 const LANDS = LAND.map((ring) => {
@@ -26,7 +31,7 @@ const LANDS = LAND.map((ring) => {
   return `${path}Z`;
 }).join("");
 
-export type Pin = { id: string; title: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; image?: string; x: number; z: number };
+export type Pin = { id: string; title: string; /** The name on the map. */ short: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; /** Taller than anything else, on the map too. */ tall?: boolean; image?: string; x: number; z: number };
 
 /** The ground that is closer to one pin than to any other, with a hand-painted edge. */
 function patch(pins: Pin[], i: number) {
@@ -150,16 +155,19 @@ export default function Chart({ pins, seen, near, marker, onPin, onSpot, onCarry
           data-seen={seen.includes(p.id)}
           data-near={near === p.id}
           data-over={over === p.id}
-          aria-label={`Go to ${p.title}`}
+          aria-label={seen.includes(p.id) ? `Go to ${p.title}` : `Go and find out what this is: ${p.title}`}
           onClick={() => onPin(p.id)}
         >
-          {p.cutout
-            ? <Image className={styles.cutout} src={p.cutout} alt="" width={100} height={100} unoptimized draggable={false} />
+          {/* A question until they have been there. Then what it was, and its name. */}
+          {!seen.includes(p.id) ? <b className={styles.what}>?</b> : p.cutout
+            ? <Image className={styles.cutout} data-tall={p.tall} src={p.cutout} alt="" width={100} height={100} unoptimized draggable={false} />
             : <span className={styles.round}>{p.image && <Image src={p.image} alt="" width={96} height={96} draggable={false} />}</span>}
+          {seen.includes(p.id) && <small className={styles.short}><span>{p.short}</span></small>}
         </button>
       ))}
-      {/* You, with as much colour as you have picked up. */}
+      {/* You, with as much colour as you have picked up, and which way you are looking. */}
       <span ref={marker} className={styles.you} aria-hidden>
+        <svg viewBox="-20 -40 40 40" className={styles.sight}><path d="M0 0-15-34Q0-42 15-34Z" /></svg>
         <Image src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized />
         <Image src="/walk/head-full.webp" alt="" width={100} height={97} unoptimized style={{ opacity: seen.length / pins.length }} />
       </span>

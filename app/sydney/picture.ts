@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import type { StopInfo } from "../explore/geography";
+import { imageUrl } from "./url";
 
 // Real screenshots, drawn over the finished picture at full sharpness.
-
-const imageUrl = (src: string) => `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=75`;
 
 /** One screenshot, or several side by side, on a canvas of the right shape. */
 export function pictureTexture(stop: Pick<StopInfo, "color" | "images" | "district">, changed: () => void, [W, H]: readonly [number, number] = [1200, 750], most = 6) {
