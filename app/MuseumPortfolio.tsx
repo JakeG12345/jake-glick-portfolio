@@ -232,7 +232,7 @@ export default function MuseumPortfolio({ layout, look }: { layout?: string; /**
   const ribbon = (
         <nav className="contact-ribbon" aria-label="Primary navigation">
           {look ? (
-            <Link className="walk-back" href={WALK} aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={194} unoptimized priority /></Link>
+            <Link className="walk-back" href={WALK} aria-label="Hop around Sydney"><Image src="/walk/head-full.webp" alt="" width={200} height={195} unoptimized priority /></Link>
           ) : (
             <a className="brand-lockup" href="#top" aria-label="Jake Glick home">
               <span>JG</span>

@@ -136,7 +136,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const [visited, setVisited] = useState<Record<WorldId, string[]>>({ top: [], under: [] });
   const [map, setMap] = useState(false);
   /** On the way in through a screen, or back out. */
-  const [dive, setDive] = useState<"going" | "blink" | "in" | null>(null);
+  const [dive, setDive] = useState<"going" | "in" | null>(null);
   /** The website that is open, and whether they flew into it. */
   const [inside, setInside] = useState<{ id: string; flown: boolean } | null>(null);
   /** What they know how to do. The lesson is on until they know it all, or have closed it. */
@@ -387,7 +387,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
               </>
             ) : (
               <div className={styles.end}>
-                <button onClick={() => walk.current?.celebrate()} aria-label="Fireworks again"><Image src="/walk/figure.webp" alt="" width={263} height={460} unoptimized /></button>
+                <button onClick={() => walk.current?.celebrate()} aria-label="Fireworks again"><Image src="/walk/figure.webp" alt="" width={359} height={460} unoptimized /></button>
                 <div>
                   <h2>Say hi</h2>
                   <Links links={contactLinks} always />
@@ -398,7 +398,6 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           </article>
         )}
       </aside>
-      <div className={styles.lids} aria-hidden />
       {site && <Inside key={site.id} site={site} under={its === realms.under} colour={its.pins.find((p) => p.id === site.id)!.colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
     </main>
   );

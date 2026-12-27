@@ -1,15 +1,15 @@
 [
   {
     "id": "whatsapp-wrapped",
-    "title": "WhatsAppWrapped",
+    "title": "WhatsApp Wrapped",
     "shortTitle": "Wrapped",
     "year": "2026",
     "zone": "Archive district",
     "category": "Data story",
     "tier": "flagship",
-    "status": "Blackbird camp build",
-    "summary": "A local-first WhatsApp export analyzer that turns messy chat history into a recap deck and a walkable museum.",
-    "detail": "The browser parses .txt and .zip exports locally, calculates stats, builds shareable cards, and avoids storing raw messages. It is the project that set the tone for this portfolio city.",
+    "status": "Built at Blackbird's startup camp",
+    "summary": "I turned my group chat into a museum you can walk around: the best moments, the running jokes and the quotes, each in its own room.",
+    "detail": "I built the first version in six hours at Blackbird's startup camp and pitched it that afternoon. Your browser reads the chat and does the counting, an AI finds the best moments, and the messages themselves are never stored.",
     "stack": [
       "Next 16",
       "React 19",
@@ -24,8 +24,8 @@
       "Safe cover asset used"
     ],
     "source": "GitHub API and local README",
-    "image": "/projects/whatsapp-wrapped-cover.png",
-    "imageAlt": "WhatsAppWrapped recap cover screen",
+    "image": "/projects/whatsapp-wrapped-museum.webp",
+    "imageAlt": "The museum in WhatsApp Wrapped, with a room for each part of a group chat",
     "color": "#22d66f",
     "x": -2,
     "z": -7,
@@ -37,7 +37,11 @@
         "kind": "repo"
       }
     ],
-    "featured": true
+    "featured": true,
+    "gallery": [
+      "/projects/whatsapp-wrapped-street.webp",
+      "/projects/whatsapp-wrapped-recap.webp"
+    ]
   },
   {
     "id": "jashby",
@@ -48,8 +52,8 @@
     "category": "Product",
     "tier": "flagship",
     "status": "Co-founder, live at jashby.com",
-    "summary": "A spreadsheet learning platform that turns Excel and Google Sheets skills into levels and daily challenges.",
-    "detail": "The local project stack includes the public Jashby app, Firebase-backed user flows, Univer Sheets workbooks, onboarding, subscriptions, analytics, and the Daily Excel challenge family.",
+    "summary": "Learn Excel and Google Sheets by playing: real spreadsheets, levels to beat and a new challenge every day.",
+    "detail": "I co-founded it while I was still at school. I stopped working on it at the end of 2025, and the site is still live.",
     "stack": [
       "Next",
       "Firebase",
@@ -86,9 +90,9 @@
     "zone": "Spreadsheet quarter",
     "category": "Puzzle",
     "tier": "built",
-    "status": "Local product experiment",
-    "summary": "A Wordle-style daily spreadsheet puzzle with Sydney-time rotation, validation, and Univer workbook state.",
-    "detail": "The app defines puzzle scenarios, validates formulas and answers, and keeps the structure ready for streaks, history, analytics, and more levels.",
+    "status": "Experiment",
+    "summary": "A puzzle a day, in a spreadsheet. Like Wordle, but the answer is a formula.",
+    "detail": "A new one arrives every day, on Sydney time, and it checks how you got there as well as the answer.",
     "stack": [
       "Next 14",
       "React 18",
@@ -116,9 +120,9 @@
     "zone": "Spreadsheet quarter",
     "category": "Prototype",
     "tier": "artifact",
-    "status": "Jashby local prototype",
-    "summary": "A separate Next/Univer daily challenge branch from the spreadsheet learning experiments.",
-    "detail": "This sits beside The Daily Excel and Jashby as a narrower test bed for challenge delivery and spreadsheet interaction.",
+    "status": "Prototype",
+    "summary": "An early test of Jashby's daily challenges, on its own.",
+    "detail": "",
     "stack": [
       "Next 15",
       "React 18",
@@ -144,14 +148,14 @@
     "category": "Product",
     "tier": "flagship",
     "status": "Live web app",
-    "summary": "A vehicle records app for ownership timelines, service history, costs, exports, and AI-assisted scan-to-form entry.",
-    "detail": "Built from a real need after getting Ps and digging through a 2002 Audi TT's paperwork. The web app handles auth, marketing, dashboard flows, pricing, and the extraction API.",
+    "summary": "It began with the paperwork of a 2002 Audi TT. Now every service, trip and cost of a car has one place.",
+    "detail": "I had just got my Ps. Scan a service record and it fills in the form for you, and the whole history exports as a PDF or a spreadsheet.",
     "stack": [
       "Next",
       "Supabase",
       "OpenAI API",
       "TypeScript",
-      "Cloudflare path"
+      "Cloudflare"
     ],
     "proof": [
       "carlifestory.vercel.app live",
@@ -182,9 +186,9 @@
     "zone": "Garage pier",
     "category": "Mobile",
     "tier": "built",
-    "status": "Expo app",
-    "summary": "The mobile companion for vehicle records, local persistence, Supabase groundwork, exports, and scan workflows.",
-    "detail": "The app side manages records, attachments, PDF and CSV export plumbing, deep links, and auth setup for the same car-history product.",
+    "status": "Phone app",
+    "summary": "Car Lifestory on a phone: the same records, with a camera to scan them in.",
+    "detail": "",
     "stack": [
       "Expo",
       "React Native",
@@ -212,9 +216,9 @@
     "zone": "Garage pier",
     "category": "Prototype",
     "tier": "artifact",
-    "status": "Earlier Expo prototype",
-    "summary": "An earlier car-records app branch with document picking, image picking, navigation, Zustand, and local storage.",
-    "detail": "This looks like the ancestor of Car Lifestory, useful because it shows the iteration path rather than just the polished version.",
+    "status": "Prototype",
+    "summary": "The first version of Car Lifestory.",
+    "detail": "",
     "stack": [
       "Expo",
       "React Native",
@@ -241,14 +245,13 @@
     "category": "Game",
     "tier": "flagship",
     "status": "Past public launch",
-    "summary": "A Unity mobile game crossing golf and ice hockey, launched on iOS and Android with AIgile. It is no longer listed on the App Store.",
-    "detail": "Jake worked as lead developer across gameplay, frontend, and backend pieces. It was the first big public launch in the archive, released on iOS and Android with its own website.",
+    "summary": "Golf meets ice hockey: a mobile game I was lead developer on. It launched on iOS and Android with AIgile, and is no longer listed.",
+    "detail": "I taught myself Unity from tutorials, met AIgile, and ended up building the gameplay, the screens and the backend.",
     "stack": [
       "Unity",
       "C#",
       "iOS",
-      "Android",
-      "Mobile game systems"
+      "Android"
     ],
     "proof": [
       "Website screenshot from launch",
@@ -277,13 +280,14 @@
     "zone": "School tools",
     "category": "Ops tool",
     "tier": "flagship",
-    "status": "Live school competition tool",
-    "summary": "A Firebase-backed site for athletes, divisions, competitions, scoring, and leaderboards.",
-    "detail": "Built for the coordinator of the Moriah Jiu-Jitsu program so live competition workflows could happen in one dedicated web app.",
+    "status": "Built for my school",
+    "summary": "Our school's jiu-jitsu program ran on loose spreadsheets and scores kept by hand. So I built its coordinator an app.",
+    "detail": "The referee keeps score in the app, and everyone watching sees it live on their phone. Everyone fights everyone once, a submission is worth more than a decision, and the table sorts itself.",
     "stack": [
       "Next 15",
       "React 19",
-      "Firebase",
+      "Prisma",
+      "Postgres",
       "Tailwind",
       "Vercel"
     ],
@@ -306,19 +310,24 @@
         "kind": "live"
       }
     ],
-    "featured": true
+    "featured": true,
+    "gallery": [
+      "/projects/jiu-jitsu-scoreboard.webp",
+      "/projects/jiu-jitsu-live.webp",
+      "/projects/jiu-jitsu-table.webp"
+    ]
   },
   {
     "id": "jiujitsu-prisma",
-    "title": "Jiu-Jitsu Prisma Prototype",
-    "shortTitle": "JJ Prisma",
+    "title": "Jiu-Jitsu Prototype",
+    "shortTitle": "JJ Prototype",
     "year": "2025",
     "zone": "School tools",
     "category": "Prototype",
     "tier": "artifact",
-    "status": "Earlier local Next app",
-    "summary": "A separate Moriah Jiu-Jitsu branch with Prisma and Postgres setup before the Firebase version took shape.",
-    "detail": "Kept as an artifact because the stack shift tells the product story: data modelling first, then a simpler live workflow for school use.",
+    "status": "Prototype",
+    "summary": "The first version of the jiu-jitsu app: athletes, belts and divisions, before it had live scores.",
+    "detail": "The database came first: every athlete, belt, weight class and division. The referee's scoreboard and the live table were built on top of it.",
     "stack": [
       "Next 15",
       "Prisma",
@@ -344,9 +353,9 @@
     "zone": "Network lane",
     "category": "Data viz",
     "tier": "flagship",
-    "status": "Locally run for screenshot",
-    "summary": "A D3-powered LinkedIn network explorer for degrees of separation, search, filtering, and graph navigation.",
-    "detail": "The local app runs a Vite React client and Express backend. It was started locally for a real screenshot of the graph interface.",
+    "status": "Personal project",
+    "summary": "A LinkedIn network, drawn as a web: search it, filter it and see who knows who.",
+    "detail": "Every dot is a person and every line is a connection. I built it to look at degrees of separation.",
     "stack": [
       "React",
       "D3",
@@ -382,11 +391,11 @@
     "zone": "School tools",
     "category": "Study app",
     "tier": "built",
-    "status": "Expo study app",
-    "summary": "A React Native app for making and practising HSC multiple-choice questions with fast entry and answer-key fixes.",
-    "detail": "The current local Expo project has config and README but no bundled screenshots, so the city uses a custom study-lab sign instead of a fake capture.",
+    "status": "Study app",
+    "summary": "Make your own HSC multiple-choice questions, then practise them on your phone.",
+    "detail": "Made to be quick: type a question in fast, and fix an answer when it's wrong.",
     "stack": [
-      "Expo SDK 54",
+      "Expo",
       "React Native",
       "TypeScript"
     ],
@@ -412,8 +421,8 @@
     "category": "AI app",
     "tier": "built",
     "status": "CS50 final project",
-    "summary": "A Flask idea generator built with friends for CS50, using SQL, Bootstrap, and the OpenAI API.",
-    "detail": "This is the early AI-app marker: a practical app, a course final, and one of the first bridges from web dev into LLM-powered software.",
+    "summary": "Stuck for an idea? This gives you one. My final project for CS50, made with two friends.",
+    "detail": "One of the first things I made with AI in it: Python, a database and the OpenAI API.",
     "stack": [
       "Flask",
       "Python",
@@ -457,9 +466,9 @@
     "zone": "Web3 arcade",
     "category": "Hackathon",
     "tier": "artifact",
-    "status": "Polygon BUIDL IT entry",
-    "summary": "A Twitter-like app where data lived on Polygon, built during the 2022 Web3/NFT/Crypto phase.",
-    "detail": "The video submission is the evidence trail. It belongs in the city as the blockchain experiment that happened before the later product work.",
+    "status": "Hackathon entry",
+    "summary": "A Twitter that nobody owns: every post lived on the Polygon blockchain. My entry for the BUIDL IT hackathon.",
+    "detail": "",
     "stack": [
       "React",
       "Polygon",
@@ -493,9 +502,9 @@
     "zone": "Web strip",
     "category": "Website",
     "tier": "artifact",
-    "status": "Live early web build",
-    "summary": "An early HTML-era public site under Pragmatic Minds / NexGen styling.",
-    "detail": "Not the flagship anymore, but a useful timestamp from the phase where HTML, CSS, JavaScript, and React started becoming serious tools.",
+    "status": "Early website",
+    "summary": "One of the first things I put online.",
+    "detail": "",
     "stack": [
       "HTML",
       "CSS",
@@ -533,9 +542,9 @@
     "zone": "Web strip",
     "category": "Website",
     "tier": "artifact",
-    "status": "Public GitHub repo",
-    "summary": "A public HTML repo from the web learning phase.",
-    "detail": "The repo sits between the first public web experiments and the later Next/Firebase product projects.",
+    "status": "School project",
+    "summary": "A website about the web: its history, its parts and its problems.",
+    "detail": "Made at school, while I was learning to make websites.",
     "stack": [
       "HTML",
       "CSS"
@@ -567,8 +576,8 @@
     "category": "Portfolio",
     "tier": "built",
     "status": "This site",
-    "summary": "The portfolio itself, now a 3D city with project branding, contact access, and a complete archive.",
-    "detail": "Built from the attached DOCX, public GitHub metadata, live captures, and local folders, with private chat content deliberately kept out.",
+    "summary": "This site: Sydney drawn in ink, with my things in colour.",
+    "detail": "You get around on a kangaroo. It began as a list, became a 3D city, and this is the version that stuck.",
     "stack": [
       "Next 16",
       "React 19",
@@ -600,13 +609,12 @@
     "zone": "Flutter row",
     "category": "Mobile",
     "tier": "artifact",
-    "status": "Flutter local project",
-    "summary": "A Flutter spreadsheet-adjacent project using shared preferences and conversion utilities.",
-    "detail": "A smaller mobile experiment that connects naturally to the later spreadsheet-learning theme.",
+    "status": "Flutter app",
+    "summary": "A tiny spreadsheet, built from scratch: pick some cells and it shows their average.",
+    "detail": "",
     "stack": [
       "Flutter",
-      "Dart",
-      "Shared Preferences"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -628,15 +636,13 @@
     "zone": "Game cave",
     "category": "Game",
     "tier": "built",
-    "status": "Python/Pygame school project",
-    "summary": "A 2D dungeon exploration game with character classes, enemies, traps, chests, portals, tests, and procedural levels.",
-    "detail": "The README shows a real object-oriented Pygame codebase with core, character, object, UI, utils, assets, and tests packages.",
+    "status": "School project",
+    "summary": "Explore, fight and find the treasure: a dungeon that is different every time you play.",
+    "detail": "My Year 11 software project, in Python. Pick a character, then survive the traps, the enemies and the portals.",
     "stack": [
       "Python",
       "Pygame",
-      "NumPy",
-      "OOP",
-      "Tests"
+      "NumPy"
     ],
     "proof": [
       "Local README",
@@ -659,14 +665,12 @@
     "zone": "Flutter row",
     "category": "Mobile",
     "tier": "artifact",
-    "status": "Flutter school app",
-    "summary": "A Flutter app from the IST 2024 folder with HTTP, internationalisation, and loading states.",
-    "detail": "The name and dependencies point to an emergency-oriented mobile build from the school Flutter phase.",
+    "status": "School project",
+    "summary": "An emergency app for people who are deaf.",
+    "detail": "",
     "stack": [
       "Flutter",
-      "Dart",
-      "HTTP",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -686,14 +690,12 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Flutter tutorial app",
-    "summary": "A Flutter world time app using HTTP, internationalisation, and loading indicators.",
-    "detail": "A clean timestamp from the mobile learning phase, visible locally and mirrored by the public tutorial-style repo set.",
+    "status": "Learning Flutter",
+    "summary": "What time is it on the other side of the world?",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "HTTP",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -713,13 +715,12 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Flutter utility",
-    "summary": "A small Flutter calculator using intl, likely from the IST mobile app run.",
-    "detail": "A simple utility build that belongs in the archive as part of the repetition that made later app work easier.",
+    "status": "Learning Flutter",
+    "summary": "Works out the tip.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "Intl"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -739,9 +740,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Public Flutter tutorial repo",
-    "summary": "A Flutter quote app from a tutorial series.",
-    "detail": "The repo description links directly to the tutorial playlist, making it useful as an honest learning artifact.",
+    "status": "Learning Flutter",
+    "summary": "A list of quotes worth keeping.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
       "Dart"
@@ -773,9 +774,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Public Flutter tutorial repo",
-    "summary": "A small Flutter identity-card app from the mobile tutorial period.",
-    "detail": "Another small, visible build from the Flutter learning streak.",
+    "status": "Learning Flutter",
+    "summary": "An ID card for a ninja.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
       "Dart"
@@ -807,9 +808,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Public Flutter tutorial repo",
-    "summary": "The public starting point from the Flutter tutorial sequence.",
-    "detail": "Small by itself, but useful in the full archive because it marks the move from web and Swift into Flutter.",
+    "status": "Learning Flutter",
+    "summary": "Where I started with Flutter: my first app.",
+    "detail": "",
     "stack": [
       "Flutter",
       "Dart"
@@ -841,9 +842,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Flutter local app",
-    "summary": "A small Flutter dice app from the IST 2024 folder.",
-    "detail": "A classic tutorial-scale mobile build, included because the archive should show the full run of practice projects.",
+    "status": "Learning Flutter",
+    "summary": "Roll the dice.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
       "Dart"
@@ -866,9 +867,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Flutter local app",
-    "summary": "A small Flutter messaging-style app from the IST 2024 folder.",
-    "detail": "Another artifact from the mobile UI learning period.",
+    "status": "Learning Flutter",
+    "summary": "A small messaging app.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
       "Dart"
@@ -891,13 +892,12 @@
     "zone": "Flutter row",
     "category": "Game",
     "tier": "learning",
-    "status": "Flutter local game",
-    "summary": "A small Flutter tic-tac-toe game from the IST 2024 folder.",
-    "detail": "A compact game-logic artifact from the same mobile learning block.",
+    "status": "Learning Flutter",
+    "summary": "Noughts and crosses.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
-      "Dart",
-      "Game logic"
+      "Dart"
     ],
     "proof": [
       "Local pubspec metadata"
@@ -917,9 +917,9 @@
     "zone": "Flutter row",
     "category": "Tutorial",
     "tier": "learning",
-    "status": "Flutter local quiz app",
-    "summary": "A small Flutter quiz app from the IST 2024 folder.",
-    "detail": "Paired with the later 3RD SENSE quiz-app work as a small learning artifact.",
+    "status": "Learning Flutter",
+    "summary": "A small quiz.",
+    "detail": "One of the apps I learned Flutter with.",
     "stack": [
       "Flutter",
       "Dart"
@@ -942,9 +942,9 @@
     "zone": "Swift arcade",
     "category": "Game",
     "tier": "learning",
-    "status": "Public Swift repo",
-    "summary": "An early Swift/Xcode arcade game from the iOS learning phase.",
-    "detail": "Part of the 2021 game trio that came after Arduino and before web development.",
+    "status": "iPhone game",
+    "summary": "Break the bricks: one of my first three iPhone games.",
+    "detail": "Made in Swift, in 2021.",
     "stack": [
       "Swift",
       "Xcode",
@@ -977,9 +977,9 @@
     "zone": "Swift arcade",
     "category": "Game",
     "tier": "learning",
-    "status": "Public Swift repo",
-    "summary": "An early Swift/Xcode Space Invaders build.",
-    "detail": "Another direct marker of the first iOS game-dev phase.",
+    "status": "iPhone game",
+    "summary": "Dodge, shoot, repeat: one of my first three iPhone games.",
+    "detail": "Made in Swift, in 2021.",
     "stack": [
       "Swift",
       "Xcode",
@@ -1012,9 +1012,9 @@
     "zone": "Swift arcade",
     "category": "Game",
     "tier": "learning",
-    "status": "Public Swift repo",
-    "summary": "An early Swift/Xcode helicopter arcade game.",
-    "detail": "Completes the 2021 arcade trio, included as a smaller sign on the old arcade side of the city.",
+    "status": "iPhone game",
+    "summary": "Fly, and don't hit anything: one of my first three iPhone games.",
+    "detail": "Made in Swift, in 2021.",
     "stack": [
       "Swift",
       "Xcode",
@@ -1047,9 +1047,9 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public Swift repo",
-    "summary": "A CodeWithChris foundation course repo from the first GitHub learning period.",
-    "detail": "Included because it is literally the root of the public GitHub trail.",
+    "status": "Learning Git",
+    "summary": "My first repository on GitHub: 4 April 2021.",
+    "detail": "",
     "stack": [
       "GitHub",
       "Swift"
@@ -1080,9 +1080,9 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public GitHub repo",
-    "summary": "A second CodeWithChris GitHub-learning repo from the same day.",
-    "detail": "A small foundation artifact, intentionally treated as a plaque rather than a flagship.",
+    "status": "Learning Git",
+    "summary": "My second repository on GitHub, made the same day as the first.",
+    "detail": "",
     "stack": [
       "GitHub"
     ],
@@ -1110,9 +1110,9 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public Swift repo",
-    "summary": "Another CodeWithChris Git/GitHub learning repo.",
-    "detail": "A small signpost from the public repo timeline.",
+    "status": "Learning Git",
+    "summary": "One more go at learning Git.",
+    "detail": "",
     "stack": [
       "GitHub",
       "Swift"
@@ -1143,14 +1143,12 @@
     "zone": "Algorithm training ground",
     "category": "Learning",
     "tier": "learning",
-    "status": "Local practice archive",
-    "summary": "A local archive of programming competition attempts, input/output files, templates, and finals practice.",
-    "detail": "The folder covers ProgComp practice across older finals, 2024/2025 material, and 2026 preparation. It belongs in the city as the problem-solving gym behind the product work.",
+    "status": "Practice",
+    "summary": "Practice for ProgComp, the programming competition: old finals, templates and my attempts.",
+    "detail": "",
     "stack": [
       "Python",
-      "Algorithms",
-      "I/O files",
-      "Templates"
+      "Algorithms"
     ],
     "proof": [
       "Local ProgComp folders",
@@ -1174,9 +1172,9 @@
     "zone": "Algorithm training ground",
     "category": "Learning",
     "tier": "learning",
-    "status": "Local study archive",
-    "summary": "A C++ preparation folder with competitive programming references, tutorial exercises, templates, and AIO material.",
-    "detail": "This is less a polished app and more a serious practice trail: C++ templates, sample programs, programming contest books, and Australian Informatics Olympiad preparation material.",
+    "status": "Practice",
+    "summary": "Learning C++ for the Australian Informatics Olympiad.",
+    "detail": "",
     "stack": [
       "C++",
       "AIO",
@@ -1203,12 +1201,11 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public GitHub repo",
-    "summary": "A data repo from the early Swift learning app material.",
-    "detail": "A small repository, but part of the all-project trail.",
+    "status": "On GitHub",
+    "summary": "The data behind a Swift learning app, from a course.",
+    "detail": "",
     "stack": [
-      "Swift learning",
-      "Data"
+      "Swift"
     ],
     "proof": [
       "Public GitHub repo"
@@ -1234,11 +1231,11 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public GitHub repo",
-    "summary": "A CodeWithChris module challenge artifact from the 2021 Swift/GitHub run.",
-    "detail": "Another small plaque from the first public code trail.",
+    "status": "On GitHub",
+    "summary": "A challenge from the course that taught me Swift.",
+    "detail": "",
     "stack": [
-      "Swift learning"
+      "Swift"
     ],
     "proof": [
       "Public GitHub repo"
@@ -1264,12 +1261,11 @@
     "zone": "School code lane",
     "category": "Learning",
     "tier": "learning",
-    "status": "Local classwork archive",
-    "summary": "Python practice and IST 2024 exercises from the school coding trail.",
-    "detail": "Small files, but useful context: this is where simple Python exercises, class challenges, and competition-adjacent practice sit beside the larger builds.",
+    "status": "Schoolwork",
+    "summary": "Python exercises from school.",
+    "detail": "",
     "stack": [
-      "Python",
-      "School projects"
+      "Python"
     ],
     "proof": [
       "Local Python folder",
@@ -1292,14 +1288,11 @@
     "zone": "Data pier",
     "category": "Data story",
     "tier": "artifact",
-    "status": "Local finance experiment",
-    "summary": "A local Python finance experiment with AAPL equity data, generated trades, and simple moving-average trading bot scripts.",
-    "detail": "This is a compact local project rather than a product, but it adds an important interest signal: data, markets, automation, and turning raw CSVs into decisions.",
+    "status": "Experiment",
+    "summary": "A bot that trades shares, tested on past prices.",
+    "detail": "It follows the average price of Apple shares and decides when to buy and when to sell.",
     "stack": [
-      "Python",
-      "CSV",
-      "Trading logic",
-      "SMA"
+      "Python"
     ],
     "proof": [
       "Local quant folder",
@@ -1322,9 +1315,9 @@
     "zone": "Scratch block",
     "category": "Prototype",
     "tier": "learning",
-    "status": "Next starter repo",
-    "summary": "A local Next app that still appears to be at starter-template stage.",
-    "detail": "Included as a small scratch-block plaque because it exists locally, but it is not oversold as a shipped project.",
+    "status": "Unfinished",
+    "summary": "An idea that never got past the first page.",
+    "detail": "",
     "stack": [
       "Next 15",
       "React 19"
@@ -1348,12 +1341,11 @@
     "zone": "Git foundations",
     "category": "Learning",
     "tier": "learning",
-    "status": "Public GitHub repo",
-    "summary": "A SwiftUI foundations wrap-up data repo from the CodeWithChris learning track.",
-    "detail": "Kept as part of the complete public GitHub inventory.",
+    "status": "On GitHub",
+    "summary": "The data behind an app from my SwiftUI course.",
+    "detail": "",
     "stack": [
-      "SwiftUI",
-      "Data"
+      "SwiftUI"
     ],
     "proof": [
       "Public GitHub repo"
@@ -1383,7 +1375,7 @@
     "tier": "learning",
     "status": "Harvard certificate",
     "summary": "Harvard's Introduction to Artificial Intelligence with Python, completed with twelve projects.",
-    "detail": "Weeks 0 to 6 worked locally in Python across search, knowledge, uncertainty, optimisation, learning, neural networks, and language. The certificate is issued by Harvard and publicly verifiable.",
+    "detail": "From search and knowledge to neural networks and language, all in Python. Anyone can check the certificate online.",
     "stack": [
       "Python",
       "Machine learning",
@@ -1418,9 +1410,9 @@
     "zone": "Game cave",
     "category": "Mobile",
     "tier": "built",
-    "status": "3RD SENSE client app",
-    "summary": "A Unity quiz app for 3RD SENSE, turning supplied Figma designs into mobile UI backed by API-driven quiz content.",
-    "detail": "The client work behind the 3RD SENSE role: building out screens, leaderboards, and quiz flows in Unity against a design system that arrived as Figma assets.",
+    "status": "Client work",
+    "summary": "A quiz app for 3RD SENSE, built in Unity from a designer's drawings.",
+    "detail": "Contract work: I built the screens, the leaderboards and the quiz, and connected them to the questions.",
     "stack": [
       "Unity",
       "C#",
@@ -1447,9 +1439,9 @@
     "zone": "Web strip",
     "category": "Website",
     "tier": "artifact",
-    "status": "Local Next.js site",
-    "summary": "A Next.js and Tailwind site for a lawn-mowing round, built around before-and-after job photos.",
-    "detail": "A small real-world site rather than a tutorial: a service business shaped into pages, with the proof being the jobs themselves.",
+    "status": "Website",
+    "summary": "A website for a lawn-mowing round, told in before-and-after photos.",
+    "detail": "",
     "stack": [
       "Next",
       "React",
@@ -1477,8 +1469,8 @@
     "category": "Tutorial",
     "tier": "learning",
     "status": "SwiftUI course app",
-    "summary": "A SwiftUI recipe browser with serving-size scaling, ingredient lists, and step-by-step directions.",
-    "detail": "One of the SwiftUI foundations builds, recorded running on device. The scaling control is the interesting part: ingredients recompute as the serving size changes.",
+    "summary": "Recipes that change with the number of people: pick the servings and the ingredients update.",
+    "detail": "From a SwiftUI course.",
     "stack": [
       "SwiftUI",
       "Swift"
@@ -1511,8 +1503,8 @@
     "category": "Tutorial",
     "tier": "learning",
     "status": "SwiftUI course app",
-    "summary": "A SwiftUI calculator rebuilt from scratch, matching the native layout and operator behaviour.",
-    "detail": "A short build that is mostly about state: keeping the running value, the pending operator, and the display in agreement.",
+    "summary": "The iPhone calculator, rebuilt from scratch.",
+    "detail": "From a SwiftUI course. The hard part is remembering what you were about to do with the last number.",
     "stack": [
       "SwiftUI",
       "Swift"
@@ -1538,8 +1530,8 @@
     "category": "Tutorial",
     "tier": "learning",
     "status": "SwiftUI course app",
-    "summary": "A SwiftUI places app pulling nearby restaurants and sights from a location API.",
-    "detail": "The first build to combine location permissions, a live API, and list-plus-detail navigation in one app.",
+    "summary": "Places to eat and things to see nearby, in a list or on a map.",
+    "detail": "From a SwiftUI course: my first app to use your location and live data.",
     "stack": [
       "SwiftUI",
       "Swift",
@@ -1864,8 +1856,8 @@
     "category": "3D",
     "tier": "learning",
     "status": "Rendered",
-    "summary": "The classic Blender donut, modelled, textured and rendered as an animation.",
-    "detail": "A first full pass through modelling, materials, lighting and rendering in Blender.",
+    "summary": "The classic Blender donut: my first time in 3D.",
+    "detail": "Modelled, textured, lit and rendered as an animation.",
     "stack": [
       "Blender"
     ],

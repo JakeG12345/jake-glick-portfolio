@@ -44,18 +44,11 @@
 .page .enter[data-on="true"] { opacity: 1; visibility: visible; scale: 1; }
 .enter::before { content: ""; position: absolute; inset: -3px; border: 3px solid var(--ink); border-radius: 50%; animation: ping 1.9s infinite; }
 .enter:hover { filter: brightness(1.08); }
-/* On the way in there is nothing but the view, and for a moment not even that. */
+/* On the way in there is nothing but the view. */
 .top, .side, .ways { transition: opacity 0.3s; }
 .page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo, .up) { opacity: 0; pointer-events: none; }
 .page:not([data-dive=""]) .side > * { pointer-events: none; }
 .page:not([data-dive=""]) .enter { opacity: 0; visibility: hidden; }
-.lids { position: absolute; z-index: 7; inset: 0; overflow: hidden; pointer-events: none; }
-.lids::before, .lids::after { content: ""; position: absolute; left: -12%; right: -12%; height: 64%; background: #0d1326; }
-.lids::before { top: 0; border-radius: 0 0 50% 50% / 0 0 26% 26%; transform: translateY(-101%); }
-.lids::after { bottom: 0; border-radius: 50% 50% 0 0 / 26% 26% 0 0; transform: translateY(101%); }
-.page[data-dive="blink"] .lids::before { animation: lid 0.36s ease-in-out; }
-.page[data-dive="blink"] .lids::after { --shut: 101%; animation: lid 0.36s ease-in-out; }
-@keyframes lid { 0%, 100% { transform: translateY(var(--shut, -101%)); } 42%, 56% { transform: none; } }
 
 .hint { position: absolute; z-index: 2; left: 14px; bottom: max(18px, env(safe-area-inset-bottom)); animation: rise 0.4s 3.2s ease-out backwards; pointer-events: none; }
 /* Round the finger that is steering. Past the edge of the ring, it turns yellow and they sprint. */
@@ -165,7 +158,7 @@
 .logo:hover { color: var(--on); background: var(--c, #f3b53a); transform: translateY(-2px) rotate(-5deg); }
 /* The last card: them, in all their colours, and where to find Jake */
 .end { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; box-shadow: inset 5px 0 0 var(--c); }
-.end img { width: 74px; height: auto; animation: cheer 0.9s infinite; transform-origin: 50% 100%; }
+.end img { width: 96px; height: auto; animation: cheer 0.9s infinite; transform-origin: 50% 100%; }
 .end h2 { font-size: 24px; letter-spacing: -0.01em; margin-bottom: 8px; }
 .end .links { display: flex; }
 @keyframes cheer { 0%, 100% { transform: scale(1.05, 0.93); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(-9px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }

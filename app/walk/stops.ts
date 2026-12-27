@@ -35,6 +35,7 @@ export const madeAt = new Map<string, Project[]>(extra.map(({ id, made }) => [id
 
 /** What is on the screen at a place, where that is not simply the pictures of its project. */
 const SCREENS: Record<string, string[]> = {
+  "whatsapp-wrapped": ["/walk/camp-pitch.webp"],
   "quantium-work-experience": ["/walk/screen-quantium.webp"],
   "studio-kit": ["/walk/screen-marketing.webp"],
   "idea-aid": siteData.courses.slice(0, 1).map((course) => course.image),

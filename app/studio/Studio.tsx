@@ -372,6 +372,49 @@ function omit(value: Json, key: string): Json {
   return next;
 }
 
+/** The pictures that tell a place's story, in order, each with when that was and a few words. */
+function StoryForm({ value, onChange }: { value: Json; onChange: (next: Json | undefined) => void }) {
+  const steps = Array.isArray(value.steps) ? (value.steps as Json[]) : [];
+  // With no pictures left there is no story, and the place shows none.
+  const setSteps = (next: Json[]) => onChange(next.length ? { title: str(value.title), steps: next } : undefined);
+
+  return (
+    <div className={`${styles.field} ${styles.wide}`}>
+      <span className={styles.label}>Story: pictures in order, each with when it was, a few words, or both</span>
+      {steps.length > 0 && <Text label="Story title" value={str(value.title)} onChange={(title) => onChange({ ...value, title })} />}
+      {steps.map((step, index) => {
+        const update = (key: string, next: string) => setSteps(steps.map((s, i) => (i === index ? { ...s, [key]: next } : s)));
+        return (
+          <div className={styles.subCard} key={index}>
+            <div className={styles.grid}>
+              <Text label="When" value={str(step.when)} onChange={(v) => update("when", v)} />
+              <Text label="A few words" value={str(step.text)} onChange={(v) => update("text", v)} />
+              <Text label="Picture (path under public)" value={str(step.image)} onChange={(v) => update("image", v)} />
+            </div>
+            <div className={styles.chip}>
+              {index > 0 && (
+                <button
+                  className={styles.addButton}
+                  type="button"
+                  onClick={() => setSteps([...steps.slice(0, index - 1), step, steps[index - 1], ...steps.slice(index + 1)])}
+                >
+                  Move earlier
+                </button>
+              )}
+              <button className={styles.addButton} type="button" onClick={() => setSteps(steps.filter((_, i) => i !== index))}>
+                Remove picture
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <button className={styles.addButton} type="button" onClick={() => setSteps([...steps, { when: "", text: "", image: "" }])}>
+        + Add a picture
+      </button>
+    </div>
+  );
+}
+
 function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => void }) {
   const hero = (value.hero ?? {}) as Json;
   const stats = (value.stats ?? {}) as Json;
@@ -417,9 +460,9 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
       <p className={styles.groupTitle}>Walk: the words at each place, in the order that “Next stop” goes through them</p>
       <div className={styles.chips}>
         {places.map((item, index) => {
-          const update = (key: string, next: string | string[]) => {
+          const update = (key: string, next: unknown) => {
             const copy = [...places];
-            copy[index] = { ...item, [key]: next };
+            copy[index] = next === undefined ? omit(item, key) : { ...item, [key]: next };
             onChange({ ...value, walk: { ...walk, places: copy } });
           };
           const earlier = () => {
@@ -435,6 +478,7 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
                 <Text label="Name on the map" value={str(item.short)} onChange={(v) => update("short", v)} />
                 <Text label="One line about it" wide value={str(item.line)} onChange={(v) => update("line", v)} />
                 <StringList label="Facts, a few words each" values={list(item.facts)} onChange={(v) => update("facts", v)} />
+                <StoryForm value={(item.story ?? {}) as Json} onChange={(v) => update("story", v)} />
               </div>
               {index > 0 && (
                 <button className={styles.addButton} type="button" onClick={earlier}>

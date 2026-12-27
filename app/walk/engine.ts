@@ -38,8 +38,8 @@ export type Hooks = {
   did: (what: Skill) => void;
   /** The visitor has worked out how to move. */
   moved: () => void;
-  /** Going in through a place's screen. In between, their eyes shut for a moment. */
-  dive: (place: number, stage: "going" | "blink" | "in" | "out") => void;
+  /** Going in through a place's screen, and out of it again. */
+  dive: (place: number, stage: "going" | "in" | "out") => void;
   /** Where on the page the screen of the place they are at is, or null. */
   screen: (at: { x: number; y: number; w: number; h: number } | null) => void;
   /** Everything has been seen and the fireworks have begun. */
@@ -58,7 +58,7 @@ type Spot = { x: number; z: number };
 type Wish = { x: number; z: number; far: number };
 type Arc = { to: THREE.Vector3; peak: number; time: number };
 /** On the way in through a screen, or back out of it, in seconds. */
-type Dive = { place: number; t: number; out: boolean; shut: boolean; on: boolean };
+type Dive = { place: number; t: number; out: boolean; /** The website has opened. */ on: boolean };
 type Hop = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; time: number; h: number; /** Part of a sprint. */ quick: boolean };
 export type Saved = { seen: string[]; below: string[]; walked: number; at: [number, number]; world: WorldId };
 type Sheet = { place: number; mesh: THREE.Mesh; material: THREE.ShaderMaterial };
@@ -112,8 +112,8 @@ const SIGHTS: [number, number][] = [[4.6, 3.8], [-3.6, -6], [-5.4, 25.9], [-4.4,
 const PRINTS = 44;
 /** How far a kangaroo turns when it stands, so that all of it shows and its head is clear of its rider. */
 const SIDE_ON = 0.95;
-/** Seconds from wherever the camera is to their eyes, from there through the screen, and all the way back. And how wide they see. */
-const EYES = { reach: 0.86, through: 1.05, back: 0.95, fov: 68 };
+/** Seconds from wherever the camera is into a screen, and back out. And how wide it sees right in front of one, to keep clear of whoever stands there. */
+const GLIDE = { in: 1.2, out: 0.95, fov: 60 };
 /** The camera for the last picture, on a wide screen and a tall one: how far to their right, how high, how far back, and how many degrees down. */
 const POSTCARD = {
   foot: [[-3.4, 4.15, 12.4, 6], [-0.5, 4.8, 13.8, 5.5]],
@@ -428,7 +428,7 @@ export class Walk {
     this.arrive(0);
     this.view.turn = this.front;
     this.settle();
-    this.dive = { place: i, t: 99, out: false, shut: true, on: true };
+    this.dive = { place: i, t: 99, out: false, on: true };
     this.look(0);
     this.draw(0);
     this.rest(true);
@@ -1046,18 +1046,16 @@ export class Walk {
   /** On the way through a screen: they turn to look at it, and the camera does the rest. */
   private pass(dt: number, d: Dive) {
     const m = this.me;
-    const before = d.t;
     d.t += dt;
     m.still += dt;
     m.run = 0;
     if (!d.out) {
       const { b } = this.screen(d.place)!;
       m.goal = Math.atan2(b.x - m.x, b.z - m.z);
-      if (before < EYES.reach - 0.16 && d.t >= EYES.reach - 0.16) this.hooks.dive(d.place, "blink");
-      if (!d.on && d.t >= EYES.reach + EYES.through) { d.on = true; this.hooks.dive(d.place, "in"); }
+      if (!d.on && d.t >= GLIDE.in) { d.on = true; this.hooks.dive(d.place, "in"); }
       return;
     }
-    if (d.t < EYES.back) return;
+    if (d.t < GLIDE.out) return;
     this.dive = null;
     this.square = true;
     this.hooks.dive(d.place, "out");
@@ -1263,7 +1261,7 @@ export class Walk {
     this.pointers.clear();
     this.hooks.stick(null);
     this.learnt("open");
-    this.dive = { place: i, t: this.calm ? 99 : 0, out: false, shut: false, on: false };
+    this.dive = { place: i, t: this.calm ? 99 : 0, out: false, on: false };
     this.hooks.dive(i, "going");
   }
 
@@ -1273,16 +1271,6 @@ export class Walk {
     if (!mesh) return null;
     const { width: w, height: h } = (mesh.geometry as THREE.PlaneGeometry).parameters;
     return { b: mesh.position, n: new THREE.Vector3(Math.sin(mesh.rotation.y), 0, Math.cos(mesh.rotation.y)), w, h };
-  }
-
-  /** The point between their eyes, or a little above it on a kangaroo, to see over its ears. */
-  private eyes() {
-    const m = this.me;
-    const { size } = this.grow;
-    const { up, on } = this.mount.seat();
-    const r = m.ride;
-    const ahead = on * r + 0.16 * size;
-    return new THREE.Vector3(m.x + Math.sin(m.yaw) * ahead, m.y + (up + 0.5) * r + 0.94 * size, m.z + Math.cos(m.yaw) * ahead);
   }
 
   /** Drops of something flying up and out from a point. */
@@ -1483,37 +1471,29 @@ export class Walk {
     c.setViewOffset(w, h, (v.right / 2) * off, (v.bottom / 2) * off, w, h);
   }
 
-  /** The camera's way to a screen: round behind their head, a blink, and then what they see, closer and closer. Moves the camera and what it looks at, and gives how wide it sees and how much of the page is in its way. */
+  /** The camera's one smooth line from where it is into a screen, or back out: round to the front of it and over their heads, with the picture growing evenly all the way. Moves the camera and what it looks at, and gives how wide it sees and how much of the page is in its way. */
   private through(d: Dive, aim: THREE.Vector3, fov: number, aspect: number): [fov: number, off: number] {
     const c = this.camera;
+    const m = this.me;
     const { b, n, w, h } = this.screen(d.place)!;
+    const e = d.out ? 1 - ease(clamp(d.t / GLIDE.out, 0, 1)) : ease(clamp(d.t / GLIDE.in, 0, 1));
     // Close enough for the picture to fill the page, whatever shape that is.
-    const t = Math.tan(rad(EYES.fov / 2));
-    const end = b.clone().addScaledVector(n, Math.min(h / 2 / t, w / 2 / (t * aspect)) * 0.96);
-    if (d.out) {
-      const e = ease(clamp(d.t / EYES.back, 0, 1));
-      c.position.lerpVectors(end, c.position, e);
-      aim.lerpVectors(b, aim, e);
-      return [EYES.fov + (fov - EYES.fov) * e, e];
+    const [wide, full] = [Math.tan(rad(fov / 2)), Math.tan(rad(GLIDE.fov / 2))];
+    const near = (Math.min(h, w / aspect) / 2 / full) * 0.96;
+    const from = c.position.clone().sub(b);
+    const far = from.length();
+    const r = far * (near / far) ** e;
+    const start = Math.atan2(from.x, from.z);
+    const turn = start + swing(start, Math.atan2(n.x, n.z)) * e;
+    const rise = Math.asin(clamp(from.y / far, -1, 1)) * (1 - ease(clamp((e - 0.3) / 0.7, 0, 1)));
+    c.position.set(Math.sin(turn) * Math.cos(rise) * r, Math.sin(rise) * r, Math.cos(turn) * Math.cos(rise) * r).add(b);
+    if ((m.x - b.x) * n.x + (m.z - b.z) * n.z > 0) {
+      // Whoever stands in front of it is flown over, not through.
+      const gap = Math.hypot(c.position.x - m.x, c.position.z - m.z) / this.grow.size;
+      c.position.y += Math.max(0, m.y + this.tall + 0.5 - c.position.y) * ease(clamp((2.6 - gap) / 1.8, 0, 1)) * (1 - ease(clamp((e - 0.55) / 0.4, 0, 1)));
     }
-    const eye = this.eyes();
-    if (d.t < EYES.reach) {
-      const e = ease(d.t / EYES.reach);
-      const back = eye.clone().sub(b).setY(0).normalize().multiplyScalar(1.7 * this.grow.size).add(eye);
-      back.y += 0.5 * this.grow.size;
-      c.position.lerp(back, e);
-      aim.lerp(b, Math.min(1, e * 1.25));
-      return [fov + (EYES.fov - fov) * e * 0.5, 1 - e];
-    }
-    d.shut = true;
-    // A moment to look, then forward, faster and faster.
-    const k = clamp((d.t - EYES.reach) / EYES.through, 0, 1);
-    const e = clamp((k - 0.26) / 0.74, 0, 1) ** 2.2;
-    c.position.lerpVectors(eye, end, e);
-    // Over the kangaroo's ears before coming down.
-    c.position.y = eye.y + (end.y - eye.y) * e * e;
-    aim.copy(b);
-    return [EYES.fov, 0];
+    aim.sub(b).multiplyScalar((1 - e) * (r / far)).add(b);
+    return [(Math.atan(wide * (full / wide) ** e) * 360) / Math.PI, 1 - e];
   }
 
   private draw(dt: number) {
@@ -1564,8 +1544,6 @@ export class Walk {
     this.painter.press[0].set(m.x, m.y, m.z, flat);
     const { x: px, y: py, z: pz } = this.pet.group.position;
     this.painter.press[1].set(px, py, pz, this.pet.size > 0.5 ? flat * 0.7 : 0);
-    // Seen through their own eyes, they are not in the picture.
-    if (this.dive?.shut && !this.dive.out) g.visible = false;
     this.point(dt);
 
     const { world } = this;

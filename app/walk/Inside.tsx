@@ -76,12 +76,13 @@ function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (plac
       {part.more && <li className={styles.more}>{part.more}</li>}
     </ul>
   );
-  if (part.kind === "years") return (
-    <ol className={styles.years}>
-      {part.years.map(({ year, shot }, i) => (
-        <li key={year}>
-          <button onClick={() => onShow(part.years.map((y) => ({ ...y.shot, year: y.year })), i)} aria-label={`${year}, larger`}><Image src={shot.src} alt="" width={1200} height={675} sizes="(min-width: 900px) 380px, 100vw" draggable={false} /></button>
-          <b>{year}</b>
+  if (part.kind === "story") return (
+    <ol className={styles.story} data-many={part.steps.length > 3}>
+      {part.steps.map(({ shot, when, text }, i) => (
+        <li key={shot.src}>
+          <button onClick={() => onShow(part.steps.map((s) => s.shot), i)} aria-label={`${[when, text].filter(Boolean).join(", ")}, larger`}><Image src={shot.src} alt="" width={1200} height={675} sizes="(min-width: 900px) 380px, 100vw" draggable={false} /></button>
+          {when && <b>{when}</b>}
+          {text && <p>{text}</p>}
         </li>
       ))}
     </ol>
