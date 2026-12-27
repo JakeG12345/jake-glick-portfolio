@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ArrowUpRight, Maximize2, MapPin, Minimize2, Search, X } from "lucide-react";
 import { type Project, projects, projectImageSrc, projectImageAlt, isSvgImage } from "./data/projects";
 import siteData from "./data/site.json";
-import { WALK } from "./home";
+import { WALK, WALK_PICTURE } from "./home";
 import Mark from "./walk/Mark";
 import {
   contactLinks,
@@ -522,7 +522,7 @@ export default function MuseumPortfolio({ layout, look }: { layout?: string; /**
             {look ? (
               <Link className="work-card work-city-tile" href={WALK} aria-label="Hop around Sydney">
                 <span className="work-thumb">
-                  <Image src="/walk/share.jpg" alt="" width={1200} height={630} sizes="(max-width: 760px) 92vw, 1220px" />
+                  <Image src={WALK_PICTURE} alt="" width={1200} height={630} sizes="(max-width: 760px) 92vw, 1220px" />
                 </span>
               </Link>
             ) : (

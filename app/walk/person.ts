@@ -141,6 +141,8 @@ export type Pose = {
   held: number;
   /** Pulled back in the slingshot, 0 to 1. */
   pull: number;
+  /** How far their head is turned, to look at whoever is watching. */
+  look: number;
   time: number;
 };
 
@@ -375,11 +377,11 @@ export class Person {
       const w = Math.max(p.joy, i ? wave : 0, held);
       arm.rotation.set(swing * (1 - w), 0, side * (out * (1 - w) + w * (2.55 - 0.45 * p.joy + 0.32 * Math.sin(time * 11 + 2 * i * p.joy))));
       if (!ride) return;
-      // Both hands on the scarf, and one in the air when it goes fast.
-      const up = Math.max(w, i ? p.speed * dash : 0);
-      const [x, z] = [-1.05 + 0.1 * breath * (1 - up), side * 0.12];
-      arm.rotation.x += (x * (1 - up) - arm.rotation.x) * ride;
-      arm.rotation.z += (z * (1 - up) + side * up * (2.5 + 0.3 * Math.sin(time * 12)) - arm.rotation.z) * ride;
+      // One hand always holds on to the scarf. The far one, clear of their face, goes up in the air to wave, to cheer and at full speed.
+      const up = i ? Math.max(w, p.speed * dash) : 0;
+      const x = (-1.05 + 0.1 * breath) * (1 - up) + (-2.3 + 0.3 * Math.sin(time * 12)) * up;
+      arm.rotation.x += (x - arm.rotation.x) * ride;
+      arm.rotation.z += (side * (0.12 + 0.3 * up) - arm.rotation.z) * ride;
     });
     this.legs.forEach((leg, i) => {
       const side = i ? 1 : -1;
@@ -388,7 +390,7 @@ export class Person {
       leg.position.y = HIP + (hop === null ? 0 : air * 0.03);
     });
     // Standing still, they look up at whoever is watching.
-    this.head.rotation.set((leap === null ? 0 : -0.3 * Math.sin(Math.PI * leap)) + (hop === null ? 0.02 * breath - 0.17 * Math.min(1, p.still * 3) : -0.08 * p.speed - 0.1 * air - 0.22 * dash) + 0.3 * pull, idle && !wave ? 0.24 * Math.sin(time * 0.5) * Math.min(1, p.still * 0.4) : 0, wave * -0.12);
+    this.head.rotation.set((leap === null ? 0 : -0.3 * Math.sin(Math.PI * leap)) + (hop === null ? 0.02 * breath - 0.17 * Math.min(1, p.still * 3) : -0.08 * p.speed - 0.1 * air - 0.22 * dash) + 0.3 * pull, p.look + (idle && !wave ? 0.24 * Math.sin(time * 0.5) * Math.min(1, p.still * 0.4) * (1 - 0.6 * ride) : 0), wave * -0.12);
     const blink = (time * 0.31) % 1;
     this.eyes.scale.y = blink < 0.035 ? 0.12 : 1;
     // They come and go with every stride.
