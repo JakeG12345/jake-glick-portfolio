@@ -4,7 +4,7 @@ import { projectById, type Project } from "../data/projects";
 import siteData from "../data/site.json";
 import { schoolProjects } from "../sydney/stops";
 import { allOf, shotsOf, type Shot } from "./shots";
-import { linksOf, madeAt, stopInfo } from "./stops";
+import { linksOf, madeAt, stopInfo, underInfo, UP } from "./stops";
 
 // What is on the screen at each place: a small website of its own. Names,
 // lines and facts come from Studio, and so do the projects, their pictures and
@@ -124,6 +124,13 @@ const MADE: Record<string, () => Section[]> = {
   "project-graveyard": () => [{ kind: "wall", shots: shotsOf("project-graveyard") }],
 };
 
+/** One of the old projects, for as long as it has a place in the city under this one. */
+const old = (id: string): Section[] => some([id]).map((p) => ({
+  kind: "lead",
+  card: card(p, { title: "What it is", note: undefined, links: [] }),
+  tiles: p.stack.slice(0, 5).map((text) => ({ text, icon: Hammer })),
+}));
+
 const said = new Map(siteData.walk.places.map((p) => [p.id, p]));
 /** The button that matters says where it goes. */
 const named = ({ label, href }: Way): Way => {
@@ -134,10 +141,11 @@ const MAIL = contactLinks.find((l) => l.href.startsWith("mailto:"));
 
 /** The website at a place. */
 export function siteOf(id: string): Site | null {
-  const stop = stopInfo.find((s) => s.id === id);
+  const up = stopInfo.find((s) => s.id === id);
+  const stop = up ?? underInfo.find((s) => s.id === id && id !== UP);
   if (!stop) return null;
   const project = projectById.get(id);
-  const sections = MADE[id]?.() ?? (project ? lead(id) : []);
+  const sections = MADE[id]?.() ?? (!project ? [] : up ? lead(id) : old(id));
   const links = id === "portfolio" ? contactLinks.map(({ label, href }) => ({ label, href }))
     : id === "studio-kit" && MAIL ? [{ label: "Got a business? Say hi", href: MAIL.href }]
     : id === "idea-aid" ? siteData.courses.map((c) => ({ label: `${c.name.split(":")[0]} certificate`, href: c.href }))

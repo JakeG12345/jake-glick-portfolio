@@ -1,22 +1,24 @@
-import { ShapeUtils, Vector2 } from "three";
 import type { StopInfo } from "../explore/geography";
 import type { Plan } from "../sydney/city";
 import { Solids, TAG, type V3 } from "../sydney/solids";
-import { LOGOS, outlines, WORDS } from "./logos";
+import { HOLE } from "./hole";
+import { LOGOS } from "./logos";
 import type { Part } from "./person";
 import { roo } from "./pet";
+import { ball, cut, INK, mix, panel, WHITE, word } from "./shapes";
 
 // The places that belong to Jake, the only things in the city drawn in
 // colour. Which ones appear, and their words and pictures, still comes from
 // Studio. This file only says where each one stands and what it looks like.
+// The old projects are in another city, down the hole: see under.ts.
 
 /** Which way the camera faces the city, measured round from due south towards the east. */
 export const YAW = (40 * Math.PI) / 180;
 /** The lawn at Mrs Macquarie's Point, with the Opera House and the Bridge behind. Where it begins, and where it ends. */
 export const LOOKOUT = { x: 13.6, z: 13.3 };
 
-type Board = { x: number; z?: number; w: number; h: number; turn?: number; /** Height of its lower edge. */ up?: number; /** Hanging from something, so it needs no posts. */ hung?: boolean };
-type Site = {
+export type Board = { x: number; z?: number; w: number; h: number; turn?: number; /** Height of its lower edge. */ up?: number; /** Hanging from something, so it needs no posts. */ hung?: boolean };
+export type Site = {
   /** World position: x runs east, z runs south. */
   at: [x: number, z: number];
   /** Radius of the cleared ground. */
@@ -33,6 +35,12 @@ type Site = {
   /** Where the paint drop hangs. */
   drop: V3;
   board?: Board;
+  /** The board shows the wall of all the old projects. */
+  whole?: boolean;
+  /** Something that hangs in the air beside it, slowly turning, drawn round its own middle. */
+  float?: { at: V3; draw: (s: Solids) => void };
+  /** Not a place to stand at but a way through to the other city. */
+  hole?: boolean;
   draw: (s: Solids, stop: StopInfo) => void;
 };
 
@@ -48,54 +56,16 @@ export type Place = {
   spot: { x: number; z: number };
   drop: V3;
   board?: Required<Board>;
+  whole: boolean;
+  float?: { at: V3; draw: (s: Solids) => void };
+  hole: boolean;
   /** The coloured model on its own, without its ground or its board. */
   draw: (s: Solids) => void;
+  /** What it stands on, and the frame of its board. */
+  ground: (s: Solids) => void;
   /** There is a small picture of it for the map. */
   pictured: boolean;
 };
-
-const INK = "#1b2440";
-const WHITE = "#ffffff";
-const mix = (hex: string, other: string, t: number) => {
-  const [a, b] = [parseInt(hex.slice(1), 16), parseInt(other.slice(1), 16)];
-  return `#${[16, 8, 0].map((k) => Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t).toString(16).padStart(2, "0")).join("")}`;
-};
-const ball = (s: Solids, x: number, y: number, z: number, rx: number, ry = rx, rz = rx, seg = 14, rows = 9) =>
-  s.patch(seg, rows, (u, v) => {
-    const [a, b] = [u * Math.PI * 2, (v - 0.5) * Math.PI];
-    return [x + Math.sin(a) * Math.cos(b) * rx, y + Math.sin(b) * ry, z + Math.cos(a) * Math.cos(b) * rz];
-  });
-/** A flat panel facing us, standing a little proud of whatever is behind it. */
-const panel = (s: Solids, hex: string, x: number, y: number, z: number, w: number, h: number) => s.dye(hex).box(w, h, 0.05, x, y, z);
-
-/** A logo or a word cut out of something thick. Its foot is at y, its middle at x, and it faces us. `h` is the height of the square it was drawn in. */
-function cut(s: Solids, hex: string, d: string, h: number, deep: number, x: number, y: number, z: number, wide = 24, edge = mix(hex, INK, 0.3)) {
-  const k = h / 24;
-  const rings = outlines(d).map((ring) => ring.map(([a, b]) => new Vector2(x + (a - wide / 2) * k, y + (24 - b) * k)));
-  const within = (p: Vector2, ring: Vector2[]) => ring.reduce((on, a, i) => {
-    const b = ring[(i + 1) % ring.length];
-    return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !on : on;
-  }, false);
-  // A ring inside another one is a hole, and a ring inside that is solid again.
-  const depth = rings.map((r, i) => rings.filter((q, j) => j !== i && within(r[0], q)).length);
-  const [front, back] = [z + deep / 2, z - deep / 2];
-  rings.forEach((r, i) => { if (ShapeUtils.area(r) > 0 === depth[i] % 2 > 0) r.reverse(); });
-  rings.forEach((outer, i) => {
-    if (depth[i] % 2) return;
-    const holes = rings.filter((r, j) => depth[j] === depth[i] + 1 && within(r[0], outer));
-    const points = [outer, ...holes].flat();
-    s.dye(hex);
-    for (const corners of ShapeUtils.triangulateShape(outer, holes)) {
-      const [p, q, r] = corners.map((c) => points[c]);
-      const [a, b] = (q.x - p.x) * (r.y - p.y) > (q.y - p.y) * (r.x - p.x) ? [q, r] : [r, q];
-      s.tri([p.x, p.y, front], [a.x, a.y, front], [b.x, b.y, front]);
-      s.tri([p.x, p.y, back], [b.x, b.y, back], [a.x, a.y, back]);
-    }
-  });
-  s.dye(edge);
-  for (const ring of rings) ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; s.quad([p.x, p.y, back], [q.x, q.y, back], [q.x, q.y, front], [p.x, p.y, front]); });
-}
-const word = (s: Solids, hex: string, name: keyof typeof WORDS, h: number, deep: number, x: number, y: number, z: number) => cut(s, hex, WORDS[name].d, h, deep, x, y, z, WORDS[name].wide);
 
 /** Someone from a game made of blocks. */
 function blocky(s: Solids, shirt: string, legs: string) {
@@ -514,66 +484,63 @@ const SITES: Record<string, Site> = {
       }
     },
   },
-  // Waverley Cemetery, on the cliffs. Every stone is the colour of an old project.
-  "project-graveyard": {
-    at: [48.4, 53.0], room: 3.4, colour: "#ff5b8a", parts: ["stripes"], spot: [0.4, 2.6], drop: [0, 4.4, -1.0],
-    board: { x: 0, z: -1.15, w: 4.4, h: 2.48, up: 0.4 },
-    draw: () => {},
-  },
+  // Out at sea, off Bondi: the way down to the old projects.
+  "project-graveyard": { at: [HOLE.x, HOLE.z], room: HOLE.r, colour: "#ff5b8a", parts: ["stripes"], spot: [0, 0], drop: [0, 5, 0], hole: true, draw: () => {} },
 };
-
-/** Two rows of headstones, one in the colour of each old project. */
-function graves(s: Solids, stones: string[]) {
-  stones.slice(0, 12).forEach((hex, k) => {
-    const [a, b] = [-2.3 + (k % 6) * 0.92 + (k > 5 ? 0.42 : 0), k > 5 ? 0.95 : 0.1];
-    s.at(a, 0.02, b, Math.sin(k * 2.7) * 0.16, () => {
-      s.dye(hex).box(0.42, 0.42, 0.13);
-      s.patch(10, 1, (u, v) => { const t = u * Math.PI; return [Math.cos(t) * 0.21, 0.42 + Math.sin(t) * 0.17, v * 0.13 - 0.065]; });
-      for (const m of [1, -1]) s.patch(10, 1, (u, v) => { const t = (m > 0 ? u : 1 - u) * Math.PI; return [Math.cos(t) * 0.21 * v, 0.42 + Math.sin(t) * 0.17 * v, m * 0.065]; });
-      s.dye(mix(hex, "#ffffff", 0.7)).box(0.24, 0.05, 0.02, 0, 0.38, 0.065).box(0.16, 0.05, 0.02, 0, 0.26, 0.065);
-      s.dye(mix(hex, INK, 0.35)).box(0.54, 0.07, 0.24);
-    });
-  });
-}
 
 /** Somewhere to put a stop that Studio adds later. */
 const SPARE: [number, number][] = [[8.3, 51.6], [-9.5, 46], [45, 16], [14, -31], [-34, 42], [20, 36]];
 
-export function buildPlaces(stops: StopInfo[], stones: string[]): { places: Place[]; plan: Plan } {
+const [C, D] = [Math.cos(YAW), Math.sin(YAW)];
+
+export function placeOf(stop: StopInfo, site: Site, ground: (place: Omit<Place, "ground">) => Place["ground"]): Place {
+  const [x, z] = site.at;
+  const out = ([a, b]: readonly [number, number]) => ({ x: x + a * C + b * D, z: z - a * D + b * C });
+  /** Beside it as we see it, to where that is in the city. */
+  const hang = (p: V3): V3 => { const q = out([p[0], p[2]]); return [q.x, p[1], q.z]; };
+  const place = {
+    stop, x, z, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: hang(site.drop),
+    board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, hung: false, ...site.board } : undefined,
+    whole: !!site.whole,
+    float: site.float && { ...site.float, at: hang(site.float.at) },
+    hole: !!site.hole,
+    draw: (s: Solids) => site.draw(s, stop),
+    pictured: stop.id in SITES,
+  };
+  return { ...place, ground: ground(place) };
+}
+
+export function buildPlaces(stops: StopInfo[]): Place[] {
   let spare = 0;
-  const sites = stops.map((stop) => ({
-    stop,
-    site: SITES[stop.id] ?? {
-      at: SPARE[spare++ % SPARE.length], room: 2.6, colour: stop.color, spot: [0, 1.8], drop: [0, 3.9, 0],
-      board: { x: 0, w: 2.8, h: 1.75 }, draw: () => {},
-    } satisfies Site,
+  return stops.map((stop, i) => placeOf(stop, SITES[stop.id] ?? {
+    at: SPARE[spare++ % SPARE.length], room: 2.6, colour: stop.color, spot: [0, 1.8], drop: [0, 3.9, 0],
+    board: { x: 0, w: 2.8, h: 1.75 }, draw: () => {},
+  }, ({ colour, room, board, hole }) => (s) => {
+    if (!hole) puddle(s, colour, room, i * 1.7);
+    if (board) frame(s, colour, board);
   }));
-  const [c, d] = [Math.cos(YAW), Math.sin(YAW)];
-  const places = sites.map(({ stop, site }): Place => {
-    const [x, z] = site.at;
-    const out = ([a, b]: readonly [number, number]) => ({ x: x + a * c + b * d, z: z - a * d + b * c });
-    const hang = out([site.drop[0], site.drop[2]]);
-    return {
-      stop, x, z, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: [hang.x, site.drop[1], hang.z],
-      board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, hung: false, ...site.board } : undefined,
-      draw: (s) => { site.draw(s, stop); if (stop.id === "project-graveyard") graves(s, stones); },
-      pictured: stop.id in SITES,
-    };
-  });
-  const plan: Plan = {
+}
+
+/** The ground that a place up here has cleared, for something else to stand on down there. */
+export const groundOf = (id: string) => { const { at, face } = SITES[id]; return { at, face }; };
+
+/** What the city has to make room for: these places, whoever stops at them, and the hole. */
+export function planFor(places: Place[]): Plan {
+  const solid = places.filter((p) => !p.hole);
+  return {
     clear: [
-      ...places.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })),
+      ...solid.map(({ x, z, room }) => ({ x, z, r: room + 0.7 })),
       // Nothing between the camera and whoever has stopped there.
-      ...places.map(({ x, z, room }) => ({ x: x - 0.5 * c + (room + 1.7) * d, z: z + 0.5 * d + (room + 1.7) * c, r: 2 })),
+      ...solid.map(({ x, z, room }) => ({ x: x - 0.5 * C + (room + 1.7) * D, z: z + 0.5 * D + (room + 1.7) * C, r: 2 })),
       { x: LOOKOUT.x, z: LOOKOUT.z + 0.4, r: 2.2 },
     ],
-    draw: (s, ground) => places.forEach(({ x, z, room, board, colour, draw }, i) => {
-      s.at(x, ground.height(x, z), z, YAW, () => {
-        puddle(s, colour, room, i * 1.7);
-        if (board) frame(s, colour, board);
-        draw(s);
-      });
-    }),
+    hole: HOLE,
   };
-  return { places, plan };
+}
+
+/** Everything that stands at these places, as one shape. */
+export function standing(places: Place[], height: (x: number, z: number) => number) {
+  const s = new Solids();
+  places.forEach((p) => s.at(p.x, height(p.x, p.z), p.z, YAW, () => { p.ground(s); p.draw(s); }));
+  return s.geometry();
 }

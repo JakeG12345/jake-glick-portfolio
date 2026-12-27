@@ -31,7 +31,7 @@ const LANDS = LAND.map((ring) => {
   return `${path}Z`;
 }).join("");
 
-export type Pin = { id: string; title: string; /** The name on the map. */ short: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; /** Taller than anything else, on the map too. */ tall?: boolean; image?: string; x: number; z: number };
+export type Pin = { id: string; title: string; /** The name on the map. */ short: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; /** Taller than anything else, on the map too. */ tall?: boolean; image?: string; /** Not a place, but the way through to the other city. */ way?: "down" | "up"; x: number; z: number };
 
 /** The ground that is closer to one pin than to any other, with a hand-painted edge. */
 function patch(pins: Pin[], i: number) {
@@ -60,9 +60,11 @@ function patch(pins: Pin[], i: number) {
   }).join(" ");
 }
 
-export default function Chart({ pins, seen, near, marker, onPin, onSpot, onCarry, onDrop }: {
+export default function Chart({ pins, seen, share, near, marker, onPin, onSpot, onCarry, onDrop }: {
   pins: Pin[];
   seen: string[];
+  /** How much of their colour the visitor has, 0 to 1. */
+  share: number;
   near: string | null;
   marker: RefObject<HTMLSpanElement | null>;
   onPin: (id: string) => void;
@@ -169,7 +171,7 @@ export default function Chart({ pins, seen, near, marker, onPin, onSpot, onCarry
       <span ref={marker} className={styles.you} aria-hidden>
         <svg viewBox="-20 -40 40 40" className={styles.sight}><path d="M0 0-15-34Q0-42 15-34Z" /></svg>
         <Image src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized />
-        <Image src="/walk/head-full.webp" alt="" width={100} height={97} unoptimized style={{ opacity: seen.length / pins.length }} />
+        <Image src="/walk/head-full.webp" alt="" width={100} height={97} unoptimized style={{ opacity: share }} />
       </span>
     </div>
   );

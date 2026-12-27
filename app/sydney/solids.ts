@@ -30,6 +30,7 @@ export class Solids {
   private index: number[] = [];
   private n = 0;
   private m = { x: 0, y: 0, z: 0, c: 1, s: 0, k: 1 };
+  private tip = { c: 1, s: 0, y: 0 };
   tag: number = TAG.WALL;
   seed = 1;
   /** Set while drawing a patch that closes on itself, such as a round tower. */
@@ -52,6 +53,15 @@ export class Solids {
     };
     fn();
     this.m = p;
+    return this;
+  }
+
+  /** Draw something that leans towards us from a height of y, by an angle. */
+  lean(angle: number, y: number, fn: () => void) {
+    const before = this.tip;
+    this.tip = { c: Math.cos(angle), s: Math.sin(angle), y };
+    fn();
+    this.tip = before;
     return this;
   }
 
@@ -84,6 +94,11 @@ export class Solids {
 
   vert(p: V3, n: V3, u = 0, v = 0) {
     this.grow();
+    if (this.tip.s) {
+      const { c, s, y } = this.tip;
+      p = [p[0], y + (p[1] - y) * c - p[2] * s, (p[1] - y) * s + p[2] * c];
+      n = [n[0], n[1] * c - n[2] * s, n[1] * s + n[2] * c];
+    }
     const { x, y, z, c, s, k } = this.m;
     const i = this.n;
     this.pos[i * 3] = x + (p[0] * c + p[2] * s) * k;

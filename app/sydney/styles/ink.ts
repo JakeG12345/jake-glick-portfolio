@@ -1,16 +1,8 @@
 import type { StyleDef } from "../painter";
 import { palette } from "./tools";
 
-// Pen and one pale wash of blue, so the shape of the harbour does the talking.
-export const INK: StyleDef = {
-  id: "ink",
-  name: "Ink",
-  palette: palette("#f6f1e6", { WATER: "#bcd9e2" }),
-  sun: { up: 42 },
-  ui: { bg: "#fbf8f0", fg: "#16203a", accent: "#16203a", accentInk: "#fbf8f0", sky: "#f6f1e6", radius: "4px", border: "1.5px solid #16203a", font: 'Georgia, "Iowan Old Style", serif' },
-  glsl: /* glsl */ `
-const vec3 PEN = vec3(0.09, 0.12, 0.2);
-#ifdef WALKER
+/** Only on the walk: the shadow of the little person, the rings they leave on the water, and the hole in the sea. */
+export const WALKING = /* glsl */ `
 uniform vec4 uWho; // Where the little person's feet are, and how tall they stand.
 uniform vec4 uRings[4]; // Rings spreading over the water: the middle, how wide, and how dark.
 /** Their shadow, worked out from their shape because the city's own shadows are only drawn once. */
@@ -25,9 +17,33 @@ float figure(Surf s) {
   return 1.0 - smoothstep(r - 0.024 * uWho.w, r + 0.024 * uWho.w, length(to - lean * h));
 }
 float shade(Surf s) { return min(sunOn(s), 1.0 - figure(s)); }
-#else
-float shade(Surf s) { return sunOn(s); }
-#endif
+uniform vec4 uHole; // The hole in the sea: where, how wide, and how fast it turns.
+uniform vec3 uArms[8];
+struct Swirl { vec3 paint; float much; float line; float k; };
+/** Paint going round and down the hole. k is 1 at its rim and 0 in the middle. */
+Swirl swirl(vec3 p, float g) {
+  const float TWIST = 2.4, ARMS = 8.0;
+  vec2 d = p.xz - uHole.xy;
+  float r = max(0.001, length(d));
+  Swirl s = Swirl(vec3(1.0), 0.0, 0.0, min(1.0, r / uHole.z));
+  if (s.k >= 1.0) return s;
+  // Along a spiral this stays the same, so every arm keeps its shape all the way down.
+  float turn = atan(d.y, d.x) + TWIST * log(s.k) + uTime * uHole.w, down = -log(s.k);
+  vec2 q = vec2(cos(turn), sin(turn));
+  float way = (turn + 0.4 * (noise(q * 1.7 + vec2(down * 1.4 - uTime * 0.3, 9.0)) - 0.5)) / 6.2832 * ARMS;
+  float i = floor(way), f = way - i, wide = 6.2832 * r / (ARMS * sqrt(1.0 + TWIST * TWIST)) / g;
+  s.paint = uArms[int(mod(i, ARMS))];
+  float rim = smoothstep(1.0, 0.8, s.k);
+  s.much = smoothstep(0.02, 0.14, f) * smoothstep(1.0, 0.72, f) * rim;
+  // A pen line down the edge of each arm, and short ones that rush along between them.
+  float edge = min(f, 1.0 - f) * wide, inner = abs(fract(f * 3.0) - 0.5) / 3.0 * wide;
+  float rush = smoothstep(0.52, 0.66, noise(q * 5.0 + vec2(down * 5.0 - uTime * 1.6, i * 3.7)));
+  s.line = max(clamp(uPx * 0.6 + 0.5 - edge, 0.0, 1.0), clamp(uPx * 0.4 + 0.5 - inner, 0.0, 1.0) * rush * 0.7) * rim * smoothstep(3.0, 9.0, wide / uPx);
+  return s;
+}
+`;
+/** How dark each material is, from paper to solid ink. */
+export const WEIGHTS = /* glsl */ `
 float weightOf(int t) {
   if (t == DARK) return 1.0;
   if (t == STEEL || t == DECK) return 0.62;
@@ -40,7 +56,23 @@ float weightOf(int t) {
   if (t == TOWER || t == PARK) return 0.12;
   return 0.0;
 }
-vec3 paint(Surf s, vec2 uv, vec3 ray) {
+`;
+
+// Pen and one pale wash of blue, so the shape of the harbour does the talking.
+export const INK: StyleDef = {
+  id: "ink",
+  name: "Ink",
+  palette: palette("#f6f1e6", { WATER: "#bcd9e2" }),
+  sun: { up: 42 },
+  ui: { bg: "#fbf8f0", fg: "#16203a", accent: "#16203a", accentInk: "#fbf8f0", sky: "#f6f1e6", radius: "4px", border: "1.5px solid #16203a", font: 'Georgia, "Iowan Old Style", serif' },
+  glsl: /* glsl */ `
+const vec3 PEN = vec3(0.09, 0.12, 0.2);
+#ifdef WALKER
+${WALKING}
+#else
+float shade(Surf s) { return sunOn(s); }
+#endif
+${WEIGHTS}vec3 paint(Surf s, vec2 uv, vec3 ray) {
   vec2 pt = gl_FragCoord.xy / uPx;
   vec2 waver = (vec2(noise(pt * 0.04), noise(pt * 0.04 + 40.0)) - 0.5) * 2.6 * uPx;
   vec2 at = gl_FragCoord.xy + waver;
@@ -85,6 +117,15 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
       float q = length(s.p.xz - r.xy), wob = 1.0 + 0.03 * sin(atan(s.p.z - r.y, s.p.x - r.x) * 5.0 + r.z);
       float e = min(abs(q * wob - r.z), min(abs(q * wob - r.z * 0.66), abs(q * wob - r.z * 0.36))) / g;
       mark = max(mark, clamp(uPx * 0.75 + 0.5 - e, 0.0, 1.0) * r.w);
+    }
+    Swirl w = swirl(s.p, g);
+    if (w.k < 1.0) {
+      // The colours of the old projects run down the hole, into the dark.
+      float wash = noise(s.p.xz * 1.9) * 0.5 + noise(s.p.xz * 5.3) * 0.5;
+      c = mix(c, mix(w.paint, paper, 0.34 * wash), w.much * 0.92);
+      mark = max(mark * smoothstep(0.7, 1.0, w.k), w.line * 0.85);
+      c = mix(c, PEN * 0.6, smoothstep(0.5, 0.14, w.k));
+      mark *= smoothstep(0.14, 0.4, w.k);
     }
 #endif
   } else if (s.dyed) {
