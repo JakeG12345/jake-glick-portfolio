@@ -191,7 +191,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         did: (what) => setKnown((old) => (old.includes(what) ? old : [...old, what])),
         dive: (i, stage) => {
           setDive(stage === "out" ? null : stage);
-          if (stage === "going") siteOf(at(i))?.screen.forEach((src) => { new window.Image().src = imageUrl(src); });
+          if (stage === "going") siteOf(at(i))?.screen.forEach((src, _, all) => { new window.Image().src = imageUrl(src, all.length); });
           if (stage === "in") enter(at(i));
         },
         screen: (box) => {
@@ -327,6 +327,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
       </div>
       {failed && <p className={styles.failed}>The map could not start here. <Link href={LIST}>See the projects instead</Link></p>}
+      {/* Only seen by someone who has waited a long time, even if none of the code ever got to them. */}
+      {!ready && !failed && <p className={`${styles.failed} ${styles.late}`}>Still loading. <Link href={LIST} prefetch={false}>See the projects instead</Link></p>}
 
       <header className={styles.top}>
         <h1 className={styles.name}>{siteData.hero.name}</h1>

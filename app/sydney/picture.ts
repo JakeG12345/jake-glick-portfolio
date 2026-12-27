@@ -47,7 +47,10 @@ export function pictureTexture(stop: Pick<StopInfo, "color" | "images" | "distri
       texture.needsUpdate = true;
       changed();
     };
-    image.src = imageUrl(src);
+    // Lost on the way: ask again a few times, a little later each time.
+    let tries = 0;
+    image.onerror = () => { if (++tries < 4) setTimeout(() => { image.src = imageUrl(src, count); }, 700 * 3 ** tries); };
+    image.src = imageUrl(src, count);
   });
   return texture;
 }
