@@ -89,6 +89,19 @@ const HINTS: Partial<Record<WayId, string>> = {
   swipe: "Swipe, or use the arrow keys, to leap to the next place",
 };
 
+/** Change the address, in a way that Next's router hears about, with no "=" where there is nothing to say. */
+function write(change: (query: URLSearchParams) => void, how: "pushState" | "replaceState" = "replaceState") {
+  const url = new URL(window.location.href);
+  change(url.searchParams);
+  url.search = url.searchParams.toString().replace(/=(?=&|$)/g, "");
+  window.history[how](null, "", url);
+}
+/** Each city has an address of its own, and so does a place that is open. */
+const tell = (query: URLSearchParams, world: WorldId) => {
+  query.delete("under");
+  if (world === "under" && !query.has("in")) query.set("under", "");
+};
+
 /** The ring round a finger that is steering, or the band of the slingshot. */
 function show(el: HTMLElement, at: Stick | null) {
   el.dataset.kind = at?.kind ?? "";
@@ -151,9 +164,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     const head = (i: number) => { heading.current = i; setGoal(i); };
     const at = (i: number) => realms[here.current].places[i].stop.id;
     const enter = (id: string) => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("in", id);
-      window.history.pushState(null, "", url);
+      write((q) => { q.set("in", id); tell(q, here.current); }, "pushState");
       history.current.pushed = true;
       setInside({ id, flown: true });
     };
@@ -163,19 +174,15 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     Promise.all([import("./engine"), refreshGap()]).then(([{ Walk: Engine }, beat]) => {
       if (!live || !host.current) return;
       const old = saved();
-      const start = sent?.world ?? (params.has("under") && realms.under.places.length ? "under" : "top");
+      const wanted = sent ? undefined : find(params.get("at"));
+      const start = (sent ?? wanted)?.world ?? (params.has("under") && realms.under.places.length ? "under" : "top");
       const next = new Engine(host.current, realms.top.places, realms.under.places, wall, {
         world: (id) => {
           here.current = id;
           setWorld(id);
           setMap(false);
           head(0);
-          // Each city has an address of its own.
-          const url = new URL(window.location.href);
-          url.searchParams.delete("under");
-          const rest = url.searchParams.toString();
-          url.search = [id === "under" && "under", rest].filter(Boolean).join("&");
-          window.history.replaceState(window.history.state, "", url);
+          write((q) => tell(q, id));
           document.querySelector('meta[name="theme-color"]')?.setAttribute("content", id === "under" ? "#0b0e1b" : "#f6f1e6");
         },
         near: (i) => { setNear(i); if (i >= 0) { const { row, pins } = realms[here.current]; setMap(false); head(row.indexOf(pins[i])); } },
@@ -209,8 +216,11 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
       setWay(first);
       if (old) { setVisited({ top: old.seen, under: old.below }); setMoved(true); setParty(old.seen.length === realms.top.places.length); }
       setReady(true);
-      const wanted = params.get("at");
-      if (wanted) next.go(wanted);
+      if (wanted) {
+        next.go(realms[start].places[wanted.i].stop.id);
+        // Once is enough: after that they stay wherever they go.
+        write((q) => q.delete("at"));
+      }
       // If they have not closed it again while the city was loading.
       if (sent && new URLSearchParams(window.location.search).has("in")) next.within(sent.i, sent.world);
       if (!localStorage.getItem(TAUGHT)) setLesson(true);
@@ -262,15 +272,13 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     history.current.next = next;
     // Back does the rest, below.
     if (history.current.pushed) { window.history.back(); return; }
-    const url = new URL(window.location.href);
-    url.searchParams.delete("in");
-    window.history.replaceState(null, "", url);
+    write((q) => { q.delete("in"); tell(q, here.current); });
     out();
   }, [out]);
   useEffect(() => {
     const back = () => {
       const id = new URLSearchParams(window.location.search).get("in");
-      if (!id) out();
+      if (!id) { write((q) => tell(q, here.current)); out(); }
       // Forward again
       else { history.current.pushed = true; const to = find(id); if (to) { setInside({ id, flown: false }); walk.current?.within(to.i, to.world); } }
     };
@@ -295,7 +303,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     setMoved(false);
     setMap(false);
     walk.current?.setWay(to);
-    window.history.replaceState(null, "", world === "under" ? `?under&way=${to}` : `?way=${to}`);
+    write((q) => q.set("way", to));
   };
   const restart = () => { setBefore(walk.current?.saved ?? null); setParty(false); walk.current?.restart(); };
   const undo = () => { if (before) walk.current?.restore(before); setBefore(null); };
