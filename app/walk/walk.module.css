@@ -279,8 +279,10 @@
   .page[data-way="map"] .card { bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--map) + 6px); left: 8px; right: 8px; }
   .page[data-way="map"] .wells { display: none; }
   .page[data-way="map"] .top { align-items: center; padding-block: 5px; }
-  .page[data-way="map"] .ways { top: calc(max(14px, env(safe-area-inset-top)) + 66px); }
-  .page[data-way="map"] .ways ~ .side .card { left: 64px; }
+  .page:has(.ways):not([data-way="map"]) .up { left: 66px; }
+  /* The corner that the small map leaves free. */
+  .page[data-way="map"] .ways { left: auto; right: 14px; top: max(14px, env(safe-area-inset-top)); }
+  .page[data-way="map"] .ways ~ .side .card { right: 64px; }
   .dock { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); }
   .page[data-way="swipe"] .card { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 90px); left: 8px; right: 8px; }
   .page[data-way="swipe"] .hint { bottom: calc(116px + env(safe-area-inset-bottom)); }

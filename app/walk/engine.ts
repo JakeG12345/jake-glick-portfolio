@@ -1404,7 +1404,7 @@ export class Walk {
         // From the tail on one side to the far end of the board on the other.
         const [dx, dz] = [spot.x - place.x, spot.z - place.z];
         const [side, on] = [dx * Math.cos(YAW) - dz * Math.sin(YAW), dx * Math.sin(YAW) + dz * Math.cos(YAW)];
-        const [from, end] = [Math.min(-3.1, side - 2), Math.max(3.1, side + 1.5)];
+        const [from, end] = [Math.min(-3.1, side - 2), Math.max(place.float ? 3.7 : 3.1, side + 1.5)];
         wide = end - from + 0.8;
         ({ x: cx, z: cz } = beside(place, (from + end) / 2, on * 0.28));
       }

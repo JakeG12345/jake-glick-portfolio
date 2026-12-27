@@ -198,7 +198,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           const el = open.current;
           if (!el) return;
           el.dataset.on = String(!!box);
-          if (box) el.style.translate = `${(box.x + box.w / 2).toFixed(1)}px ${(box.y + box.h / 2).toFixed(1)}px`;
+          // On the corner of the screen, or in the middle where something hangs next to it.
+          if (box) el.style.translate = `${(box.x + (here.current === "under" ? 7 : box.w / 2)).toFixed(1)}px ${(box.y + box.h / 2).toFixed(1)}px`;
         },
         party: () => setParty(true),
         move: (x, z, yaw) => {
