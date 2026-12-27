@@ -100,7 +100,7 @@ export class Painter {
   readonly scene = new THREE.Scene();
   /** Drawn on top of the finished picture at full sharpness: project screenshots. */
   readonly sheets = new THREE.Scene();
-  /** The page going round and down a drain: where on it (0 to 1), how far round the middle has turned, and how much of it is gone. */
+  /** The page going round and down a drain: where on it (0 to 1), how far round the middle has turned, and how much of it is gone. Without a turn it only fades. */
   readonly drain = new THREE.Vector4(0.5, 0.5, 0, 0);
   /** What is left when all of it has gone. */
   readonly beyond = new THREE.Color(0, 0, 0);
@@ -184,12 +184,13 @@ export class Painter {
         /** What goes down the drain turns further the closer it is, and leaves black behind it from the outside in. */
         float drain() {
           at = uv0;
-          if (uDrain.z == 0.0 && uDrain.w <= 0.0) return 0.0;
+          if (uDrain.z == 0.0) return uDrain.w;
           vec2 d = (uv0 - uDrain.xy) * vec2(uShape, 1.0);
           float r = length(d) + 1e-4, a = uDrain.z * exp(-r * 1.5), wide = length(vec2(uShape, 1.0));
           float arms = 0.5 + 0.5 * sin(atan(d.y, d.x) * 3.0 + a * 3.0 + log(r) * 4.0 - uDrain.w * 5.0);
           d = mat2(cos(a), sin(a), -sin(a), cos(a)) * d * (1.0 + 1.6 * uDrain.w * uDrain.w);
-          at = uDrain.xy + d / vec2(uShape, 1.0);
+          // Past its edges the picture carries on as in a mirror.
+          at = 1.0 - abs(1.0 - mod(uDrain.xy + d / vec2(uShape, 1.0), 2.0));
           float open = (1.0 - uDrain.w) * wide * 1.35;
           return smoothstep(open - 0.02 - 0.1 * uDrain.w, open + 0.004, r * (1.0 + 0.85 * arms * smoothstep(0.0, 0.25, uDrain.w)));
         }

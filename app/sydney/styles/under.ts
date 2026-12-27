@@ -86,15 +86,17 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
       mark *= smoothstep(0.2, 0.5, w.k);
     }
   } else if (s.dyed) {
-    pen = mix(s.dye, vec3(1.0), 0.5);
+    pen = mix(vec3(0.03, 0.04, 0.09), s.dye, 0.12);
     // Neon, and what it throws on the ground, look the same from every side.
     if (s.tag == FRAME) { c = s.dye * 1.04 + 0.06; line = 0.0; }
     else if (s.tag == PAVE) { c = s.dye * (0.97 + 0.06 * tooth); line = 0.0; }
     else {
-      c = s.dye * (0.44 + 0.7 * light) * (0.72 + 0.28 * hollow(s, 0.4)) * (0.95 + 0.07 * tooth);
+      // Moonlight, with the night showing in the shadows.
+      c = s.dye * mix(vec3(0.34, 0.37, 0.52), vec3(0.8, 0.79, 0.76), smoothstep(0.05, 0.75, light)) * (0.7 + 0.3 * hollow(s, 0.4)) * (0.95 + 0.07 * tooth);
       if (s.tag == GOLD) c = max(c, s.dye * 0.9);
-      line *= 0.75;
+      line *= 0.85;
     }
+    near = 0.0;
   } else {
     float open = hollow(s, 0.7), dark = weightOf(s.tag);
     float tone = light * (0.9 - 0.62 * dark) * open;

@@ -304,8 +304,8 @@ export class Walk {
     const look = id === "top" ? { ...INK, sun: { up: 42, bearing: 75 } } : UNDER;
     const style = { ...look, id: `walk-${id}`, glsl: `#define WALKER\n${look.glsl}`, uniforms };
     const hole = places.findIndex((p) => p.hole);
-    // Nobody is given paint for finding the way out.
-    if (id === "under" && hole >= 0) drops[hole].visible = false;
+    // Down there nothing gives them paint, and it would only hang in front of the signs.
+    if (id === "under") drops.forEach((d) => { d.visible = false; });
     return { id, places, hole, spots: this.standAt(places), seen: new Set(), ground: this.bare.with(shape), style, models, drops, floats, boards, sheets };
   }
 
@@ -500,7 +500,7 @@ export class Walk {
       if (this.id !== "roo") return p.spot;
       // A kangaroo takes up more room: in front of everything, or further round if that would be in the water.
       const r = p.room + 0.3;
-      return [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2].map((a) => beside(p, Math.sin(a) * r - 0.5 * Math.cos(a), Math.cos(a) * r)).find((s) => this.city.shore(s.x, s.z) > 0.7) ?? p.spot;
+      return (p.aside ? [-0.85, -1.1, -0.6] : [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]).map((a) => beside(p, Math.sin(a) * r - 0.5 * Math.cos(a), Math.cos(a) * r)).find((s) => this.city.shore(s.x, s.z) > 0.7) ?? p.spot;
     });
   }
 
@@ -535,7 +535,7 @@ export class Walk {
   restart() {
     for (const w of Object.values(this.worlds)) {
       w.seen.clear();
-      w.drops.forEach((d, i) => { d.visible = w.id === "top" || i !== w.hole; });
+      if (w.id === "top") w.drops.forEach((d) => { d.visible = true; });
     }
     this.kept = null;
     this.sights.clear();
@@ -1224,7 +1224,7 @@ export class Walk {
       this.hooks.near(-1);
     }
     if (this.gift) {
-      this.gift.t += dt / 0.95;
+      this.gift.t += dt / (world.id === "top" ? 0.95 : 0.3);
       if (this.gift.t >= 1) {
         const { place } = this.gift;
         this.gift = null;
@@ -1577,7 +1577,10 @@ export class Walk {
     for (const { place, mesh } of world.floats) {
       const p = world.places[place];
       const [x, y, z] = p.float!.at;
-      mesh.position.set(x, this.city.height(p.x, p.z) + y + Math.sin(now * 1.2 + place * 1.7) * 0.07, z);
+      // Larger from far away, so that it can be told from the others.
+      const size = clamp(Math.hypot(this.camera.position.x - x, this.camera.position.y, this.camera.position.z - z) / 20, 1, 2.6);
+      mesh.position.set(x, this.city.height(p.x, p.z) + y + (size - 1) * 0.9 + Math.sin(now * 1.2 + place * 1.7) * 0.07, z);
+      mesh.scale.setScalar(size);
       mesh.rotation.y = YAW + 0.42 * Math.sin(now * 0.8 + place * 2.3);
     }
     if (world.id === "top") this.vortex.draw(now, YAW + v.turn);

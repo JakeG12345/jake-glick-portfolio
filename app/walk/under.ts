@@ -29,9 +29,9 @@ export function neon(hex: string) {
   const s = hi === lo ? 0 : (hi - lo) / (1 - Math.abs(2 * l - 1));
   const h = hi === lo ? 220 : (60 * (hi === r ? (g - b) / (hi - lo) : hi === g ? 2 + (b - r) / (hi - lo) : 4 + (r - g) / (hi - lo)) + 360) % 360;
   const [s2, l2] = [Math.max(0.85, s), Math.min(0.68, Math.max(0.62, l))];
-  const c = (1 - Math.abs(2 * l2 - 1)) * s2;
-  const part = (n: number) => { const k = (n + h / 60) % 6; return l2 - c / 2 + c * Math.max(0, Math.min(1, Math.min(k, 4 - k))); };
-  return `#${[5, 3, 1].map((n) => Math.round(part(n) * 255).toString(16).padStart(2, "0")).join("")}`;
+  const reach = s2 * Math.min(l2, 1 - l2);
+  const part = (n: number) => { const k = (n + h / 30) % 12; return l2 - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return `#${[0, 8, 4].map((n) => Math.round(part(n) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** A flat ring lying on the ground. */
@@ -44,7 +44,8 @@ function band(s: Solids, from: number, to: number, y: number, n = 56) {
 function pool(s: Solids, hex: string, r: number, raft: boolean) {
   const y = raft ? 0.16 : 0.03;
   if (raft) s.dye(mix(NIGHT, hex, 0.16)).cyl(r, r * 0.97, y + 0.2, 0, -0.2, 0, 56);
-  [[0.001, 0.4, 0.34], [0.4, 0.6, 0.26], [0.6, 0.8, 0.19], [0.8, 0.965, 0.13]].forEach(([from, to, much]) => band(s.dye(mix(NIGHT, hex, much), TAG.PAVE), from * r, to * r, y + 0.004));
+  const steps = 12;
+  for (let i = 0; i < steps; i += 1) band(s.dye(mix(NIGHT, hex, 0.09 + 0.33 * (1 - i / steps) ** 1.7), TAG.PAVE), Math.max(0.001, (i / steps) * 0.965) * r, ((i + 1) / steps) * 0.965 * r, y + 0.004, 40);
   band(s.dye(hex, TAG.FRAME), 0.965 * r, r, y + 0.012);
 }
 
@@ -64,18 +65,20 @@ function sign(s: Solids, hex: string, b: Required<Board>) {
 export function buildUnder(stops: StopInfo[]): Place[] {
   return stops.map((stop, i) => {
     const hole = i === stops.length - 1;
-    const colour = hole ? "#ffe9a8" : neon(stop.color);
     const wall = i === 0;
+    const colour = hole ? "#ffe9a8" : wall ? "#ff5b8a" : neon(stop.color);
     const { at, face, raft = false } = wall ? { at: [15.1, 9.6] as [number, number] } as Ground : hole ? { at: [HOLE.x, HOLE.z] as [number, number] } as Ground : GROUNDS[(i - 1) % GROUNDS.length];
     const room = hole ? HOLE.r : wall ? 2.7 : raft ? 3.5 : 3.1;
     const base = raft ? 0.16 : 0;
     const site: Site = {
       at, face, room, colour, hole,
       whole: wall,
-      spot: wall ? [-0.6, 1.8] : raft ? [0, 2.4] : [-0.1, 2.1],
-      drop: wall ? [0, 4.1, 0] : [-1.45, 3.1 + base, 0.1],
-      board: hole ? undefined : wall ? { x: 0.15, z: -0.5, w: 4.4, h: 2.48, up: 0.62 } : { x: 0.72, z: -0.35, w: 2.9, h: 1.63, up: 0.78 + base },
-      float: hole || wall ? undefined : { at: [-1.5, 1.42 + base, 0.35], draw: (s) => (EMBLEMS[stop.id] ?? gem)(s, colour) },
+      // On the left, clear of the screen in the middle and of what hangs on the right.
+      aside: true,
+      spot: wall ? [-2.0, 1.6] : [-1.85, 1.75],
+      drop: [0, 4.1, 0],
+      board: hole ? undefined : wall ? { x: 0.3, z: -0.5, w: 4.4, h: 2.48, up: 0.62 } : { x: 0, z: -0.45, w: 2.85, h: 1.6, up: 0.85 + base },
+      float: hole || wall ? undefined : { at: [2.2, 1.5 + base, 0.3], draw: (s) => s.at(0, 0, 0, 0, () => (EMBLEMS[stop.id] ?? gem)(s, colour), 1.12) },
       draw: () => {},
     };
     return placeOf(stop, site, (p) => (s) => {

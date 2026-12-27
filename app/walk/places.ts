@@ -39,6 +39,8 @@ export type Site = {
   whole?: boolean;
   /** Something that hangs in the air beside it, slowly turning, drawn round its own middle. */
   float?: { at: V3; draw: (s: Solids) => void };
+  /** There is most to see from its left. */
+  aside?: boolean;
   /** Not a place to stand at but a way through to the other city. */
   hole?: boolean;
   draw: (s: Solids, stop: StopInfo) => void;
@@ -57,6 +59,7 @@ export type Place = {
   drop: V3;
   board?: Required<Board>;
   whole: boolean;
+  aside: boolean;
   float?: { at: V3; draw: (s: Solids) => void };
   hole: boolean;
   /** The coloured model on its own, without its ground or its board. */
@@ -502,6 +505,7 @@ export function placeOf(stop: StopInfo, site: Site, ground: (place: Omit<Place, 
     stop, x, z, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: hang(site.drop),
     board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, hung: false, ...site.board } : undefined,
     whole: !!site.whole,
+    aside: !!site.aside,
     float: site.float && { ...site.float, at: hang(site.float.at) },
     hole: !!site.hole,
     draw: (s: Solids) => site.draw(s, stop),
