@@ -58,7 +58,7 @@
     "tier": "flagship",
     "status": "Co-founder, live at jashby.com",
     "summary": "Learn Excel and Google Sheets by playing: real spreadsheets, levels to beat and a new challenge every day.",
-    "detail": "I co-founded it while I was still at school. I stopped working on it at the end of 2025, and the site is still live.",
+    "detail": "I co-founded it and spent about 800 hours on it. I stopped working on it at the end of 2025, and the site is still live.",
     "stack": [
       "Next",
       "Firebase",
@@ -72,8 +72,8 @@
       "Attached DOCX founder narrative"
     ],
     "source": "Attached DOCX, live site, local project folders",
-    "image": "/projects/jashby-product.png",
-    "imageAlt": "Jashby product artwork showing spreadsheet learning",
+    "image": "/projects/jashby-home.webp",
+    "imageAlt": "The front page of jashby.com",
     "color": "#18b96f",
     "x": 4,
     "z": -7,
@@ -85,7 +85,10 @@
         "kind": "live"
       }
     ],
-    "featured": true
+    "featured": true,
+    "gallery": [
+      "/projects/jashby-level.webp"
+    ]
   },
   {
     "id": "daily-excel",
@@ -286,8 +289,8 @@
     "category": "Ops tool",
     "tier": "flagship",
     "status": "Built for my school",
-    "summary": "Our school's jiu-jitsu program ran on loose spreadsheets and scores kept by hand. So I built its coordinator an app.",
-    "detail": "The referee keeps score in the app, and everyone watching sees it live on their phone. Everyone fights everyone once, a submission is worth more than a decision, and the table sorts itself.",
+    "summary": "A teacher at my school asked for a website to help run the jiu-jitsu competitions. So I built it.",
+    "detail": "There's an admin dashboard, the athletes and the competitions. The scores are live, so everyone watching can follow along on their phone.",
     "stack": [
       "Next 15",
       "React 19",
@@ -548,8 +551,8 @@
     "category": "Website",
     "tier": "artifact",
     "status": "School project",
-    "summary": "A website about the web: its history, its parts and its problems.",
-    "detail": "Made at school, while I was learning to make websites.",
+    "summary": "Made for a school project in year 9.",
+    "detail": "It's plain HTML and CSS, and I wrote all of it by hand. ChatGPT was new, so I didn't use it.",
     "stack": [
       "HTML",
       "CSS"
@@ -563,6 +566,11 @@
     "z": -2.5,
     "height": 1.5,
     "links": [
+      {
+        "label": "Live site",
+        "href": "https://jakeg-ist-t1-2023.netlify.app/html/",
+        "kind": "live"
+      },
       {
         "label": "GitHub",
         "href": "https://github.com/JakeG12345/The-Internet",
@@ -641,9 +649,9 @@
     "zone": "Game cave",
     "category": "Game",
     "tier": "built",
-    "status": "School project",
+    "status": "Finished",
     "summary": "Explore, fight and find the treasure: a dungeon that is different every time you play.",
-    "detail": "My Year 11 software project, in Python. Pick a character, then survive the traps, the enemies and the portals.",
+    "detail": "I started an engineering course but I didn't like it, so I built this in Python instead.",
     "stack": [
       "Python",
       "Pygame",
@@ -1267,7 +1275,7 @@
     "category": "Learning",
     "tier": "learning",
     "status": "Schoolwork",
-    "summary": "Python exercises from school.",
+    "summary": "Python challenges from IST at school.",
     "detail": "",
     "stack": [
       "Python"
@@ -1310,7 +1318,8 @@
     "height": 1.35,
     "links": [],
     "image": "/projects/quant-trading-bot.jpg",
-    "imageAlt": "Quant Trading Bot running"
+    "imageAlt": "Quant Trading Bot running",
+    "hidden": true
   },
   {
     "id": "room-accessory",
@@ -1392,7 +1401,7 @@
       "Local week 0-6 project folders"
     ],
     "source": "CS50AI certificate and local coursework",
-    "image": "/projects/cs50ai-certificate.png",
+    "image": "/projects/cs50-ai-certificate.webp",
     "imageAlt": "Harvard CS50 AI certificate awarded to Jake Glick",
     "color": "#8f7bff",
     "x": -9.5,
@@ -1416,8 +1425,8 @@
     "category": "Mobile",
     "tier": "built",
     "status": "Client work",
-    "summary": "A quiz app for 3RD SENSE, built in Unity from a designer's drawings.",
-    "detail": "Contract work: I built the screens, the leaderboards and the quiz, and connected them to the questions.",
+    "summary": "A quiz app I worked on at the same time as What The Puck, built in Unity from a designer's drawings.",
+    "detail": "I built the screens, the leaderboards and the quiz, and connected them to the questions.",
     "stack": [
       "Unity",
       "C#",
@@ -1428,7 +1437,7 @@
       "In-app screenshots"
     ],
     "source": "Local Unity project assets",
-    "image": "/projects/kwizi-app.png",
+    "image": "/projects/kwizi-phone.webp",
     "imageAlt": "Kwizi About screen showing the app logo and description",
     "color": "#f5a524",
     "x": -4.5,
@@ -1575,7 +1584,7 @@
     ],
     "proof": [],
     "source": "Local project folder",
-    "image": "/projects/signal-shelf.jpg",
+    "image": "/projects/signal-shelf-wide.webp",
     "imageAlt": "Signal Shelf screenshot",
     "color": "#2f6bff",
     "x": 0,
@@ -1594,22 +1603,22 @@
       }
     ],
     "gallery": [
-      "/projects/signal-shelf-2.jpg",
-      "/projects/signal-shelf-3.jpg"
+      "/projects/signal-shelf-2-wide.webp",
+      "/projects/signal-shelf-3-wide.webp"
     ],
     "featured": true
   },
   {
     "id": "last-harvest",
-    "title": "Last Harvest",
-    "shortTitle": "Last Harvest",
+    "title": "Victors Arena",
+    "shortTitle": "Victors Arena",
     "year": "2026",
     "zone": "Archive district",
     "category": "Game",
     "tier": "built",
-    "status": "In development",
-    "summary": "A last-one-standing survival arena for Roblox, with thirteen kinds of arena generated fresh every round.",
-    "detail": "Fighters start on pedestals around the Hoard, scramble for supply crates, manage hunger and thirst, and are squeezed together until one is left. Fifteen weapons, crafting, weather and disasters.",
+    "status": "Out now",
+    "summary": "24 players, and the last one standing wins. Out now on Roblox.",
+    "detail": "The first playtest was very bad, so we cut 13 maps down to one.",
     "stack": [
       "Roblox",
       "Luau",
@@ -1617,18 +1626,29 @@
     ],
     "proof": [],
     "source": "Local project folder",
-    "image": "/projects/last-harvest.jpg",
-    "imageAlt": "Last Harvest lava arena",
+    "image": "/projects/victors-arena.webp",
+    "imageAlt": "Victors Arena, out now on Roblox",
     "color": "#e2622b",
     "x": 0,
     "z": 0,
     "height": 1.6,
-    "links": [],
+    "links": [
+      {
+        "label": "Play it",
+        "href": "https://www.roblox.com/games/93199843915732/VICTORS-ARENA",
+        "kind": "live"
+      },
+      {
+        "label": "Website",
+        "href": "https://victorsarena.com",
+        "kind": "live"
+      }
+    ],
     "gallery": [
-      "/projects/last-harvest-2.jpg",
-      "/projects/last-harvest-3.jpg",
-      "/projects/last-harvest-4.jpg",
-      "/projects/last-harvest-5.jpg"
+      "/projects/last-harvest-5.jpg",
+      "/projects/last-harvest-wide.webp",
+      "/projects/last-harvest-2-wide.webp",
+      "/projects/last-harvest-4-wide.webp"
     ]
   },
   {
@@ -1640,8 +1660,8 @@
     "category": "Game",
     "tier": "built",
     "status": "In development",
-    "summary": "A Roblox card-pack-opening game set in a small town: one pack can change your life.",
-    "detail": "The town builds itself, you start with 300 coins, and the card shop does the rest. It comes with its own short film.",
+    "summary": "A town where a giant card pack falls from the sky once a year.",
+    "detail": "For now it's a story on TikTok.",
     "stack": [
       "Roblox",
       "Luau",
@@ -1649,7 +1669,7 @@
     ],
     "proof": [],
     "source": "Local project folder",
-    "image": "/projects/pack-town.jpg",
+    "image": "/projects/pack-town-close.webp",
     "imageAlt": "Frames from the Pack Town short film",
     "color": "#7c4dff",
     "x": 0,
@@ -1681,7 +1701,7 @@
       "Python",
       "ffmpeg"
     ],
-    "image": "/projects/story-videos.jpg",
+    "image": "/projects/story-videos-close.webp",
     "imageAlt": "Four frames from a Pack Town story video with word-timed captions",
     "color": "#7c4dff",
     "x": 0,
@@ -1718,7 +1738,7 @@
     ],
     "proof": [],
     "source": "Local project folder",
-    "image": "/projects/tasman-land.jpg",
+    "image": "/projects/tasman-land-wide.webp",
     "imageAlt": "Tasman Land screenshot",
     "color": "#1f8f5f",
     "x": 0,
@@ -1726,7 +1746,7 @@
     "height": 1.6,
     "links": [],
     "gallery": [
-      "/projects/tasman-land-2.jpg"
+      "/projects/tasman-land-2-wide.webp"
     ]
   },
   {
@@ -1786,7 +1806,8 @@
         "href": "https://github.com/JakeG12345/repoproof",
         "kind": "repo"
       }
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "launchproof",
@@ -1818,7 +1839,8 @@
         "href": "https://github.com/JakeG12345/launchproof",
         "kind": "repo"
       }
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "economics-study-desk",
@@ -1850,7 +1872,8 @@
         "href": "https://github.com/JakeG12345/eco-notes-study-site",
         "kind": "repo"
       }
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "blender-donut",

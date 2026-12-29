@@ -37,7 +37,7 @@ const pinOf = (p: Place): Pin => {
   return {
     id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, way, tall: p.high > 8,
     images: way ? [way === "up" ? "/walk/hole-lit.webp" : "/walk/hole.webp"] : p.whole ? wall.slice(0, 4) : p.stop.images.slice(0, 1),
-    cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/${p.stop.id}.webp` : undefined,
+    cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/models/${p.stop.id}.webp` : undefined,
   };
 };
 /** For going through them one after another, in the order that Studio has them. */
@@ -51,8 +51,10 @@ const realm = (places: Place[], sorted: boolean): Realm => {
 };
 const realms: Record<WorldId, Realm> = { top: realm(buildPlaces(stopInfo), true), under: realm(buildUnder(underInfo), false) };
 const WORLDS: WorldId[] = ["top", "under"];
+/** Places that are part of another one now, for old links. */
+const MOVED: Record<string, string> = { "signal-shelf": "studio-kit", kwizi: "what-the-puck", "dungeon-game": "moriah-college" };
 /** Which city a place is in. The way through to the other one is not a place. */
-const find = (id: string | null) => WORLDS.map((world) => ({ world, i: realms[world].places.findIndex((p) => p.stop.id === id && !p.hole) })).find(({ i }) => i >= 0);
+const find = (asked: string | null) => { const id = MOVED[asked ?? ""] ?? asked; return WORLDS.map((world) => ({ world, i: realms[world].places.findIndex((p) => p.stop.id === id && !p.hole) })).find(({ i }) => i >= 0); };
 const pictures = new Map<string, Shot[]>(WORLDS.flatMap((w) => realms[w].places.map((p) => [p.stop.id, shotsOf(p.stop.id)] as const)));
 const NONE: Shot[] = [];
 /** Round the colour wheel from red, for a paint box in rainbow order. */
@@ -284,7 +286,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
       const id = new URLSearchParams(window.location.search).get("in");
       if (!id) { write((q) => tell(q, here.current)); out(); }
       // Back to the page before, or forward again.
-      else if (find(id)) setInside({ id, flown: false });
+      else { const to = find(id); if (to) setInside({ id: realms[to.world].places[to.i].stop.id, flown: false }); }
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

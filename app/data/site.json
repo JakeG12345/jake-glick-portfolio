@@ -52,7 +52,7 @@
       "role": "Co-Founder",
       "company": "Jashby",
       "date": "Nov 2024 - Dec 2025",
-      "image": "/projects/jashby.png"
+      "image": "/projects/jashby-home.webp"
     },
     {
       "role": "Game Developer",
@@ -64,7 +64,7 @@
       "role": "Work Experience",
       "company": "Quantium",
       "date": "Jul 2024",
-      "image": ""
+      "image": "/walk/screen-quantium-logo.webp"
     },
     {
       "role": "System Architect",
@@ -76,7 +76,7 @@
       "role": "Game Developer",
       "company": "3RD SENSE",
       "date": "Apr 2023 - Jun 2023",
-      "image": "/projects/kwizi-app.png"
+      "image": "/projects/kwizi-phone.webp"
     }
   ],
   "footer": [
@@ -94,7 +94,7 @@
       "name": "CS50 AI: Artificial Intelligence with Python",
       "provider": "Harvard",
       "year": "2024",
-      "image": "/projects/cs50ai-certificate.png",
+      "image": "/projects/cs50-ai-certificate.webp",
       "href": "https://cs50.harvard.edu/certificates/1e863873-1e19-426c-923d-c2e43dc2011e"
     }
   ],
@@ -107,54 +107,50 @@
         "title": "Jake Glick",
         "short": "Jake",
         "line": "I build software, games and a community for young entrepreneurs in Sydney.",
-        "facts": [
-          "Sydney",
-          "Class of 2026",
-          "Founder"
-        ],
+        "about": "I just finished school. Right now I'm working on the future of marketing, and going to a lot of events.",
         "stories": [
           {
             "title": "How I got here",
             "steps": [
               {
                 "when": "2020",
-                "text": "An Arduino kit from Jaycar",
+                "text": "I got an Arduino kit from Jaycar",
                 "image": "/walk/arduino.webp"
               },
               {
                 "when": "2021",
-                "text": "My first iPhone games",
+                "text": "Made my first iPhone games",
                 "image": "/projects/space-invaders.jpg"
               },
               {
                 "when": "2022",
-                "text": "A hackathon: the Twitter nobody owns",
+                "text": "Entered a crypto hackathon",
                 "image": "/projects/decentralised-twitter.jpg"
               },
               {
                 "when": "2023",
-                "text": "CS50, and an app that has ideas",
+                "text": "Did CS50x and made Idea Aid",
                 "image": "/projects/idea-aid-live.png"
               },
               {
                 "when": "2024",
-                "text": "What The Puck is out in the world",
+                "text": "What The Puck came out",
                 "image": "/projects/what-the-puck-2024.jpg"
               },
               {
                 "when": "2025",
-                "text": "Jashby: spreadsheets you play",
-                "image": "/projects/jashby-product.png"
+                "text": "Worked on Jashby",
+                "image": "/projects/jashby-home.webp"
               },
               {
                 "when": "2026",
-                "text": "Pitching at Blackbird",
+                "text": "Pitched at Blackbird's startup camp",
                 "image": "/walk/camp-pitch.webp"
               },
               {
                 "when": "Now",
-                "text": "Whole worlds, on Roblox",
-                "image": "/projects/last-harvest-5.jpg"
+                "text": "Victors Arena is out on Roblox",
+                "image": "/projects/victors-arena.webp"
               }
             ]
           }
@@ -162,12 +158,74 @@
       },
       {
         "id": "studio-kit",
-        "title": "The future of marketing",
-        "short": "Marketing",
-        "line": "I'm building it now. Coming soon.",
-        "facts": [
-          "2026",
-          "Building"
+        "title": "Currently working on",
+        "short": "Working on",
+        "line": "What I've been spending my time on since school finished.",
+        "about": "",
+        "screen": [
+          "/walk/screen-marketing.webp",
+          "/walk/now-neurips.webp",
+          "/walk/now-community.webp",
+          "/projects/signal-shelf-wide.webp"
+        ],
+        "blocks": [
+          {
+            "title": "The future of marketing",
+            "text": "I started with a pipeline that makes TikToks for my Roblox games. Now I'm turning it into something other people can use.\n\nIt's coming soon.",
+            "images": [
+              "/projects/story-videos-close.webp"
+            ],
+            "links": [
+              {
+                "label": "See the TikToks",
+                "href": "https://www.tiktok.com/@thedevroblox"
+              },
+              {
+                "label": "Got a business? Say hi",
+                "href": "mailto:"
+              }
+            ]
+          },
+          {
+            "title": "Networking",
+            "text": "I've been going to a lot of events. The biggest one was NeurIPS, the AI conference, when it came to Sydney in December.\n\nEveryone there had a PhD, and I struggled to understand basically everything. My favourite poster was about reward inflation, because I did eco in high school.",
+            "images": [
+              "/walk/now-neurips.webp"
+            ]
+          },
+          {
+            "title": "First ever hackathon win",
+            "text": "In December I went to a hackathon at UTS, with a bit over an hour to build. I made Lucid, which makes research papers easier to read.\n\nWith 20 minutes to go I ran out of credits, and it was barely done. But it won best project made with Base44.",
+            "images": [
+              "/walk/now-hackathon.webp"
+            ]
+          },
+          {
+            "title": "A community",
+            "text": "I started a WhatsApp group for young people in Sydney who are into tech. There are about 20 of us so far.\n\nIf you want to join, let me know.",
+            "images": [
+              "/walk/now-community.webp"
+            ],
+            "links": [
+              {
+                "label": "Ask to join",
+                "href": "mailto:"
+              }
+            ]
+          },
+          {
+            "title": "Signal Shelf",
+            "text": "It remembers the YouTube videos and podcasts I watch, so Claude can use them when I'm working on something.\n\nI said I'd launch a project a day. Day 1 took 2 days lol.",
+            "project": "signal-shelf"
+          },
+          {
+            "title": "More on the way",
+            "text": "My older projects are down the wormhole.",
+            "images": [
+              "/walk/wormhole.webp"
+            ],
+            "to": "project-graveyard"
+          }
         ]
       },
       {
@@ -175,23 +233,30 @@
         "title": "Jashby",
         "short": "Jashby",
         "line": "Learn spreadsheets like a game.",
-        "facts": [
-          "Co-founder",
-          "2024–2025",
-          "Excel & Google Sheets"
+        "about": "I co-founded Jashby with Asher and Joseph. We worked on it for a long time, from November 2024 to December 2025. I spent about 800 hours on it.\n\nWe got around 500 users, but we didn't push it far enough. And I didn't do everything as well as I should have.\n\nIt taught me a lot about social media marketing, hiring people and running a business. It was a big commitment.",
+        "screen": [
+          "/projects/jashby-home.webp"
+        ],
+        "blocks": [
+          {
+            "title": "How it works",
+            "text": "You learn Excel and Google Sheets by playing through levels in a real spreadsheet. There's a new challenge every day.",
+            "images": [
+              "/projects/jashby-level.webp"
+            ]
+          }
         ]
       },
       {
         "id": "whatsapp-wrapped",
         "title": "Blackbird startup camp",
         "short": "Blackbird",
-        "line": "Invited by Australia and New Zealand's largest VC firm.",
-        "facts": [
-          "Two days, July 2026",
-          "23 teenagers",
-          "Surry Hills"
-        ],
+        "line": "I was invited to a startup camp run by Blackbird, Australia and New Zealand's largest VC firm.",
+        "about": "It was two days in Surry Hills, in July 2026. There were 23 of us.",
         "post": "https://www.linkedin.com/feed/update/urn:li:activity:7481176440198176768/",
+        "screen": [
+          "/walk/camp-room.webp"
+        ],
         "stories": [
           {
             "title": "Day 1: inside five startups",
@@ -249,6 +314,13 @@
               }
             ]
           }
+        ],
+        "blocks": [
+          {
+            "title": "What I built",
+            "text": "Spotify Wrapped for WhatsApp, but gamified. You drop in a group chat, and then you walk around a museum of its best moments.\n\nI made the first version in six hours and pitched it that afternoon.",
+            "project": "whatsapp-wrapped"
+          }
         ]
       },
       {
@@ -256,10 +328,9 @@
         "title": "What The Puck",
         "short": "What The Puck",
         "line": "Golf meets ice hockey.",
-        "facts": [
-          "Lead developer",
-          "2022–2024",
-          "iOS & Android"
+        "about": "I was the lead developer on this mobile game. I taught myself Unity from tutorials to make it.\n\nIt launched on iOS and Android in 2024. It isn't in the stores anymore.",
+        "screen": [
+          "/projects/what-the-puck-2024.jpg"
         ],
         "stories": [
           {
@@ -282,94 +353,160 @@
               }
             ]
           }
+        ],
+        "blocks": [
+          {
+            "title": "Kwizi",
+            "text": "While I was working on that, I also worked on Kwizi, a quiz app with the same company. I built the screens and connected them to the questions.",
+            "project": "kwizi"
+          }
         ]
       },
       {
         "id": "roblox",
         "title": "Roblox games",
         "short": "Roblox",
-        "line": "Worlds to play in, and the videos about them.",
-        "facts": [
-          "2026",
-          "In the making"
-        ]
-      },
-      {
-        "id": "signal-shelf",
-        "title": "Signal Shelf & side projects",
-        "short": "Side projects",
-        "line": "Little tools I make for myself.",
-        "facts": [
-          "2026",
-          "More on the way"
+        "line": "Games I'm making on Roblox.",
+        "about": "",
+        "screen": [
+          "/projects/victors-arena.webp"
+        ],
+        "blocks": [
+          {
+            "title": "Victors Arena",
+            "text": "24 players, and the last one standing wins. It's out now.\n\nThe first playtest was very bad. So we cut 13 maps down to one.",
+            "project": "last-harvest",
+            "images": [
+              "/projects/last-harvest-5.jpg",
+              "/projects/last-harvest-wide.webp",
+              "/projects/last-harvest-2-wide.webp",
+              "/projects/last-harvest-4-wide.webp"
+            ]
+          },
+          {
+            "title": "Pack Town",
+            "text": "A town where a giant card pack falls from the sky once a year. For now it's a story on TikTok.",
+            "project": "pack-town"
+          },
+          {
+            "title": "Tasman Land",
+            "text": "Australia against New Zealand. Pick a side and find the eight secrets.",
+            "project": "tasman-land"
+          }
         ]
       },
       {
         "id": "moriah-college",
         "title": "Moriah College",
         "short": "School",
-        "line": "Made at school, for school.",
-        "facts": [
-          "Class of 2026"
-        ],
-        "stories": [
+        "line": "",
+        "about": "I worked on various projects while I was at school. I also focused on my academics, and came first in Economics and Physics.\n\nI do private tutoring too. If you're interested, let me know.",
+        "links": [
           {
-            "title": "How a match goes",
-            "steps": [
-              {
-                "when": "",
-                "text": "The referee taps in a score",
-                "image": "/projects/jiu-jitsu-scoreboard.webp"
-              },
-              {
-                "when": "",
-                "text": "Everyone watching sees it",
-                "image": "/projects/jiu-jitsu-live.webp"
-              },
-              {
-                "when": "",
-                "text": "The table sorts itself",
-                "image": "/projects/jiu-jitsu-table.webp"
-              }
+            "label": "Ask about tutoring",
+            "href": "mailto:"
+          }
+        ],
+        "screen": [
+          "/projects/live-moriah-jiujitsu.png",
+          "/projects/jiu-jitsu-table.webp",
+          "/projects/dungeon-game.jpg",
+          "/projects/python-ist-practice.jpg"
+        ],
+        "results": {
+          "title": "My HSC results",
+          "rows": [
+            {
+              "name": "Maths Extension 1",
+              "mark": "97",
+              "note": ""
+            },
+            {
+              "name": "Maths Extension 2",
+              "mark": "95",
+              "note": ""
+            },
+            {
+              "name": "Economics",
+              "mark": "94",
+              "note": "First at Moriah, and 96 in the external exam"
+            },
+            {
+              "name": "Physics",
+              "mark": "93",
+              "note": "First at Moriah"
+            },
+            {
+              "name": "English Advanced",
+              "mark": "90",
+              "note": ""
+            }
+          ]
+        },
+        "blocks": [
+          {
+            "title": "Jiu-jitsu competitions",
+            "text": "A Hebrew teacher at my school asked me for a website to help run the jiu-jitsu competitions. I built the admin dashboard, the athletes and the competitions.\n\nThe scores are live, so everyone watching can follow along on their phone.",
+            "project": "moriah-jiu-jitsu"
+          },
+          {
+            "title": "Python in IST",
+            "text": "We did some challenges in IST, and they helped me refine my Python. But I did a lot more outside of school.",
+            "project": "python-ist-practice"
+          },
+          {
+            "title": "Competitive programming",
+            "text": "I did the Australian Informatics Olympiad and UNSW's ProgComp. I read a book on competitive programming too.",
+            "project": "competitive-programming-archive",
+            "images": [
+              "/projects/competitive-programming-archive.jpg",
+              "/projects/cpp-aio-prep.jpg"
             ]
+          },
+          {
+            "title": "Dungeon Game",
+            "text": "I started an engineering course with The King's School, but I didn't like it. So I ended up building this dungeon game in Python.",
+            "project": "dungeon-game"
           }
         ]
       },
       {
         "id": "idea-aid",
-        "title": "CS50x by Harvard",
-        "short": "CS50",
-        "line": "The online course where I learned computer science.",
-        "facts": [
-          "2 certificates",
-          "2023–2024",
-          "Online"
+        "title": "CS50x & CS50 AI",
+        "short": "CS50x + AI",
+        "line": "I completed CS50x in 2023 and CS50 AI in 2024.",
+        "about": "They're Harvard's online computer science courses, and they helped me refine my computer science skills.",
+        "screen": [
+          "/walk/screen-cs50.webp"
+        ],
+        "blocks": [
+          {
+            "title": "My CS50x final project",
+            "text": "Idea Aid gives you an idea when you're stuck. I made it with two friends, and this is the video we handed in.",
+            "video": "https://www.youtube.com/watch?v=BXPvE4tj9BQ",
+            "images": [
+              "/walk/video-idea-aid.webp"
+            ],
+            "project": "idea-aid"
+          }
         ]
       },
       {
         "id": "quantium-work-experience",
         "title": "Quantium",
         "short": "Quantium",
-        "line": "A week with the data people.",
-        "facts": [
-          "Year 10 work experience",
-          "July 2024",
-          "With the CommBank iQ team",
-          "Eveleigh"
+        "line": "Work experience",
+        "about": "In Year 10 I spent a week with the CommBank iQ team at Quantium. It helped me see how a business actually works.\n\nWhile I was there I built a web scraper. It collected store listings into a spreadsheet.",
+        "screen": [
+          "/walk/screen-quantium-logo.webp"
         ]
       },
       {
         "id": "project-graveyard",
-        "title": "Old projects",
-        "short": "Old projects",
-        "line": "Everything I learned on.",
-        "facts": []
+        "title": "Other projects",
+        "short": "Other projects",
+        "line": "The older stuff, and some I've paused."
       }
-    ],
-    "side": [
-      "signal-shelf",
-      "repoproof",
-      "launchproof"
     ],
     "under": [
       {
@@ -385,32 +522,20 @@
         "line": "Places to eat and things to see nearby."
       },
       {
-        "id": "dungeon-game",
-        "line": "Explore, fight and find the treasure."
-      },
-      {
         "id": "decentralised-twitter",
         "line": "A Twitter that nobody owns, for a hackathon."
       },
       {
         "id": "car-lifestory-web",
-        "line": "The life story of a car. It began with a 2002 Audi TT."
-      },
-      {
-        "id": "kwizi",
-        "line": "A quiz app, built from a designer's drawings."
+        "line": "The life story of a car, starting with a 2002 Audi TT. It's paused for now."
       },
       {
         "id": "the-internet",
-        "line": "A website about the web."
+        "line": "Made for a school project in year 9."
       },
       {
         "id": "space-invaders",
         "line": "Solo Mission: dodge, shoot, repeat."
-      },
-      {
-        "id": "quant-trading-bot",
-        "line": "A bot that trades shares, tested on past prices."
       },
       {
         "id": "bellevue-mower",

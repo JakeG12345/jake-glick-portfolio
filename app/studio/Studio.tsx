@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { allProjects } from "../data/projects";
 import { oldProjects, ROOM } from "../walk/stops";
 import { WAY_IDS, WAYS } from "../walk/ways";
 import styles from "./studio.module.css";
@@ -26,6 +27,9 @@ const LINK_KINDS = ["repo", "live", "video", "store"];
 /** The old projects that have a picture, so they can have a sign in the city under the sea. */
 const SIGNS = oldProjects.map((p) => p.id);
 const SIGN_NAMES = Object.fromEntries(oldProjects.map((p) => [p.id, p.title]));
+
+const PROJECT_IDS = allProjects.map((p) => p.id);
+const PROJECT_NAMES = { "": "None", ...Object.fromEntries(allProjects.map((p) => [p.id, p.hidden ? `${p.title} (hidden)` : p.title])) };
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const list = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
@@ -372,6 +376,103 @@ function omit(value: Json, key: string): Json {
   return next;
 }
 
+/** Buttons: what they say and where they lead. */
+function LinksForm({ label, values, onChange }: { label: string; values: Json[]; onChange: (next: Json[] | undefined) => void }) {
+  const set = (next: Json[]) => onChange(next.length ? next : undefined);
+  return (
+    <div className={`${styles.field} ${styles.wide}`}>
+      <span className={styles.label}>{label}</span>
+      {values.map((link, index) => {
+        const update = (key: string, next: string) => set(values.map((l, i) => (i === index ? { ...l, [key]: next } : l)));
+        return (
+          <div className={styles.grid} key={index}>
+            <Text label="Says" value={str(link.label)} onChange={(v) => update("label", v)} />
+            <Text label="Address (mailto: uses the email under Contact)" value={str(link.href)} onChange={(v) => update("href", v)} />
+            <button className={styles.addButton} type="button" onClick={() => set(values.filter((_, i) => i !== index))}>
+              Remove button
+            </button>
+          </div>
+        );
+      })}
+      <button className={styles.addButton} type="button" onClick={() => set([...values, { label: "", href: "" }])}>
+        + Add a button
+      </button>
+    </div>
+  );
+}
+
+/** The things to tell about a place, each next to a large picture or a video. */
+function BlocksForm({ values, onChange }: { values: Json[]; onChange: (next: Json[] | undefined) => void }) {
+  const set = (next: Json[]) => onChange(next.length ? next : undefined);
+  return (
+    <div className={`${styles.field} ${styles.wide}`}>
+      <span className={styles.label}>Blocks: a few words next to a large picture or a video</span>
+      {values.map((block, index) => {
+        const update = (key: string, next: unknown) => set(values.map((b, i) => (i !== index ? b : next === undefined || next === "" ? omit(b, key) : { ...b, [key]: next })));
+        return (
+          <div className={styles.subCard} key={index}>
+            <div className={styles.grid}>
+              <Text label="Title" value={str(block.title)} onChange={(v) => set(values.map((b, i) => (i === index ? { ...b, title: v } : b)))} />
+              <Select
+                label="Project (its pictures and links; hidden when the project is)"
+                value={str(block.project)}
+                options={["", ...PROJECT_IDS]}
+                names={PROJECT_NAMES}
+                onChange={(v) => update("project", v)}
+              />
+              <Area label="Words (an empty line starts a new paragraph)" value={str(block.text)} onChange={(v) => set(values.map((b, i) => (i === index ? { ...b, text: v } : b)))} />
+              <StringList label="Pictures, instead of the ones of the project (paths under public)" values={list(block.images)} onChange={(v) => update("images", v.length ? v : undefined)} />
+              <Text label="YouTube video (the first picture shows until it plays)" wide value={str(block.video)} onChange={(v) => update("video", v.trim())} />
+              <LinksForm label="Buttons, instead of the links of the project" values={Array.isArray(block.links) ? (block.links as Json[]) : []} onChange={(v) => update("links", v)} />
+            </div>
+            <div className={styles.chip}>
+              {index > 0 && (
+                <button className={styles.addButton} type="button" onClick={() => set([...values.slice(0, index - 1), block, values[index - 1], ...values.slice(index + 1)])}>
+                  Move earlier
+                </button>
+              )}
+              <button className={styles.addButton} type="button" onClick={() => set(values.filter((_, i) => i !== index))}>
+                Remove block
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <button className={styles.addButton} type="button" onClick={() => set([...values, { title: "", text: "" }])}>
+        + Add a block
+      </button>
+    </div>
+  );
+}
+
+/** Marks, large, each with what it was for. */
+function ResultsForm({ value, onChange }: { value: Json | undefined; onChange: (next: Json | undefined) => void }) {
+  const rows = Array.isArray(value?.rows) ? (value.rows as Json[]) : [];
+  const set = (next: Json[]) => onChange(next.length ? { title: "My results", ...value, rows: next } : undefined);
+  return (
+    <div className={`${styles.field} ${styles.wide}`}>
+      <span className={styles.label}>Results: a row without a mark is left off</span>
+      {value && <Text label="Title" value={str(value.title)} onChange={(title) => onChange({ ...value, title })} />}
+      {rows.map((row, index) => {
+        const update = (key: string, next: string) => set(rows.map((r, i) => (i === index ? { ...r, [key]: next } : r)));
+        return (
+          <div className={styles.grid} key={index}>
+            <Text label="For" value={str(row.name)} onChange={(v) => update("name", v)} />
+            <Text label="Mark" value={str(row.mark)} onChange={(v) => update("mark", v)} />
+            <Text label="A few words (optional)" value={str(row.note)} onChange={(v) => update("note", v)} />
+            <button className={styles.addButton} type="button" onClick={() => set(rows.filter((_, i) => i !== index))}>
+              Remove result
+            </button>
+          </div>
+        );
+      })}
+      <button className={styles.addButton} type="button" onClick={() => set([...rows, { name: "", mark: "", note: "" }])}>
+        + Add a result
+      </button>
+    </div>
+  );
+}
+
 /** One story of a place: pictures in order, each with when that was and a few words. */
 function StoryForm({ value, onChange }: { value: Json; onChange: (next: Json | undefined) => void }) {
   const steps = Array.isArray(value.steps) ? (value.steps as Json[]) : [];
@@ -502,9 +603,13 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
                 <Text label="Title" value={str(item.title)} onChange={(v) => update("title", v)} />
                 <Text label="Name on the map" value={str(item.short)} onChange={(v) => update("short", v)} />
                 <Text label="One line about it" wide value={str(item.line)} onChange={(v) => update("line", v)} />
-                <StringList label="Facts, a few words each" values={list(item.facts)} onChange={(v) => update("facts", v)} />
+                <Area label="About it (an empty line starts a new paragraph)" value={str(item.about)} onChange={(v) => update("about", v)} />
+                <StringList label="On its screen: one picture, or four (paths under public)" values={list(item.screen)} onChange={(v) => update("screen", v.length ? v : undefined)} />
+                <LinksForm label="Buttons under the words" values={Array.isArray(item.links) ? (item.links as Json[]) : []} onChange={(v) => update("links", v)} />
+                <ResultsForm value={item.results as Json | undefined} onChange={(v) => update("results", v)} />
                 <Text label="My post about it (link, optional)" wide value={str(item.post)} onChange={(v) => update("post", v.trim() || undefined)} />
                 <StoriesForm values={Array.isArray(item.stories) ? (item.stories as Json[]) : []} onChange={(v) => update("stories", v)} />
+                <BlocksForm values={Array.isArray(item.blocks) ? (item.blocks as Json[]) : []} onChange={(v) => update("blocks", v)} />
               </div>
               {index > 0 && (
                 <button className={styles.addButton} type="button" onClick={earlier}>
@@ -515,14 +620,6 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
           );
         })}
       </div>
-      <div className={styles.grid}>
-        <StringList
-          label="Side projects: the IDs shown together with Signal Shelf, first one largest"
-          values={list(walk.side)}
-          onChange={(v) => onChange({ ...value, walk: { ...walk, side: v } })}
-        />
-      </div>
-
       <p className={styles.groupTitle}>
         Walk: the old projects with their own sign in the city under the sea, up to {ROOM}. The wall there shows every one.
       </p>

@@ -1,31 +1,59 @@
-import { projectById, projectImageSrc, type Project, type ProjectLink } from "../data/projects";
+import { allProjects, projectById, projectImageSrc, type Project, type ProjectLink } from "../data/projects";
 import siteData from "../data/site.json";
 import type { StopInfo } from "../explore/geography";
 import { oldProjects as archive } from "../explore/stops";
-import { stopInfo as shared } from "../sydney/stops";
+import { schoolProjects, stopInfo as shared } from "../sydney/stops";
 
 // The walk has the same places as /map, and one more for each of the newest
-// things. Those show for as long as one of their projects is on in Studio. The
-// name of each place, and the one line about it, are in Studio too, under Walk.
+// things. Those show for as long as one of their projects is on in Studio. All
+// the words and pictures of a place are in Studio too, under Walk.
 // The old projects have a whole city to themselves, under this one.
+
+export type Way = Pick<ProjectLink, "label" | "href">;
+/** One thing to tell about a place, with a picture or a video next to it. */
+export type Told = {
+  title: string;
+  /** An empty line starts a new paragraph. */
+  text: string;
+  /** Its pictures and links come from this project, and it goes when the project is switched off. */
+  project?: string;
+  /** Instead of the pictures of the project. The first one is what a video shows before it plays. */
+  images?: string[];
+  video?: string;
+  links?: Way[];
+  /** A place on the map that it leads to. */
+  to?: string;
+};
+/** What Studio has to say about a place. */
+export type Said = {
+  id: string;
+  title: string;
+  short: string;
+  line: string;
+  about?: string;
+  /** What is on its screen: one picture, or four. */
+  screen?: string[];
+  /** Where the post about it is. */
+  post?: string;
+  links?: Way[];
+  results?: { title: string; rows: { name: string; mark: string; note: string }[] };
+  stories?: { title: string; square?: boolean; steps: { when: string; text: string; image: string }[] }[];
+  blocks?: Told[];
+};
 
 type Extra = { id: string; made: string[] };
 const NEWEST: Extra[] = [
-  { id: "signal-shelf", made: siteData.walk.side },
-  { id: "roblox", made: ["last-harvest", "pack-town", "tasman-land", "story-videos"] },
-  { id: "studio-kit", made: ["studio-kit"] },
+  { id: "roblox", made: ["last-harvest", "pack-town", "tasman-land"] },
+  { id: "studio-kit", made: ["studio-kit", "signal-shelf", "story-videos"] },
 ];
+/** Shown inside a place up here, so not among the old ones as well. */
+const INSIDE = ["kwizi", "competitive-programming-archive", "cpp-aio-prep"];
 const extra = NEWEST
   .filter(({ id }) => !shared.some((stop) => stop.id === id))
   .map((e) => ({ ...e, made: e.made.map((id) => projectById.get(id)).filter((p) => p !== undefined) }))
   .filter(({ made }) => made.length > 0);
 
-/** The picture that shows a project best, where that is not its cover. */
-const FACES = ["/projects/last-harvest-5.jpg"];
-export const picturesOf = (p: Project) =>
-  [projectImageSrc(p), ...(p.gallery ?? [])]
-    .filter((src) => !src.startsWith("/projects/generated/") && !src.endsWith(".svg"))
-    .sort((a, b) => +FACES.includes(b) - +FACES.includes(a));
+export const picturesOf = (p: Project) => [projectImageSrc(p), ...(p.gallery ?? [])].filter((src) => !src.startsWith("/projects/generated/") && !src.endsWith(".svg"));
 
 /** The way out of the city under this one. */
 export const UP = "up";
@@ -33,19 +61,18 @@ export const UP = "up";
 /** The projects that share a place of their own. */
 export const madeAt = new Map<string, Project[]>(extra.map(({ id, made }) => [id, made]));
 
-/** What is on the screen at a place, where that is not simply the pictures of its project. */
-const SCREENS: Record<string, string[]> = {
-  "whatsapp-wrapped": ["/walk/camp-room.webp"],
-  "quantium-work-experience": ["/walk/screen-quantium.webp"],
-  "studio-kit": ["/walk/screen-marketing.webp"],
-  "idea-aid": siteData.courses.slice(0, 1).map((course) => course.image),
-};
-const words = new Map(siteData.walk.places.map((p) => [p.id, p]));
+const places = new Map((siteData.walk.places as Said[]).map((p) => [p.id, p]));
+export const saidOf = (id: string) => places.get(id);
+/** Pictures of projects that are switched off stay off every screen. */
+const off = new Set(allProjects.filter((p) => p.hidden).flatMap(picturesOf));
+/** A screen has room for one picture, or for four. */
+const onScreen = (images: string[]) => { const on = images.filter((src) => src && !off.has(src)); return on.slice(0, on.length < 4 ? 1 : 4); };
 /** What it is called where there is little room. */
-export const shortOf = (id: string) => words.get(id)?.short || [...stopInfo, ...underInfo].find((stop) => stop.id === id)?.title || "";
+export const shortOf = (id: string) => saidOf(id)?.short || [...stopInfo, ...underInfo].find((stop) => stop.id === id)?.title || "";
 const named = (stop: StopInfo): StopInfo => {
-  const said = words.get(stop.id);
-  return { ...stop, title: said?.title || stop.title, line: said?.line || stop.line, images: SCREENS[stop.id] ?? stop.images };
+  const said = saidOf(stop.id);
+  const screen = onScreen(said?.screen ?? []);
+  return { ...stop, title: said?.title || stop.title, line: said ? said.line : stop.line, images: screen.length ? screen : stop.images };
 };
 
 const added = extra.map(({ id, made }): StopInfo => ({
@@ -55,7 +82,7 @@ const added = extra.map(({ id, made }): StopInfo => ({
   title: made[0].title,
   year: made[0].year,
   line: made[0].summary,
-  images: id === "signal-shelf" ? picturesOf(made[0]).slice(0, 1) : made.flatMap((p) => picturesOf(p).slice(0, 1)),
+  images: onScreen(made.flatMap((p) => picturesOf(p).slice(0, 1))),
 }));
 /** Jiu-jitsu is something that happened at school, so it is shown there for as long as the school is. */
 const atSchool = shared.some((stop) => stop.id === "moriah-college");
@@ -64,7 +91,7 @@ const last = old.findIndex((stop) => stop.id === "project-graveyard");
 /** Every place on the walk, with the old projects last. */
 export const stopInfo: StopInfo[] = (last < 0 ? [...old, ...added] : [...old.slice(0, last), ...added, ...old.slice(last)]).map(named);
 
-const placed = new Set(extra.flatMap(({ made }) => made.map((p) => p.id)));
+const placed = new Set([...extra.flatMap(({ made }) => made.map((p) => p.id)), ...(atSchool ? schoolProjects.map((p) => p.id) : []), ...INSIDE]);
 export const oldProjects = archive.filter((p) => !placed.has(p.id));
 
 /** There is ground for this many of them, besides the wall that has them all. */
@@ -80,8 +107,12 @@ export const underInfo: StopInfo[] = !wall ? [] : [
   { id: UP, district: "old", color: "#ffe9a8", title: "Back up", year: "", line: "", images: [] },
 ];
 
-/** Where a place leads, without saying the same address twice. */
-export function linksOf(id: string): Pick<ProjectLink, "label" | "href">[] {
-  const made = madeAt.get(id) ?? [projectById.get(id)].filter((p) => p !== undefined);
-  return made.flatMap((p) => p.links).filter((link, i, all) => all.findIndex((l) => l.href === link.href) === i);
+const MAIL = siteData.contactLinks.find((l) => l.href.startsWith("mailto:"))?.href ?? "";
+/** Links as they are in Studio, where "mailto:" on its own is the address under Contact. */
+export const waysOf = (links: Way[] = []): Way[] => links.map((l) => (l.href === "mailto:" ? { ...l, href: MAIL } : l)).filter((l) => l.label && l.href);
+
+/** Where a place leads, for the card outside. */
+export function linksOf(id: string): Way[] {
+  const said = waysOf(saidOf(id)?.links);
+  return said.length || madeAt.has(id) ? said : projectById.get(id)?.links ?? [];
 }
