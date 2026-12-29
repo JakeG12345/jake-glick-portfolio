@@ -130,32 +130,30 @@ const SITES: Record<string, Site> = {
       for (const [a, b] of [[0.1, 0.35], [1.35, 0.1], [-1.1, 0.2], [0.5, -0.5], [-0.5, 1.1]]) ball(s.dye(INK), 0.95 + Math.sin(a) * Math.cos(b) * 0.165, 0.2 + Math.sin(b) * 0.165, 1.05 + Math.cos(a) * Math.cos(b) * 0.165, 0.062, 0.062, 0.062, 8, 6);
     },
   },
-  // South Eveleigh, where the work experience really was. A bar chart you could live in, with the ring from their logo on the roof.
+  // South Eveleigh, where the work experience really was. A bar chart you could live in, with their logo on the roof.
   "quantium-work-experience": {
-    at: [-19.3, 50.4], room: 3.1, colour: "#2f9be0", parts: ["tie"], spot: [0.2, 1.9], drop: [-1.5, 5.1, -0.2], high: 5.8,
+    at: [-19.3, 50.4], room: 3.1, colour: "#ff9f2e", parts: ["tie"], spot: [0.2, 1.9], drop: [-1.5, 5.1, -0.2], high: 5.8,
     board: { x: 1.42, z: -0.2, w: 2.6, h: 1.46, up: 0.62 },
     draw: (s) => {
       s.at(-1.4, 0, -0.3, 0.12, () => {
-        s.dye("#0f2a4a").box(2.75, 0.62, 1.3, 0, 0.02, 0);
+        s.dye("#0a0b10").box(2.75, 0.62, 1.3, 0, 0.02, 0);
         word(s, WHITE, "quantium", 0.5, 0.05, 0, 0.03, 0.67);
         const bars = [0.75, 1.25, 1.0, 1.75, 2.35];
         bars.forEach((h, i) => {
           const x = -1.06 + i * 0.53;
-          s.dye(["#8fd0f5", "#5db4ec", "#2f9be0", "#2379c4", "#1b5aa0"][i]).box(0.42, h, 0.62, x, 0.64, -0.1);
-          for (let k = 0; k < Math.floor(h / 0.3); k += 1) for (const d of [-0.1, 0.1]) panel(s, i < 2 ? "#ffffff" : "#ffe9a8", x + d, 0.74 + k * 0.3, 0.21, 0.11, 0.15);
+          s.dye(["#ffd98a", "#ffc247", "#ffa62b", "#ff8a3c", "#f2643d"][i]).box(0.42, h, 0.62, x, 0.64, -0.1);
+          for (let k = 0; k < Math.floor(h / 0.3); k += 1) for (const d of [-0.1, 0.1]) panel(s, i < 2 ? "#ffffff" : "#fff3cf", x + d, 0.74 + k * 0.3, 0.21, 0.11, 0.15);
         });
         // The trend line runs across the roofs, up to the ring.
         const tops = bars.slice(0, 4).map((h, i): V3 => [-1.06 + i * 0.53, h + 0.98, -0.1]);
-        [...tops, [0.72, 3.2, -0.1] as V3].forEach((p, i, all) => { if (i) s.dye("#ffb020").beam(all[i - 1], p, 0.06); });
-        tops.forEach((p) => ball(s.dye("#ff7a2f"), ...p, 0.1, 0.1, 0.1, 10, 7));
+        [...tops, [0.72, 3.2, -0.1] as V3].forEach((p, i, all) => { if (i) s.dye("#0a0b10").beam(all[i - 1], p, 0.06); });
+        tops.forEach((p) => ball(s.dye("#0a0b10"), ...p, 0.1, 0.1, 0.1, 10, 7));
         s.dye("#8aa0bd").box(0.12, 0.2, 0.12, 1.06, 2.99, -0.1);
         s.at(1.06, 3.76, -0.1, 0, () => {
           s.dye(WHITE).patch(30, 1, (u, v) => [Math.cos(u * Math.PI * 2) * 0.64 * v, Math.sin(u * Math.PI * 2) * 0.64 * v, 0.06]);
           s.patch(30, 1, (u, v) => [-Math.cos(u * Math.PI * 2) * 0.64 * v, Math.sin(u * Math.PI * 2) * 0.64 * v, -0.06]);
           s.dye("#c8d4e4").patch(30, 1, (u, v) => [Math.cos(u * Math.PI * 2) * 0.64, Math.sin(u * Math.PI * 2) * 0.64, 0.06 - v * 0.12]);
-          cut(s, "#07070d", LOGOS.ring, 1.04, 0.1, 0, -0.52, 0.1);
-          ball(s.dye(WHITE), 0.3, -0.3, 0.13, 0.155, 0.155, 0.07, 14, 7);
-          ball(s.dye("#07070d"), 0.3, -0.3, 0.17, 0.105, 0.105, 0.07, 14, 7);
+          cut(s, "#07070d", LOGOS.ring, 0.86, 0.1, 0, -0.43, 0.1);
         });
       });
     },
@@ -335,7 +333,7 @@ const SITES: Record<string, Site> = {
         s.box(0.86, 0.06, 0.86, 0, 1.86, 0, 0.6);
         s.dye("#ffcf4a").cyl(0.05, 0.05, 0.04, 0, 1.92, 0, 8).beam([0, 1.94, 0], [0.42, 1.94, 0.3], 0.03).beam([0.42, 1.94, 0.3], [0.46, 1.58, 0.33], 0.05);
       });
-      word(s, "#a51c30", "cs50", 0.56, 0.18, 1.35, 2.34, -0.27);
+      word(s, "#a51c30", "cs50", 0.5, 0.18, 1.35, 2.36, -0.27);
       // Harvard's banner, because it is their course.
       s.dye("#5b3a24").cyl(0.04, 0.05, 2.95, -2.55, 0.02, 0.35, 8);
       ball(s.dye("#ffcf4a"), -2.55, 3.0, 0.35, 0.09);
@@ -347,48 +345,6 @@ const SITES: Record<string, Site> = {
         ball(s.dye("#ffd34d"), x, y, z, 0.15);
         s.dye("#9aa3b5").cyl(0.07, 0.06, 0.12, x, y - 0.25, z, 8);
       }
-    },
-  },
-  // Darling Point, across the bay from the first place. Everything watched and listened to, on one shelf.
-  "signal-shelf": {
-    at: [30.4, 24.2], room: 3.1, colour: "#4a5cff", parts: ["book"], spot: [0.15, 2.0], drop: [-1.4, 4.45, -0.3],
-    board: { x: 1.4, z: -0.2, w: 2.8, h: 1.57, up: 0.6 },
-    draw: (s) => {
-      s.at(-1.4, 0, -0.35, 0.16, () => {
-        const [W, D] = [2.2, 0.66];
-        s.dye("#d7dcff").box(W - 0.1, 2.72, 0.08, 0, 0.02, -D / 2 + 0.05);
-        for (const x of [-1, 1]) s.dye("#3340c9").box(0.11, 2.74, D, x * (W / 2 - 0.055), 0.02, 0);
-        for (const y of [0.02, 0.92, 1.82, 2.7]) s.dye("#4a5cff").box(W + (y > 2.6 ? 0.18 : 0), 0.1, D + (y > 2.6 ? 0.14 : 0), 0, y, 0.01);
-        const spines = ["#ffc93c", "#ff5b8a", "#ffffff", "#25d366", "#ff7a2f", "#5fb2ea", "#a35cf5", "#ef3f3f"];
-        const row = (y: number, from: number, to: number, first: number) => {
-          for (let [x, i] = [from, first]; ; i += 1) {
-            const [w, h, hex] = [0.115 + ((i * 7) % 5) * 0.02, 0.5 + ((i * 5) % 7) * 0.036, spines[(i * 3) % 8]];
-            if (x + w > to) return;
-            s.dye(hex).box(w - 0.014, h, 0.42, x + w / 2, y, 0.04);
-            s.dye(mix(hex, INK, 0.45)).box(w - 0.012, 0.045, 0.43, x + w / 2, y + h * 0.74, 0.04);
-            x += w;
-          }
-        };
-        /** Something to watch. */
-        const film = (x: number, y: number, hex: string) => {
-          s.dye(hex).box(0.84, 0.56, 0.12, x, y, 0.1);
-          s.dye(WHITE).tri([x - 0.11, y + 0.13, 0.17], [x + 0.17, y + 0.28, 0.17], [x - 0.11, y + 0.43, 0.17]);
-        };
-        row(0.12, -0.98, 0.08, 1);
-        film(0.54, 0.12, "#ef3f3f");
-        row(1.02, -0.98, -0.3, 4);
-        film(0.16, 1.02, "#1b2440");
-        row(1.02, 0.62, 0.98, 2);
-        row(1.92, -0.98, 0.36, 9);
-        // Something to listen to.
-        s.dye(INK).cyl(0.17, 0.19, 0.05, 0.66, 1.92, 0.08, 14).cyl(0.03, 0.03, 0.2, 0.66, 1.96, 0.08, 8).cyl(0.13, 0.1, 0.2, 0.66, 2.12, 0.08, 14);
-        ball(s.dye("#ff7a2f"), 0.66, 2.4, 0.08, 0.15);
-        // Its own sign: how good was it, in five bars.
-        for (let i = 0; i < 5; i += 1) s.dye("#2f6bff").box(0.24, 0.22 + i * 0.19, 0.3, -0.64 + i * 0.32, 2.8, 0);
-        for (const x of [-0.96, -0.6]) s.dye("#c98f5e").beam([x, 0.02, 1.02], [x, 2.72, 0.42], 0.065);
-        for (let i = 1; i < 8; i += 1) s.dye("#a8724a").beam([-0.96, i * 0.34, 1.02 - i * 0.0755], [-0.6, i * 0.34, 1.02 - i * 0.0755], 0.05);
-        ([["#25d366", 0.1], ["#ffc93c", -0.2], ["#ff5b8a", 0.25]] as const).forEach(([hex, turn], i) => s.dye(hex).box(0.56, 0.1, 0.4, 0.1, 0.02 + i * 0.1, 0.8, turn));
-      });
     },
   },
   // Up at the zoo in Taronga: a world made of blocks, with the logo over it, and someone in it who would like to come along.
@@ -438,9 +394,9 @@ const SITES: Record<string, Site> = {
       });
     },
   },
-  // Pyrmont, where there is always something going up.
+  // Pyrmont, where there is always something going up. Everything going on now is on one of its floors.
   "studio-kit": {
-    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", parts: ["megaphone"], spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
+    at: [-25, 21.6], room: 3.2, colour: "#ffd91a", parts: ["megaphone", "book"], spot: [0.45, 2.3], drop: [-1.75, 3.75, 0.2],
     board: { x: 0.3, z: 0.7, w: 2.4, h: 1.35, up: 0.95, hung: true },
     draw: (s) => {
       const [steel, slab] = ["#ffc414", "#ece6da"];
@@ -475,6 +431,15 @@ const SITES: Record<string, Site> = {
           // A film light, already up there.
           s.dye(INK).beam([-0.6, 1.74, 0.3], [-0.5, 2.3, 0.2], 0.035).beam([-0.32, 1.74, 0.3], [-0.5, 2.3, 0.2], 0.035).beam([-0.5, 1.74, -0.05], [-0.5, 2.3, 0.2], 0.035).box(0.34, 0.28, 0.26, -0.5, 2.26, 0.2);
           panel(s, "#fff0a8", -0.5, 2.3, 0.35, 0.27, 0.2);
+          // Signal Shelf's five bars, a group chat, and the cup from the first hackathon.
+          for (let i = 0; i < 5; i += 1) s.dye("#2f6bff").box(0.13, 0.12 + i * 0.105, 0.14, 0.24 + i * 0.165, 0.94, 0.6);
+          s.dye("#25d366").box(0.56, 0.32, 0.12, 0.5, 0.5, 0.66).tri([0.62, 0.52, 0.72], [0.84, 0.52, 0.72], [0.8, 0.34, 0.72]);
+          for (const d of [-0.15, 0, 0.15]) ball(s.dye(WHITE), 0.5 + d, 0.66, 0.73, 0.045, 0.045, 0.03, 8, 6);
+          s.at(0.52, 1.74, 0.3, 0, () => {
+            s.dye("#46507a").box(0.36, 0.12, 0.3, 0, 0, 0);
+            s.dye("#ffb400").cyl(0.05, 0.12, 0.2, 0, 0.12, 0, 14).cyl(0.23, 0.1, 0.36, 0, 0.3, 0, 18);
+            for (const m of [-1, 1]) s.beam([m * 0.2, 0.6, 0], [m * 0.35, 0.56, 0], 0.05).beam([m * 0.35, 0.57, 0], [m * 0.32, 0.42, 0], 0.05).beam([m * 0.32, 0.43, 0], [m * 0.14, 0.38, 0], 0.05);
+          });
         });
         // The crane, and what it is lowering.
         s.at(1.45, 0, -0.45, 0, () => {

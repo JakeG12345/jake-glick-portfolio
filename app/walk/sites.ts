@@ -1,39 +1,33 @@
-import { Award, BriefcaseBusiness, CalendarCheck, CalendarDays, ChartColumn, Clapperboard, Code, Download, Gamepad2, Globe, GraduationCap, Hammer, Landmark, Lock, MapPin, PenLine, Rocket, Send, Smartphone, Sparkles, Table2, Tent, TrendingUp, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
-import { contactLinks } from "../cityModel";
-import { projectById, projects, type Project } from "../data/projects";
+import { projectById, type Project } from "../data/projects";
 import siteData from "../data/site.json";
-import { schoolProjects } from "../sydney/stops";
-import { allOf, shotsOf, type Shot } from "./shots";
-import { linksOf, madeAt, stopInfo, underInfo, UP } from "./stops";
+import { allOf, blocksOf, picture, shotsOf, type Shot } from "./shots";
+import { linksOf, saidOf, stopInfo, underInfo, UP, waysOf, type Way } from "./stops";
 
-// What is on the screen at each place: a small website of its own. Names,
-// lines, facts and stories come from Studio, and so do the projects, their
-// pictures and their links. This file only says how each website is put together.
+// What is on the screen at each place: a small website of its own. Everything
+// it says and shows comes from Studio: a few words about the place, its results,
+// its stories, and then a block for each thing worth telling. This file only
+// puts those in order.
 
-type Way = { label: string; href: string };
-export type Tile = { icon: LucideIcon; text: string };
-/** One thing that was made: its pictures, what it is and where to see it. */
-export type Card = { title: string; note?: string; line?: string; shots: Shot[]; links: Way[] };
+/** A picture with a name under it. */
+export type Card = { title: string; note?: string; shots: Shot[] };
 export type Job = { role: string; company: string; date: string; image?: string; /** Where on the map it is. */ place?: string };
 export type Step = { shot: Shot; when?: string; text?: string };
 export type Section =
-  /** Things it does, as pictures with a word or two. `flow` puts arrows between them. */
-  | { kind: "tiles"; title?: string; tiles: Tile[]; flow?: boolean }
-  /** What matters most, large, with its pictures beside it. */
-  | { kind: "lead"; title?: string; card: Card; tiles?: Tile[] }
-  | { kind: "cards"; title?: string; cards: Card[]; /** More of the same is on its way. */ more?: string }
+  /** One thing to tell, next to a large picture of it or a video. `flip` puts the picture on the other side. */
+  | { kind: "block"; name: string; text: string[]; shots: Shot[]; video?: string; links: Way[]; /** A place on the map to jump to. */ to?: string; flip: boolean }
+  | { kind: "cards"; title?: string; cards: Card[] }
   /** Pictures in the order things happened, each with when that was, or a few words, or both. Small square ones are for drawings. */
   | { kind: "story"; title?: string; square?: boolean; steps: Step[] }
+  | { kind: "results"; title: string; rows: { name: string; mark: string; note: string }[] }
   | { kind: "jobs"; title: string; jobs: Job[] }
-  /** Where it has got to: what is happening, what comes after, and what is still to come. */
-  | { kind: "road"; title?: string; steps: { text: string; note: string; now?: boolean }[] }
   | { kind: "wall"; shots: Shot[] };
 
 export type Site = {
   id: string;
   title: string;
   line: string;
-  facts: Tile[];
+  /** A few paragraphs, under the line. */
+  about: string[];
   /** The same pictures as on the screen outside. */
   screen: string[];
   /** The first is the one that matters. */
@@ -41,122 +35,56 @@ export type Site = {
   sections: Section[];
 };
 
-/** A small picture for a fact, picked by what it says. */
-const ICONS: [RegExp, LucideIcon][] = [
-  [/camp/i, Tent],
-  [/coming|soon|way|making|building/i, Hammer],
-  [/founder/i, Rocket],
-  [/certificate/i, Award],
-  [/class of|school|graduate/i, GraduationCap],
-  [/lead|developer|engineer/i, Code],
-  [/work|intern/i, BriefcaseBusiness],
-  [/team|teen/i, Users],
-  [/ios|android|phone|mobile/i, Smartphone],
-  [/private|stays/i, Lock],
-  [/excel|sheet/i, Table2],
-  [/online|web/i, Globe],
-  [/20\d\d/, CalendarDays],
-  [/sydney|eveleigh|bondi|surry|australia/i, MapPin],
-];
-const fact = (text: string, or = Sparkles): Tile => ({ text, icon: ICONS.find(([says]) => says.test(text))?.[1] ?? or });
+const paragraphs = (text = "") => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
-const card = (p: Project, over: Partial<Card> = {}): Card => ({ title: p.title, note: p.year.replace(/\s*-\s*/, "–"), line: p.summary, shots: allOf(p), links: p.links, ...over });
-const some = (ids: string[]) => ids.map((id) => projectById.get(id)).filter((p) => p !== undefined);
-const lead = (id: string, title?: string, tiles?: Tile[]): Section[] => some([id]).map((p) => ({ kind: "lead", title, card: card(p), tiles }));
-const picture = (src: string, title: string, year: string): Shot => ({ src, title, year, links: [] });
-
-/** What Studio has to say about a place. Any of the last three may be missing. */
-type Said = {
-  facts: string[];
-  /** Where the post about it is. */
-  post?: string;
-  stories?: { title: string; square?: boolean; steps: { when: string; text: string; image: string }[] }[];
-};
-const said = new Map<string, Said>(siteData.walk.places.map((p) => [p.id, p]));
-/** A picture of a project leads to that project, wherever it hangs. */
-const known = new Map(projects.flatMap(allOf).map((shot) => [shot.src, shot]));
 /** The stories of a place, each told in pictures, in the order Studio has them. */
-const stories = (id: string) => (said.get(id)?.stories ?? []).flatMap(({ title, square, steps }): Section[] => {
-  const told = steps.filter((step) => step.image).map(({ when, text, image }): Step => {
-    const from = known.get(image);
+const stories = (id: string) => (saidOf(id)?.stories ?? []).flatMap(({ title, square, steps }): Section[] => {
+  const told = steps.filter((step) => step.image).map(({ when, text, image }): Step => ({
     // Under a time it matters what happened, and under a name it is the name that matters.
-    const shot = square ? picture(image, when || text, when && text) : picture(image, text || from?.title || title, when);
-    return { when, text, shot: { ...shot, ...(from && { links: from.links, page: from.page }) } };
-  });
+    when, text, shot: square ? picture(image, when || text, when && text) : picture(image, text || title, when),
+  }));
   return told.length ? [{ kind: "story", title, square, steps: told }] : [];
 });
+
+const results = (id: string): Section[] => {
+  const { title = "", rows = [] } = saidOf(id)?.results ?? {};
+  const told = rows.filter((row) => row.name && row.mark);
+  return told.length ? [{ kind: "results", title, rows: told }] : [];
+};
+
+const blocks = (id: string): Section[] => blocksOf(id)
+  .filter(({ to }) => !to || stopInfo.some((s) => s.id === to))
+  .map(({ title, text, shots, video, links, to }, i) => ({ kind: "block", name: title, text: paragraphs(text), shots, links, video, to, flip: i % 2 > 0 }));
 
 /** Jobs that have a place of their own in the city. */
 const JOBS_AT: Record<string, string> = { Jashby: "jashby", AIgile: "what-the-puck", Quantium: "quantium-work-experience" };
 
-const MADE: Record<string, () => Section[]> = {
-  portfolio: () => [
-    ...stories("portfolio"),
-    { kind: "jobs", title: "Where I've worked", jobs: siteData.experiences.map((e) => {
-      const place = JOBS_AT[e.company];
-      return { ...e, date: e.date.replace(/\s*-\s*/, " – "), ...(stopInfo.some((s) => s.id === place) && { place, image: `/walk/${place}.webp` }) };
-    }) },
-  ],
-  jashby: () => [
-    { kind: "tiles", tiles: [{ icon: Table2, text: "Real spreadsheets" }, { icon: Trophy, text: "Levels to beat" }, { icon: CalendarCheck, text: "A challenge a day" }] },
-    ...some(["jashby"]).map((p): Section => ({ kind: "lead", card: card(p, { title: "Live at jashby.com", note: undefined, line: p.detail || p.summary, shots: [picture("/projects/live-jashby.png", "Jashby", "2025")] }) })),
-  ],
-  "what-the-puck": () => some(["what-the-puck"]).flatMap((p): Section[] => {
-    const rest = allOf(p).filter((shot) => !said.get(p.id)?.stories?.some((told) => told.steps.some((s) => s.image === shot.src)));
-    return [
-      ...stories(p.id),
-      { kind: "tiles", tiles: [{ icon: Gamepad2, text: "Built in Unity" }, { icon: Smartphone, text: "Launched on iOS & Android" }, { icon: Users, text: "Made with AIgile" }] },
-      ...(rest.length ? [{ kind: "lead", card: card(p, { title: "My first big launch", note: undefined, line: p.detail || p.summary, shots: rest }) } as const] : []),
-    ];
-  }),
-  "whatsapp-wrapped": () => [
-    // Drawings of what the startups make, and then the app as it really was at those times on 8 July 2026, opened again from its history.
-    ...stories("whatsapp-wrapped"),
-    ...lead("whatsapp-wrapped", "What I built", [{ icon: Download, text: "Export a chat" }, { icon: Upload, text: "Drop it in" }, { icon: Landmark, text: "Walk around it" }]),
-  ],
-  "quantium-work-experience": () => [
-    { kind: "tiles", title: "What I built", flow: true, tiles: [{ icon: Globe, text: "A live website" }, { icon: Code, text: "My web scraper" }, { icon: ChartColumn, text: "Data the team could use" }] },
-  ],
-  "moriah-college": () => [
-    // The story is about that app, so it goes when the app is switched off.
-    ...some(["moriah-jiu-jitsu"]).flatMap((p): Section[] => [{ kind: "lead", card: card(p, { shots: allOf(p).slice(0, 1) }) }, ...stories("moriah-college")]),
-    { kind: "cards", title: "More from school", cards: schoolProjects.filter((p) => p.id !== "moriah-jiu-jitsu").map((p) => card(p)) },
-  ],
-  "idea-aid": () => [
-    { kind: "cards", title: "Certificates", cards: siteData.courses.map((c) => ({ title: c.name, note: c.year, shots: [{ ...picture(c.image, c.name, c.year), links: [{ label: "Certificate", href: c.href }] }], links: [{ label: "See the certificate", href: c.href }] })) },
-    ...lead("idea-aid", "My final project"),
-  ],
-  "signal-shelf": () => [
-    ...lead("signal-shelf"),
-    { kind: "cards", title: "Other small projects", cards: (madeAt.get("signal-shelf") ?? []).filter((p) => p.id !== "signal-shelf").map((p) => card(p)), more: "More on the way" },
-  ],
-  roblox: () => {
-    const [first, ...others] = madeAt.get("roblox") ?? [];
-    return [
-      ...(first ? lead(first.id) : []),
-      ...(others.length ? [{ kind: "cards", cards: others.map((p) => card(p)) } as const] : []),
-    ];
-  },
-  "studio-kit": () => [
-    { kind: "tiles", title: "One loop, run with AI", flow: true, tiles: [{ icon: TrendingUp, text: "Spot the trend" }, { icon: PenLine, text: "Write it" }, { icon: Clapperboard, text: "Make the video" }, { icon: Send, text: "Post it" }, { icon: ChartColumn, text: "Learn from it" }] },
-    { kind: "road", title: "Where it's at", steps: [
-      { text: "Building it", note: "Now", now: true },
-      { text: "First business partners", note: "In the works" },
-      { text: "Launch", note: "Coming soon" },
-    ] },
-  ],
+/** What comes after that, where there is more. */
+const MORE: Record<string, () => Section[]> = {
+  portfolio: () => [{ kind: "jobs", title: "Where I've worked", jobs: siteData.experiences.map((e) => {
+    const place = JOBS_AT[e.company];
+    return { ...e, date: e.date.replace(/\s*-\s*/, " – "), ...(stopInfo.some((s) => s.id === place) && { place, image: `/walk/models/${place}.webp` }) };
+  }) }],
+  "idea-aid": () => [{ kind: "cards", title: "My certificates", cards: siteData.courses.map((c) => ({ title: c.name, note: c.year, shots: [{ src: c.image, title: c.name, year: c.year, links: [] }] })) }],
   "project-graveyard": () => [{ kind: "wall", shots: shotsOf("project-graveyard") }],
 };
 
 /** An old project fits on one page. Any pictures besides the one on its screen come after it. */
 const old = (p: Project): Section[] => { const shots = allOf(p).slice(1); return shots.length ? [{ kind: "wall", shots }] : []; };
+/** When it was made and with what, in a sentence. */
+const made = ({ year, stack }: Project) => {
+  const [from, to] = year.split(/\s*-\s*/);
+  const kit = stack.slice(0, 3);
+  const last = kit.pop();
+  return `Made ${to ? `from ${from} to ${to}` : `in ${from}`}${last ? ` with ${kit.length ? `${kit.join(", ")} and ` : ""}${last}` : ""}.`;
+};
 
 /** The button that matters says where it goes. */
 const named = ({ label, href }: Way): Way => {
+  if (label !== "Live site") return { label, href };
   const { hostname } = new URL(href);
-  return { href, label: label !== "Live site" ? label : hostname.split(".").length > 2 ? "Open it" : hostname };
+  return { href, label: hostname.split(".").length > 2 ? "Open it" : hostname };
 };
-const MAIL = contactLinks.find((l) => l.href.startsWith("mailto:"));
 
 /** The website at a place. */
 export function siteOf(id: string): Site | null {
@@ -164,18 +92,17 @@ export function siteOf(id: string): Site | null {
   const stop = up ?? underInfo.find((s) => s.id === id && id !== UP);
   if (!stop) return null;
   const project = projectById.get(id);
-  const sections = MADE[id]?.() ?? (!project ? [] : up ? lead(id) : old(project));
-  const facts = (said.get(id)?.facts ?? [stop.year]).filter(Boolean).map((text) => fact(text));
-  // There is no more to an old project than this, so it says what it was made with.
-  if (project && !up) facts.push(...project.stack.slice(0, 4).map((text) => fact(text, Code)));
-  const post = said.get(id)?.post;
-  const links = id === "portfolio" ? contactLinks.map(({ label, href }) => ({ label, href }))
-    : id === "studio-kit" && MAIL ? [{ label: "Got a business? Say hi", href: MAIL.href }]
-    : id === "idea-aid" ? siteData.courses.map((c) => ({ label: `${c.name.split(":")[0]} certificate`, href: c.href }))
-    // What was built there has its own links, further down.
-    : id === "whatsapp-wrapped" ? []
-    : id === "signal-shelf" ? (projectById.get(id)?.links ?? []).map(named)
-    : linksOf(id).map(named);
-  const screen = id === "project-graveyard" ? shotsOf(id).map((shot) => shot.src).slice(0, 12) : stop.images.slice(0, 4);
-  return { id, title: stop.title, line: project && !up ? project.summary : stop.line, facts, screen, links: post ? [...links, { label: "Read my post", href: post }] : links, sections };
+  const said = saidOf(id);
+  const sections = [...results(id), ...stories(id), ...blocks(id), ...(MORE[id]?.() ?? (project && !up ? old(project) : []))];
+  // Where a block is about the same project, its links are down there.
+  const ways = id === "portfolio" ? waysOf(siteData.contactLinks) : said?.blocks?.some((b) => b.project === id) ? waysOf(said.links) : linksOf(id);
+  return {
+    id,
+    title: stop.title,
+    line: project && !up ? project.summary : stop.line,
+    about: project && !up ? [...paragraphs(project.detail), made(project)] : paragraphs(said?.about),
+    screen: id === "project-graveyard" ? shotsOf(id).map((shot) => shot.src).slice(0, 12) : stop.images,
+    links: [...ways.map(named), ...(said?.post ? [{ label: "Read my post", href: said.post }] : [])],
+    sections: sections.map((part) => (part.kind === "block" ? { ...part, links: part.links.map(named) } : part)),
+  };
 }

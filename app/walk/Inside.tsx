@@ -3,7 +3,7 @@
 import Image from "next/image";
 import localFont from "next/font/local";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, Undo2 } from "lucide-react";
+import { ArrowRight, Menu, Play, Undo2 } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import { imageUrl } from "../sydney/url";
 import { Address } from "./Address";
@@ -14,7 +14,7 @@ import { Look } from "./Pictures";
 import Rail from "./Rail";
 import type { Shot } from "./shots";
 import type { Spot } from "./engine";
-import type { Card, Section, Site, Tile } from "./sites";
+import type { Section, Site } from "./sites";
 
 // The small website on the screen at a place. It opens from the picture that
 // the camera has just flown into, and folds back into it on the way out.
@@ -29,12 +29,6 @@ const wordsOn = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return r * 0.3 + g * 0.59 + b * 0.11 > 125 ? "#11161f" : "#fff";
 };
-
-const Tiles = ({ tiles, flow }: { tiles: Tile[]; flow?: boolean }) => (
-  <ul className={styles.tiles} data-flow={flow}>
-    {tiles.map(({ icon: Icon, text }) => <li key={text}><Icon size={34} strokeWidth={1.7} aria-hidden /><b>{text}</b></li>)}
-  </ul>
-);
 
 const Buttons = ({ links, small, plain }: { links: Site["links"]; small?: boolean; /** None matters more than the others. */ plain?: boolean }) => links.length === 0 ? null : (
   <p className={styles.buttons} data-small={small} data-plain={plain}>
@@ -56,26 +50,47 @@ function Shots({ shots, wide, onShow }: { shots: Shot[]; wide?: boolean; onShow:
   );
 }
 
-const Words = ({ card }: { card: Card }) => (
-  <div className={styles.about}>
-    <h3>{card.title}{card.note && <small>{card.note}</small>}</h3>
-    {card.line && <p>{card.line}</p>}
-    <Buttons links={card.links} small />
-  </div>
-);
+const Text = ({ text }: { text: string[] }) => text.length === 0 ? null : <div className={styles.text}>{text.map((p) => <p key={p}>{p}</p>)}</div>;
 
-function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (place: string) => void }) {
-  if (part.kind === "tiles") return <Tiles tiles={part.tiles} flow={part.flow} />;
-  if (part.kind === "lead") return (
-    <article className={styles.lead}>
-      <Shots shots={part.card.shots} wide onShow={onShow} />
-      <div><Words card={part.card} />{part.tiles && <Tiles tiles={part.tiles} />}</div>
+/** A video from YouTube. Nothing is fetched from there until someone plays it. */
+function Video({ href, poster, title }: { href: string; poster?: string; title: string }) {
+  const [on, setOn] = useState(false);
+  const id = /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/.exec(href)?.[1];
+  if (!id) return null;
+  return (
+    <div className={styles.video}>
+      {on
+        ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        : (
+          <button onClick={() => setOn(true)} aria-label={`Play the video: ${title}`}>
+            {poster && <Image src={poster} alt="" width={1280} height={720} sizes="(min-width: 900px) 660px, 100vw" draggable={false} />}
+            <i><Play size={38} fill="currentColor" aria-hidden /></i>
+          </button>
+        )}
+    </div>
+  );
+}
+
+function Part({ part, onShow, onGo, onJump }: { part: Section; onShow: Show; onGo: (place: string) => void; onJump: (place: string) => void }) {
+  if (part.kind === "block") return (
+    <article className={styles.block} data-flip={part.flip} data-plain={!part.video && !part.shots.length}>
+      {part.video ? <Video href={part.video} poster={part.shots[0]?.src} title={part.name} /> : <Shots shots={part.shots.slice(0, 5)} wide onShow={onShow} />}
+      <div className={styles.about}>
+        <h2>{part.name}</h2>
+        <Text text={part.text} />
+        <Buttons links={part.links} small />
+        {part.to && <p className={styles.buttons}><button onClick={() => onJump(part.to!)}>Take me there<ArrowRight size={20} aria-hidden /></button></p>}
+      </div>
     </article>
+  );
+  if (part.kind === "results") return (
+    <ul className={styles.results}>
+      {part.rows.map(({ name, mark, note }) => <li key={name}><b>{mark}</b><h3>{name}</h3>{note && <p>{note}</p>}</li>)}
+    </ul>
   );
   if (part.kind === "cards") return (
     <ul className={styles.cards}>
-      {part.cards.map((card) => <li key={card.title}><Shots shots={card.shots.slice(0, 1)} onShow={() => onShow(card.shots, 0)} /><Words card={card} /></li>)}
-      {part.more && <li className={styles.more}>{part.more}</li>}
+      {part.cards.map((card) => <li key={card.title}><Shots shots={card.shots.slice(0, 1)} wide onShow={() => onShow(part.cards.flatMap((c) => c.shots), part.cards.indexOf(card))} /><h3>{card.title}{card.note && <small>{card.note}</small>}</h3></li>)}
     </ul>
   );
   if (part.kind === "story") return (
@@ -102,9 +117,6 @@ function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (plac
         </li>
       ))}
     </ol>
-  );
-  if (part.kind === "road") return (
-    <ol className={styles.road}>{part.steps.map((s) => <li key={s.text} data-now={s.now}><small>{s.note}</small><b>{s.text}</b></li>)}</ol>
   );
   return (
     <div className={styles.wall}>
@@ -197,8 +209,8 @@ export default function Inside({ site, colour, under, pins, row, seen, share, fl
         <header className={styles.hero}>
           <div className={styles.words}>
             <h1>{site.title}</h1>
-            <p>{site.line}</p>
-            {site.facts.length > 0 && <ul className={styles.facts}>{site.facts.map(({ icon: Icon, text }) => <li key={text}><Icon size={17} aria-hidden />{text}</li>)}</ul>}
+            {site.line && <p>{site.line}</p>}
+            <Text text={site.about} />
             {site.id === "portfolio" && <Address href={site.links.find((l) => l.href.startsWith("mailto:"))?.href ?? ""} />}
             {site.id === "portfolio" ? <Buttons links={site.links.filter((l) => !l.href.startsWith("mailto:"))} plain /> : <Buttons links={site.links} />}
           </div>
@@ -214,7 +226,7 @@ export default function Inside({ site, colour, under, pins, row, seen, share, fl
         {site.sections.map((part, i) => (
           <section key={i} className={styles.part}>
             {"title" in part && part.title && <h2>{part.title}</h2>}
-            <Part part={part} onShow={show} onGo={visit} />
+            <Part part={part} onShow={show} onGo={visit} onJump={leave} />
           </section>
         ))}
         <footer className={styles.end}>

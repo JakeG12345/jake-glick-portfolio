@@ -16,7 +16,7 @@ type Ground = { at: [number, number]; face?: number; /** Floating on the water. 
 /** Taken one after another, in the order that the projects have in Studio. The rafts keep out of the way of the ferries and the yachts. */
 const GROUNDS: Ground[] = [
   { at: [45, 7], raft: true },
-  ...["what-the-puck", "jashby", "whatsapp-wrapped", "signal-shelf", "studio-kit", "roblox", "moriah-college", "idea-aid", "quantium-work-experience"].map(groundOf),
+  ...["what-the-puck", "jashby", "whatsapp-wrapped", "studio-kit", "roblox", "moriah-college", "idea-aid", "quantium-work-experience"].map(groundOf),
   { at: [68, 26], raft: true },
   { at: [44, 68.5], raft: true },
 ];

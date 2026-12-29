@@ -59,9 +59,13 @@ place. Once everything has been seen there are fireworks over the Bridge.
   Moriah Jiu-Jitsu is shown at the school for as long as the school is on.
 - Where a place stands and what it looks like: `app/walk/places.ts`, with the
   logos in `app/walk/logos.ts`. The person: `app/walk/person.ts`.
-- The name, the one line and the facts of each place, its stories in pictures,
-  the post about it, the order of the menu and "Next", and which side projects go with
-  Signal Shelf are under "Walk" in `/studio`.
+- Everything a place says is under "Walk" in `/studio`: its name, the one line, a
+  few paragraphs, what is on its screen, its buttons, results, stories in
+  pictures, and blocks (a few words next to a large picture or a YouTube video).
+  So is the order of the menu and "Next". A block that names a project shows that
+  project's pictures and links, and goes when the project is hidden.
+- `studio-kit` is "Currently working on". Anything that isn't active any more
+  belongs with the old projects.
 - `whatsapp-wrapped` is Blackbird's startup camp, told the way Jake's post about
   it does: the startups on day one, the hackathon on day two, and WhatsApp
   Wrapped as what was built there.
@@ -80,7 +84,7 @@ place. Once everything has been seen there are fireworks over the Bridge.
   strip of four pictures that are ticked off as they are done, on a touch screen
   a pad under each thumb. The question mark at the top brings it back.
 - On the side map a place is a question mark until it has been visited, and
-  after that its picture, `public/walk/<place>.webp`.
+  after that its picture, `public/walk/models/<place>.webp`.
 - The old projects are down a hole in the ocean, in the same Sydney but black
   and lit by neon (`app/sydney/styles/under.ts`). The hole and the way through
   it are in `app/walk/hole.ts`, the signs in `app/walk/under.ts`, and the thing
