@@ -1,5 +1,5 @@
 .page { --ink: #16203a; --paper: #fbf8f0; --back: #f6f1e6; --sea: #cde4ea; --land: #fbf7ee; /* What is written on a colour is dark in both cities. */ --on: #16203a; /* How wide the map is at the side, never more than half of a low window. */ --side: clamp(250px, min(25vw, 47dvh), 340px); position: fixed; inset: 0; overflow: hidden; background: var(--back); color: var(--ink); font-family: Georgia, "Iowan Old Style", serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-/* The black city under this one: light on dark, like the drawing itself. */
+/* The void under the city: light on dark, like the drawing itself. */
 .page[data-world="under"] { --ink: #dfe6ff; --paper: #12172c; --back: #0b0e1b; --sea: #070a16; --land: #1a213d; }
 .page :where(button) { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 .page button:focus-visible, .page a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -34,10 +34,17 @@
 .page .tools > button:disabled { opacity: 0.45; cursor: default; }
 .undo { position: absolute; z-index: 6; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 5px 6px 5px 18px; font-size: 17px; white-space: nowrap; background: var(--ink); color: var(--paper); border-radius: 5px; animation: rise 0.25s ease-out; }
 .page .undo button { height: 38px; padding: 0 14px; font-weight: 700; color: var(--on); background: #ffc62e; border-radius: 4px; }
-/* Out of the black city again, in the light that falls down the hole. */
+/* Out of the void again, in the light that falls down the hole. */
 .page .up { position: absolute; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: calc((100vw - var(--side) - 14px) / 2); translate: -50% 0; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 15px; font-size: 18px; font-weight: 700; white-space: nowrap; color: var(--on); background: #ffeebb; border-radius: 23px; box-shadow: 0 0 0 1.5px var(--back), 0 0 28px 2px rgb(255 232 170 / 0.5); animation: rise 0.4s 0.5s ease-out backwards; transition: box-shadow 0.2s, background 0.2s; }
 .page .up:hover { background: #fff; box-shadow: 0 0 0 1.5px var(--back), 0 0 40px 8px rgb(255 232 170 / 0.75); }
 .up svg { animation: lift 1.5s infinite; }
+/* A swipe can begin anywhere on the picture, and a tap on the screen goes in either way. */
+@media (pointer: coarse) { .page[data-world="under"] .enter { pointer-events: none; } }
+/* Deeper into the void */
+.page .down { position: absolute; z-index: 5; bottom: calc(var(--low, 0px) + max(20px, env(safe-area-inset-bottom))); left: calc((100vw - var(--side) - 14px) / 2); translate: -50% 0; display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 24px 0 18px; font-size: 20px; font-weight: 700; white-space: nowrap; color: var(--ink); background: color-mix(in srgb, var(--back) 82%, transparent); border: 2px solid var(--c); border-radius: 26px; box-shadow: 0 0 22px -2px var(--c), inset 0 0 14px -6px var(--c); animation: rise 0.4s 0.5s ease-out backwards; transition: background 0.2s, bottom 0.35s, border-color 0.4s, box-shadow 0.4s; }
+.page .down:hover { background: color-mix(in srgb, var(--c) 34%, var(--back)); }
+.down svg { color: var(--c); animation: sink 1.5s infinite; }
+@keyframes sink { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(5px); } }
 @keyframes lift { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 /* On the corner of the screen they are standing at: the way in. */
 .page .enter { position: absolute; z-index: 2; left: 0; top: 0; width: 54px; height: 54px; margin: -34px 0 0 -34px; display: grid; place-items: center; background: var(--c, #ffc62e); color: var(--on); border: 2.5px solid var(--on); border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity 0.25s, scale 0.25s, visibility 0.25s; scale: 0.4; }
@@ -46,7 +53,7 @@
 .enter:hover { filter: brightness(1.08); }
 /* On the way in there is nothing but the view. */
 .top, .side, .ways { transition: opacity 0.3s; }
-.page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo, .up) { opacity: 0; pointer-events: none; }
+.page:not([data-dive=""]) :is(.top, .side, .ways, .hint, .undo, .up, .down) { opacity: 0; pointer-events: none; }
 .page:not([data-dive=""]) .side > * { pointer-events: none; }
 .page:not([data-dive=""]) .enter { opacity: 0; visibility: hidden; }
 
@@ -92,7 +99,7 @@
 .round img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .round[data-many="true"] { display: grid; grid-template: 1fr 1fr / 1fr 1fr; overflow: hidden; width: 40px; border-radius: 6px; }
 .round[data-many="true"] img { min-width: 0; min-height: 0; border-radius: 0; }
-/* The way through to the other city, turning like the water in it. */
+/* The way through to the void, turning like the water in it. */
 .hole { display: grid; grid-template: 100% / 100%; place-items: center; width: 124%; height: 124%; color: var(--on); transition: transform 0.18s; }
 .hole > * { grid-area: 1 / 1; }
 .hole img { width: 100%; height: 100%; animation: turn 9s linear infinite; }
@@ -229,9 +236,11 @@
 @media (max-width: 899px) {
   .hint { left: 0; right: 0; display: grid; justify-content: center; bottom: calc(26px + env(safe-area-inset-bottom)); }
   .undo { top: calc(max(12px, env(safe-area-inset-top)) + 148px); }
-  .page .up { left: max(14px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 146px); translate: 0; }
+  .page .up { left: calc(max(14px, env(safe-area-inset-left)) + 162px); top: calc(max(14px, env(safe-area-inset-top)) + 91px); translate: 0; gap: 6px; height: 44px; padding: 0 14px 0 10px; font-size: 16px; }
+  .page .down { left: calc(50vw - 20px); bottom: calc(var(--low, 0px) + max(14px, env(safe-area-inset-bottom))); height: 48px; font-size: 18px; }
   .side { inset: 0; }
   .fold { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 112px; transition: width 0.28s cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .page[data-world="under"] .fold { right: 2px; width: auto; }
   .unfold { position: absolute; inset: 0; }
   .unfold svg { display: none; }
   .side:not([data-map="true"]) .pin { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); }
@@ -273,7 +282,7 @@
   .page[data-way="map"] .card { bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--map) + 6px); left: 8px; right: 8px; }
   .page[data-way="map"] .wells { display: none; }
   .page[data-way="map"] .top { align-items: center; padding-block: 5px; }
-  .page:has(.ways):not([data-way="map"]) .up { left: 66px; }
+  .page:has(.ways):not([data-way="map"]) .up { left: 214px; }
   /* The corner that the small map leaves free. */
   .page[data-way="map"] .ways { left: auto; right: 14px; top: max(14px, env(safe-area-inset-top)); }
   .page[data-way="map"] .ways ~ .side .card { right: 64px; }
@@ -295,4 +304,4 @@
 @keyframes flick { 0%, 14% { transform: none; opacity: 0; } 24% { opacity: 1; } 60% { transform: translateX(-84px); opacity: 1; } 74%, 100% { transform: translateX(-96px); opacity: 0; } }
 
 @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .up, .up svg, .hole img, .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .undo, .enter::before, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .up, .up svg, .down, .down svg, .hole img, .card, .card[data-end="true"], .hint, .look, .veilOn .hopper, .end img, .undo, .enter::before, .page[data-way] .finger::before, .page[data-way] .finger::after, .page[data-way] .finger svg, .page[data-way="map"] .side:not([data-calm="true"]) .you::after { animation: none; } .page[data-way="sling"] .finger svg { transform: translateY(58px); } .veil, .soak, .fold { transition: none; } }

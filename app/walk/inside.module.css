@@ -30,6 +30,7 @@
 .hero { min-height: min(calc(100dvh - 230px), 640px); display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding: 34px 0; }
 .words { display: grid; gap: 20px; justify-items: start; }
 .words h1 { font-family: var(--head); font-size: clamp(44px, 6.1vw, 88px); line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: break-word; }
+.site[data-under="true"] .words h1[data-long="true"] { font-size: clamp(38px, 4.5vw, 66px); }
 .words > p:not(.buttons):first-of-type { font-size: clamp(19px, 1.9vw, 25px); line-height: 1.35; text-wrap: balance; }
 .text { max-width: 34em; }
 .text p { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
@@ -45,7 +46,6 @@
 .rail { position: absolute; z-index: 5; inset: 0 auto 0 0; width: var(--rail); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 12px; background: var(--paper); border-right: 1.5px solid color-mix(in srgb, var(--line) 22%, transparent); }
 /* The map is always the same drawing, whatever the page looks like. */
 .map { --ink: #16203a; --paper: #fbf8f0; }
-.site[data-under="true"] .map { --ink: #dfe6ff; --paper: #12172c; }
 .menu { list-style: none; overflow: hidden auto; margin: 0 -6px; scrollbar-width: thin; }
 .menu button { display: flex; align-items: center; gap: 11px; width: 100%; height: clamp(38px, calc((100dvh - 300px) / 11), 48px); padding: 0 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; text-align: left; border-radius: 9px; transition: background 0.15s; }
 .menu button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -54,6 +54,9 @@
 .menu img[data-cut="true"] { object-fit: contain; border-radius: 0; }
 .rail [role="dialog"] { top: auto; bottom: calc(100% + 8px); }
 .shut { display: none !important; }
+/* The years take the place of both, with room for their names. */
+@media (min-width: 900px) { .site[data-under="true"] { --rail: 274px; } }
+.years { grid-row: 1 / 3; min-width: 0; min-height: 0; overflow: hidden auto; margin: 0 -6px; scrollbar-width: none; }
 .shade { display: none; }
 
 /* The picture they flew into */

@@ -510,40 +510,107 @@
     ],
     "under": [
       {
-        "id": "blender-donut",
-        "line": "My first time in 3D."
+        "id": "car-lifestory-web",
+        "line": "It started with the paperwork of a 2002 Audi TT. It's paused for now.",
+        "title": "Car Lifestory",
+        "short": "Car Lifestory"
       },
       {
         "id": "degree6",
         "line": "A LinkedIn network, drawn as a web."
       },
       {
-        "id": "city-sights",
-        "line": "Places to eat and things to see nearby."
+        "id": "youtube",
+        "title": "YouTube",
+        "short": "YouTube",
+        "year": "2024",
+        "color": "#ff3d3d",
+        "line": "I've run a few channels over the years.",
+        "about": "One of them was coding tutorials. I made 12 videos in two months.",
+        "screen": [
+          "/walk/youtube.webp"
+        ]
       },
       {
-        "id": "decentralised-twitter",
-        "line": "A Twitter that nobody owns, for a hackathon."
+        "id": "blender-donut",
+        "line": "My first time in 3D."
       },
       {
-        "id": "car-lifestory-web",
-        "line": "The life story of a car, starting with a 2002 Audi TT. It's paused for now."
+        "id": "bellevue-mower",
+        "line": "A website for a lawn-mowing round.",
+        "short": "Bellevue Mower"
       },
       {
         "id": "the-internet",
         "line": "Made for a school project in year 9."
       },
       {
-        "id": "space-invaders",
-        "line": "Solo Mission: dodge, shoot, repeat."
+        "id": "decentralised-twitter",
+        "line": "A Twitter that nobody owns, for a hackathon.",
+        "short": "Crypto Twitter"
       },
       {
-        "id": "bellevue-mower",
-        "line": "A website for a lawn-mowing round."
+        "id": "swift",
+        "title": "Swift mobile development",
+        "short": "Swift apps",
+        "year": "2021",
+        "color": "#ff7a3d",
+        "line": "iPhone apps and games. It's where I started a lot of stuff.",
+        "about": "I learned it from CodeWithChris. These are the apps and games I made.",
+        "screen": [
+          "/projects/city-sights.png",
+          "/projects/swiftui-foundations-data.jpg",
+          "/projects/space-invaders.jpg",
+          "/projects/ios-calculator.png"
+        ],
+        "blocks": [
+          {
+            "title": "City Sights",
+            "text": "Places to eat and things to see nearby. It was my first app to use your location and live data.",
+            "project": "city-sights"
+          },
+          {
+            "title": "Recipes",
+            "text": "Change the number of people and the ingredients change with it.",
+            "project": "ios-recipes",
+            "images": [
+              "/projects/swiftui-foundations-data.jpg"
+            ],
+            "links": []
+          },
+          {
+            "title": "Calculator",
+            "text": "The iPhone calculator, but I made it.",
+            "project": "ios-calculator"
+          },
+          {
+            "title": "Solo Mission",
+            "text": "My version of Space Invaders.",
+            "project": "space-invaders"
+          },
+          {
+            "title": "Atari Breakout",
+            "text": "Break the bricks.",
+            "project": "atari-breakout"
+          },
+          {
+            "title": "Helicopter",
+            "text": "Fly, and don't hit anything.",
+            "project": "helicopter-arcade"
+          }
+        ]
       },
       {
-        "id": "ios-calculator",
-        "line": "The iPhone calculator, rebuilt from scratch."
+        "id": "arduino",
+        "title": "Arduino",
+        "short": "Arduino",
+        "year": "2020",
+        "color": "#12a5ab",
+        "line": "My first project.",
+        "about": "I saw a kit at Jaycar, and that's how all of this started.",
+        "screen": [
+          "/walk/arduino.webp"
+        ]
       }
     ]
   },

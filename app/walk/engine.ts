@@ -6,6 +6,7 @@ import { Solids, TAG } from "../sydney/solids";
 import { INK } from "../sydney/styles/ink";
 import { UNDER } from "../sydney/styles/under";
 import { Aim } from "./aim";
+import { Fall, hanging, lights } from "./fall";
 import { Fireworks } from "./fireworks";
 import { AREA, buildGround, type Ground } from "./ground";
 import { HOLE, inHole, rim, Vortex, wheel } from "./hole";
@@ -13,7 +14,7 @@ import { Mount } from "./mount";
 import { drop, dye, moving } from "./paint";
 import { PARTS, Person, TALL, WASH } from "./person";
 import { Pet } from "./pet";
-import { LOOKOUT, planFor, standing, YAW, type Place } from "./places";
+import { beside, LOOKOUT, planFor, standing, YAW, type Place } from "./places";
 import { WAYS, type Way, type WayId } from "./ways";
 
 /** A finger or the mouse being dragged: where it began, where it is, and how hard it is pushing. */
@@ -22,11 +23,11 @@ export type Stick = { x0: number; y0: number; x: number; y: number; kind: "steer
 /** What a visitor can do, in the order the first visit teaches it. */
 export type Skill = "walk" | "run" | "look" | "go";
 
-/** Sydney, and the black city under it where the old projects are. */
+/** Sydney, and the void under it where the old projects are. */
 export type WorldId = "top" | "under";
 
 export type Hooks = {
-  /** Which of the two cities they are in now. */
+  /** Whether they are in the city or under it now. */
   world: (id: WorldId) => void;
   /** Arrived at a place, or left it (-1). */
   near: (place: number) => void;
@@ -34,6 +35,8 @@ export type Hooks = {
   seen: (ids: string[], below: string[]) => void;
   /** Called every frame with where they are, and which way the camera looks. */
   move: (x: number, z: number, yaw: number) => void;
+  /** The same in the void: how far down they are, counted in islands. */
+  deep: (depth: number, goal: number) => void;
   /** The visitor has just done one of the things there are to learn. */
   did: (what: Skill) => void;
   /** The visitor has worked out how to move. */
@@ -60,7 +63,7 @@ type Arc = { to: THREE.Vector3; peak: number; time: number };
 /** On the way in through a screen, or back out of it, in seconds. */
 type Dive = { place: number; t: number; out: boolean; /** The website has opened. */ on: boolean };
 type Hop = { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; t: number; time: number; h: number; /** Part of a sprint. */ quick: boolean };
-export type Saved = { seen: string[]; below: string[]; walked: number; at: [number, number]; world: WorldId };
+export type Saved = { seen: string[]; below: string[]; walked: number; at: [number, number]; /** Which island they were on, in the void. */ deep?: number; world: WorldId };
 type Sheet = { place: number; mesh: THREE.Mesh; material: THREE.ShaderMaterial };
 type World = {
   id: WorldId;
@@ -94,10 +97,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** What is left of the picture on the way down, and on the way up. */
 const NIGHT = "#04060d";
 const PAPER = "#f6f1e6";
-/** Seconds to go down the hole, or up out of it, and for the other city to open. */
-const FALL = { down: 1.6, up: 1.35, home: 0.55, open: 0.85 };
-/** A point beside a place, as it looks on the screen: to the right of it, and in front. */
-const beside = (p: Place, right: number, on: number) => ({ x: p.x + right * Math.cos(YAW) + on * Math.sin(YAW), z: p.z - right * Math.sin(YAW) + on * Math.cos(YAW) });
+/** Seconds to go down the hole, or up out of the void, and for the other side to open. */
+const THROUGH = { down: 1.6, up: 1.15, home: 0.55, open: 0.85 };
+/** Where they stand on an island, on foot and on the kangaroo: right of the middle, and towards us. */
+const STANCE = { foot: [-1.9, 1.7], roo: [-2.35, 1.55] } as const;
 /** The further they fly, the more help they get with landing on a place. */
 const help = (far: number) => 3 + far * 0.1;
 /** Try straight on first, then bear round whatever is in the way. */
@@ -134,6 +137,10 @@ export class Walk {
   private vortex: Vortex;
   private wall: THREE.Texture;
   private hole = new THREE.Vector4(HOLE.x, HOLE.z, HOLE.r, 0.95);
+  /** How they get about in the void. */
+  private shaft: Fall;
+  /** For drawing the void: the light at the bottom, how deep and how fast, and the colour of where they are. */
+  private abyss = { light: new THREE.Vector4(0, 0, 0, 1), deep: new THREE.Vector4(1, 0, 0, 0), tint: new THREE.Color(0, 0, 0) };
   private person = new Person();
   private pet: Pet;
   private camera = new THREE.PerspectiveCamera(42, 1, 0.4, 600);
@@ -214,6 +221,7 @@ export class Walk {
     this.camera.layers.enable(1);
     const scarf = places.find((p) => p.parts.includes("pet"))?.colour ?? "#12b5ab";
     this.pet = new Pet(scarf);
+    this.shaft = new Fall(Math.max(0, below.length - 2));
     this.mount = new Mount(scarf);
     this.city.group.add(this.person.group, this.pet.group, this.mount.group, this.aim.group);
 
@@ -248,15 +256,17 @@ export class Walk {
       this.walked = saved.walked;
     }
     if (start === "under") this.inhabit("under");
-    if (saved?.world === start) {
-      [this.me.x, this.me.z] = saved.at;
-      this.view.intro = 1;
+    if (this.void) {
+      if (saved?.world === start) this.shaft.stand(saved.deep ?? 0);
+      else if (!this.calm) this.shaft.enter();
+      this.hang();
+      this.me.yaw = this.me.goal;
     } else {
-      if (start === "under") [this.me.x, this.me.z] = [this.spots[0].x, this.spots[0].z];
-      this.view.intro = this.calm ? 1 : 0;
+      if (saved?.world === start) [this.me.x, this.me.z] = saved.at;
+      else this.view.intro = this.calm ? 1 : 0;
+      this.me.y = this.floor(this.me.x, this.me.z);
+      this.me.afloat = !this.huge && this.me.y < 0.02;
     }
-    this.me.y = this.huge ? this.bed(this.me.x, this.me.z) : this.ground.under(this.me.x, this.me.z, 9);
-    this.me.afloat = !this.huge && this.me.y < 0.02;
     this.me.boat = this.me.afloat ? 1 : 0;
     this.colours(99);
     this.resize();
@@ -270,12 +280,17 @@ export class Walk {
   private get spots() { return this.world.spots; }
   private get seen() { return this.world.seen; }
   private get ground() { return this.world.ground; }
+  /** Under the city there is no ground, and they fall from one place to the next. */
+  private get void() { return this.world.id === "under"; }
+  /** How high the ground is where a place stands. */
+  private base(p: Place) { return p.y ?? this.city.height(p.x, p.z); }
 
-  /** Everything of theirs that stands in one of the two cities. The city itself is the same. */
+  /** Everything of theirs that stands in the city, or hangs in the void under it. */
   private build(id: WorldId, places: Place[]): World {
     const [models, boards] = [new THREE.Group(), new THREE.Group()];
     const shape = standing(places, this.city.height);
     models.add(new THREE.Mesh(shape));
+    if (id === "under") models.add(new THREE.Mesh(lights(places, ...STANCE.foot)));
     const sheets: Sheet[] = [];
     const floats: World["floats"] = [];
     const drops = places.map((p, place) => {
@@ -290,12 +305,12 @@ export class Walk {
       }
       if (p.board) {
         const { x, z, w, h, up, turn } = p.board;
-        const map = p.whole ? this.wall : pictureTexture(p.stop, () => { this.wake = 2; }, [id === "top" ? 1200 : 900, Math.round(((id === "top" ? 1200 : 900) * h) / w)], 4);
+        const map = p.whole ? this.wall : pictureTexture(p.stop, () => { this.wake = 2; }, [1200, Math.round((1200 * h) / w)], 4);
         const material = pictureMaterial(map, this.painter.uniforms.tD);
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
-        const [c, d] = [Math.cos(YAW), Math.sin(YAW)];
-        mesh.position.set(p.x + x * c + z * d, this.city.height(p.x, p.z) + up + h / 2, p.z - x * d + z * c);
-        mesh.rotation.y = YAW + turn;
+        const at = beside(p, x, z);
+        mesh.position.set(at.x, this.base(p) + up + h / 2, at.z);
+        mesh.rotation.y = p.yaw + turn;
         mesh.translateZ(0.012);
         boards.add(mesh);
         sheets.push({ place, mesh, material });
@@ -304,16 +319,23 @@ export class Walk {
     });
     this.city.group.add(models);
     this.painter.sheets.add(boards);
-    const uniforms = { uWho: { value: this.who }, uRings: { value: this.rings }, uBoat: { value: this.trailing }, uHole: { value: this.hole }, uArms: { value: wheel(this.below.map((p) => p.colour)) } };
-    const look = id === "top" ? { ...INK, sun: { up: 42, bearing: 75 } } : UNDER;
-    const style = { ...look, id: `walk-${id}`, glsl: `#define WALKER\n${look.glsl}`, uniforms };
+    const uWho = { value: this.who };
     const hole = places.findIndex((p) => p.hole);
-    // Down there nothing gives them paint, and it would only hang in front of the signs.
-    if (id === "under") drops.forEach((d) => { d.visible = false; });
-    return { id, places, hole, spots: this.standAt(places), seen: new Set(), ground: this.bare.with(shape), style, models, drops, floats, boards, sheets };
+    let style: StyleDef;
+    if (id === "top") style = { ...INK, id: "walk-top", sun: { up: 42, bearing: 75 }, glsl: `#define WALKER\n${INK.glsl}`, uniforms: { uWho, uRings: { value: this.rings }, uBoat: { value: this.trailing }, uHole: { value: this.hole }, uArms: { value: wheel(this.below.map((p) => p.colour)) } } };
+    else {
+      const { light, deep, tint } = this.abyss;
+      const out = places[hole];
+      if (out) light.set(out.x, this.base(out), out.z, out.room);
+      deep.x = Math.max(1, -light.y);
+      style = { ...UNDER, id: "walk-under", uniforms: { uWho, uLight: { value: light }, uDeep: { value: deep }, uTint: { value: tint } } };
+      // Down there nothing gives them paint, and it would only hang in front of the signs.
+      drops.forEach((d) => { d.visible = false; });
+    }
+    return { id, places, hole, spots: this.standAt(places), seen: new Set(), ground: id === "top" ? this.bare.with(shape) : this.bare, style, models, drops, floats, boards, sheets };
   }
 
-  /** The black city is only built for those who go there, or come close. */
+  /** The void is only built for those who go there, or come close. */
   private prepare(): World {
     if (!this.worlds.under) {
       const w = this.build("under", this.below);
@@ -326,7 +348,7 @@ export class Walk {
     return this.worlds.under;
   }
 
-  /** What they had seen before, for a city that is not built yet. */
+  /** What they had seen before, for a world that is not built yet. */
   private kept: Saved | null = null;
   private remember(old: Saved) {
     this.kept = old;
@@ -338,15 +360,18 @@ export class Walk {
     });
   }
 
-  /** From now on, they are in this city. */
+  /** From now on, they are in this one. */
   private inhabit(id: WorldId) {
     const to = id === "under" ? this.prepare() : this.worlds.top;
     if (to === this.world) return;
     const from = this.world;
     from.models.visible = from.boards.visible = false;
     to.models.visible = to.boards.visible = true;
+    this.city.land.visible = id === "top";
+    this.city.boats.forEach((b) => { b.mesh.visible = id === "top"; });
     this.vortex.group.visible = id === "top" && to.hole >= 0;
     this.world = to;
+    if (id === "top") this.shaft.stand(0);
     this.painter.relight();
     this.prints.age = this.prints.age.map((age) => Math.max(age, 30));
     this.bits.forEach((b) => { b.life = 0; b.mesh.visible = false; });
@@ -377,16 +402,55 @@ export class Walk {
 
   // ---- What the page can ask for ----
 
-  /** Leap to a place. */
+  /** Leap to a place, or fall to it. */
   go(id: string) {
     const i = this.places.findIndex((p) => p.stop.id === id);
-    if (i >= 0) this.fly(this.spots[i], i !== this.world.hole);
+    if (i >= 0) this.head(i);
+  }
+  private head(i: number) {
+    if (this.void) this.plunge(i);
+    else this.fly(this.spots[i], i !== this.world.hole);
+  }
+
+  /** In the void: one further down, or back up again. */
+  deeper(by: 1 | -1) {
+    if (!this.void) return;
+    const { goal, last } = this.shaft;
+    if (goal + by > last) this.away(-1);
+    else this.plunge(goal + by);
+  }
+
+  /** Off the island they are on and down to another one, or thrown up to it. */
+  private plunge(i: number) {
+    if (this.trip || this.dive || i < 0) return;
+    if (i === this.world.hole) { this.away(1); return; }
+    this.wanted = -1;
+    this.gift = null;
+    this.touched();
+    this.glance = { turn: 0, tip: 0 };
+    if (this.calm) {
+      // Straight there, for anyone who would rather not have the whole page move.
+      this.shaft.stand(i);
+      this.hang();
+      this.settle();
+    } else this.shaft.to(i);
+    this.wake = 4;
+  }
+
+  /** Out of the void again: up through the hole, or down through the light at the bottom. They come out in the same place. */
+  private away(way: 1 | -1) {
+    if (this.trip || this.dive) return;
+    this.wanted = -1;
+    this.gift = null;
+    this.keys.clear();
+    this.shaft.leave(way);
+    this.trip = { to: "top", t: 0, time: this.calm ? 0.4 : THROUGH.up, r: 0, a: 0, y: 0, through: false, home: false };
   }
 
   /** Leap to any point on the map. */
   fly(to: Spot, known = false) {
     const m = this.me;
-    if (this.trip) return;
+    if (this.trip || this.void) return;
     if (this.over(to)) {
       // Down at the edge of it, and round from there.
       this.prepare();
@@ -409,9 +473,8 @@ export class Walk {
   /** Go in through a place's screen, after a leap if it is not the place they are at. */
   open(i: number) {
     if (this.dive || this.trip || !this.places[i]) return;
-    if (i === this.world.hole) { this.fly(this.spots[i]); return; }
-    if (this.near !== i) this.fly(this.spots[i], true);
-    this.wanted = i;
+    if (this.near !== i) this.head(i);
+    if (i !== this.world.hole) this.wanted = i;
   }
 
   /** Already inside, for someone who came straight to a place's website, or turned from one to the next. Outside, they are standing there. */
@@ -426,8 +489,14 @@ export class Walk {
     this.view.intro = 1;
     this.moved = true;
     this.target = this.hop = this.leap = null;
-    [m.x, m.z] = [spot.x, spot.z];
-    m.y = this.huge ? this.bed(m.x, m.z) : this.ground.under(m.x, m.z, 9);
+    if (this.void) {
+      this.shaft.stand(i);
+      this.glance = { turn: 0, tip: 0 };
+      this.hang();
+    } else {
+      [m.x, m.z] = [spot.x, spot.z];
+      m.y = this.floor(m.x, m.z);
+    }
     m.afloat = false;
     this.arrive(0);
     this.view.turn = this.front;
@@ -451,14 +520,23 @@ export class Walk {
   /** Turn the camera. From then on it looks that way, and forward is that way too. */
   turn(by: number, tip = 0) {
     const v = this.view;
-    v.turn += by;
-    v.tip = clamp(v.tip + tip, -0.3, 0.8);
+    if (this.void) {
+      // Only so far round, where there is something to see.
+      const g = this.glance;
+      this.glance = { turn: clamp(g.turn + by, -1.25, 1.25), tip: clamp(g.tip + tip, -0.45, 0.6) };
+    } else {
+      v.turn += by;
+      v.tip = clamp(v.tip + tip, -0.3, 0.8);
+    }
     this.square = false;
     this.spun = true;
     this.wake = Math.max(this.wake, 20);
     this.tried.look += Math.abs(by);
     if (this.tried.look > 0.6) this.learnt("look");
   }
+
+  /** How far the visitor has turned the camera in the void, until they fall on. */
+  private glance = { turn: 0, tip: 0 };
 
   private learnt(what: Skill) {
     if (this.tried.known.has(what)) return;
@@ -502,7 +580,8 @@ export class Walk {
   private standAt(places: Place[]): Spot[] {
     return places.map((p) => {
       if (p.hole) return p;
-      if (this.huge) return beside(p, 0.2, -p.room - 0.1);
+      if (p.y !== undefined) return beside(p, ...this.stance);
+      if (this.big) return beside(p, 0.2, -p.room - 0.1);
       if (this.id !== "roo") return p.spot;
       // A kangaroo takes up more room: in front of everything, or further round if that would be in the water.
       const r = p.room + 0.3;
@@ -527,6 +606,7 @@ export class Walk {
     Object.assign(this.view, { intro: 1, zoom: 1 });
     this.square = true;
     this.front = this.places[at]?.face ?? 0;
+    if (this.void) return;
     // One jump, growing or shrinking on the way, to somewhere that suits them now.
     const to = at >= 0 ? this.spots[at] : id === "swipe" ? this.closest() : this.huge ? m : this.clear(m);
     this.launch({ ...this.arc(to), peak: 1.7 * big + 0.8, time: 0.72 });
@@ -555,7 +635,7 @@ export class Walk {
     this.prints.age = this.prints.age.map((age) => Math.max(age, 30));
     this.wipe = true;
     this.hooks.seen([], []);
-    if (this.world.id === "under") this.trip = { to: "top", t: 0, time: FALL.home, r: 0, a: 0, y: this.me.y, through: false, home: true };
+    if (this.void) this.trip = { to: "top", t: 0, time: THROUGH.home, r: 0, a: 0, y: this.me.y, through: false, home: true };
     else this.fly(this.outset, true);
     this.moved = false;
   }
@@ -579,7 +659,7 @@ export class Walk {
 
   /** Hold them in the air over a point. */
   carry(to: Spot) {
-    if (this.trip) return;
+    if (this.trip || this.void) return;
     if (!this.held) {
       this.view.intro = 1;
       this.hop = this.leap = this.target = null;
@@ -646,7 +726,7 @@ export class Walk {
     const s = this.show;
     if (!s) return;
     // The fireworks are up here, so they wait for whoever is still down there.
-    if (this.trip || this.world.id === "under") { s.t = 0; return; }
+    if (this.trip || this.void) { s.t = 0; return; }
     s.t += dt;
     const m = this.me;
     if (s.stage === "wait") {
@@ -682,8 +762,8 @@ export class Walk {
   get saved(): Saved {
     const { top, under } = this.worlds;
     const ids = (w: World) => [...w.seen].map((i) => w.places[i].stop.id);
-    const { x, z } = this.trip ? this.outset : this.me;
-    return { seen: ids(top), below: under ? ids(under) : this.kept?.below ?? [], walked: Math.round(this.walked), at: [x, z], world: this.world.id };
+    const { x, z } = this.trip || this.void ? this.outset : this.me;
+    return { seen: ids(top), below: under ? ids(under) : this.kept?.below ?? [], walked: Math.round(this.walked), at: [x, z], deep: this.shaft.goal, world: this.world.id };
   }
 
   /** Move time on without drawing. Only the tests use this. */
@@ -723,6 +803,9 @@ export class Walk {
 
   /** Too big to notice houses. */
   private get huge() {
+    return this.big && !this.void;
+  }
+  private get big() {
     return this.way.size > 2;
   }
 
@@ -856,11 +939,12 @@ export class Walk {
     m.bank += ((m.afloat ? clamp((round / dt) * 0.09, -0.2, 0.2) : 0) - m.bank) * soft(dt, 5);
     const [x0, z0] = [m.x, m.z];
     const g = this.grow;
-    g.v += ((this.way.size - g.size) * 110 - g.v * 13) * dt;
+    // Everyone is their usual size in the void.
+    g.v += (((this.void ? 1 : this.way.size) - g.size) * 110 - g.v * 13) * dt;
     g.size = Math.max(0.3, g.size + g.v * dt);
     const to = (now: number, goal: number, rate: number) => now + clamp(goal - now, -dt * rate, dt * rate);
     m.ride = to(m.ride, this.id === "roo" ? 1 : 0, 2.6);
-    m.held = to(m.held, this.held || (this.trip && !this.trip.through) ? 1 : 0, 6);
+    m.held = to(m.held, this.held || (this.trip && !this.trip.through && !this.void) ? 1 : 0, 6);
     m.pull += ((this.sling?.power ?? 0) - m.pull) * soft(dt, 16);
     m.dash = to(m.dash, this.hop?.quick || (m.afloat && Math.hypot(this.float.x, this.float.z) > this.way.boat[0] * 1.25) ? 1 : 0, 5);
     // A kangaroo stands side-on, so its rider turns to look at whoever is watching.
@@ -879,6 +963,8 @@ export class Walk {
       this.dangle(dt, this.held);
     } else if (this.dive) {
       this.pass(dt, this.dive);
+    } else if (this.void) {
+      this.tumble(dt);
     } else if (this.trip && !this.trip.through) {
       this.sink(dt, this.trip);
     } else if (this.leap) {
@@ -924,7 +1010,7 @@ export class Walk {
     }
     const far = Math.hypot(m.x - x0, m.z - z0);
     if (far > 0) m.still = 0;
-    if (!this.leap) this.walked += far;
+    if (!this.leap && !this.void) this.walked += far;
     if (far > 0) this.spun = false;
     if (far > 0 && !this.leap && (this.keys.size || this.thumb)) {
       this.tried.walk += far;
@@ -956,6 +1042,42 @@ export class Walk {
     }
   }
 
+  // ---- In the void ----
+
+  /** Down through the void, or up it, until they land on an island. */
+  private tumble(dt: number) {
+    const { me: m, shaft: f } = this;
+    m.run = 0;
+    if (f.air) m.still = 0;
+    else m.still += dt;
+    const held = (...k: string[]) => k.some((key) => this.keys.has(key));
+    const landed = f.step(dt, +held("arrowdown", "s", " ") - +held("arrowup", "w"));
+    this.hang();
+    if (landed) {
+      const { x, y, z } = m;
+      const { colour } = this.places[f.goal];
+      m.land = 1;
+      this.jolt = this.calm ? 0 : 0.2;
+      this.spray(colour, x, y + 0.1, z, 0.8, 0.7);
+    }
+    const { trip } = this;
+    if (!trip || trip.through) return;
+    trip.t = Math.min(1, trip.t + dt / trip.time);
+    if (trip.t === 1) this.cross(trip);
+  }
+
+  private get stance(): readonly [right: number, on: number] { return STANCE[this.id === "roo" ? "roo" : "foot"]; }
+
+  /** Put them where the fall has them, side-on so that the tumbling shows. */
+  private hang() {
+    const { me: m, shaft: f } = this;
+    const [right, on] = this.stance;
+    const { x, z, yaw } = hanging(f.depth, right, on + f.out);
+    [m.x, m.y, m.z] = [x, f.y, z];
+    this.view.turn = yaw - YAW + this.glance.turn;
+    m.goal = yaw + (this.id === "roo" ? SIDE_ON + 0.35 * f.rush : f.air ? 0.9 : 0.3);
+  }
+
   // ---- Through the hole ----
 
   /** Over the hole, if there is one. `more` counts some of the sea round it too. */
@@ -968,7 +1090,6 @@ export class Walk {
     const m = this.me;
     const [dx, dz] = [m.x - HOLE.x, m.z - HOLE.z];
     const { world } = this;
-    const down = world.id === "top";
     this.touched();
     this.hop = this.target = this.hover = null;
     this.keys.clear();
@@ -976,46 +1097,55 @@ export class Walk {
     this.hooks.stick(null);
     this.drop();
     this.aim.hide();
-    if (down && !this.seen.has(world.hole)) this.gift = { place: world.hole, t: 0 };
-    this.trip = { to: down ? "under" : "top", t: 0, time: this.calm ? 0.4 : down ? FALL.down : FALL.up, r: Math.hypot(dx, dz), a: Math.atan2(dz, dx), y: m.y, through: false, home: false };
+    if (!this.seen.has(world.hole)) this.gift = { place: world.hole, t: 0 };
+    this.trip = { to: "under", t: 0, time: this.calm ? 0.4 : THROUGH.down, r: Math.hypot(dx, dz), a: Math.atan2(dz, dx), y: m.y, through: false, home: false };
   }
 
-  /** Round with the water, closer and closer to the middle, and then down it. From the black city the light takes them up. */
+  /** Round with the water, closer and closer to the middle, and then down it. */
   private sink(dt: number, trip: Trip) {
     const m = this.me;
     trip.t = Math.min(1, trip.t + dt / trip.time);
     const e = trip.t;
     m.still = m.run = 0;
     if (!trip.home && !this.calm) {
-      const down = trip.to === "under";
       const r = trip.r * (1 - e) ** 0.8;
       const a = trip.a - Math.PI * 4.4 * e * e;
       [m.x, m.z] = [HOLE.x + Math.cos(a) * r, HOLE.z + Math.sin(a) * r];
-      const along = down ? dip(HOLE, r / HOLE.r) - 60 * Math.max(0, e - 0.72) ** 2 : 0.4 + 30 * e ** 2.6;
+      const along = dip(HOLE, r / HOLE.r) - 60 * Math.max(0, e - 0.72) ** 2;
       m.y = trip.y + (along - trip.y) * ease(Math.min(1, e * 2.6));
       m.goal = Math.atan2(Math.sin(a), -Math.cos(a));
       m.yaw += dt * -14 * e;
-      m.afloat = down && e < 0.4;
+      m.afloat = e < 0.4;
     }
     if (e === 1) this.cross(trip);
   }
 
-  /** In the other city, before anything of it can be seen. */
+  /** On the other side, before anything of it can be seen. */
   private cross(trip: Trip) {
     const { me: m, grow: g, view: v } = this;
     trip.through = true;
     this.inhabit(trip.to);
-    const start = trip.home ? this.outset : trip.to === "under" ? this.spots[0] : HOLE;
-    [m.x, m.z] = [start.x, start.z];
-    m.y = this.floor(m.x, m.z);
     m.afloat = false;
     m.boat = m.run = m.held = 0;
     m.vx = m.vz = 0;
     Object.assign(v, { turn: 0, tip: 0, zoom: 1, focus: 0, intro: 1 });
+    this.glance = { turn: 0, tip: 0 };
+    if (this.void) {
+      // Still falling, with everything there is below them.
+      if (this.calm) this.shaft.stand(0);
+      else this.shaft.enter();
+      this.hang();
+      m.yaw = m.goal;
+      this.settle();
+      return;
+    }
+    const start = trip.home ? this.outset : HOLE;
+    [m.x, m.z] = [start.x, start.z];
+    m.y = this.floor(m.x, m.z);
     this.square = true;
     this.front = 0;
     this.spun = false;
-    if (trip.to === "top" && !trip.home) {
+    if (!trip.home) {
       // Whoever began down there has now been through it as well.
       const { hole, seen, drops } = this.world;
       if (hole >= 0 && !seen.has(hole)) { seen.add(hole); drops[hole].visible = false; this.tell(); }
@@ -1024,26 +1154,24 @@ export class Walk {
       if (!this.calm) { g.size = 0.3 * this.way.size; g.v = 0; m.ride *= 0.3; }
       this.launch({ ...this.arc(this.clear({ x: 49.2, z: 49.1 })), peak: 13, time: 1.7 });
       if (this.leap && !this.calm) (this.leap as Arc & { t: number }).t = 0.07;
-    } else {
-      m.yaw = m.goal = YAW + (this.id === "roo" ? SIDE_ON : 0);
-      if (!trip.home && !this.calm) v.intro = 0;
-    }
+    } else m.yaw = m.goal = YAW + (this.id === "roo" ? SIDE_ON : 0);
     if (this.pet.size) this.pet.meet(m.x + 0.9 * this.way.size, this.floor(m.x + 0.9 * this.way.size, m.z), m.z);
     this.settle();
   }
 
-  /** The picture goes round and down with them, and the other city opens where it went. */
+  /** The picture goes round and down with them, and the other side opens where it went. */
   private drain(dt: number, trip: Trip) {
     const { drain: d, beyond } = this.painter;
     beyond.setStyle(trip.to === "under" ? NIGHT : PAPER, THREE.LinearSRGBColorSpace);
     if (!trip.through) {
       const lead = this.calm || trip.home ? 0 : 0.42;
       const k = clamp((trip.t - lead) / (1 - lead), 0, 1);
-      const at = trip.home || this.calm ? null : new THREE.Vector3(HOLE.x, Math.max(-2, Math.min(this.me.y, 9)), HOLE.z).project(this.camera);
+      const { me: m } = this;
+      const at = trip.home || this.calm ? null : (this.void ? new THREE.Vector3(m.x, m.y, m.z) : new THREE.Vector3(HOLE.x, Math.max(-2, Math.min(m.y, 9)), HOLE.z)).project(this.camera);
       d.set(at ? clamp((at.x + 1) / 2, 0.1, 0.9) : 0.5, at ? clamp((at.y + 1) / 2, 0.1, 0.9) : 0.5, this.calm ? 0 : -4.2 * k * k - 0.0001, ease(k));
       return;
     }
-    trip.t += dt / FALL.open;
+    trip.t += dt / THROUGH.open;
     const k = clamp(trip.t - 1, 0, 1);
     d.set(0.5, 0.5, this.calm ? 0 : 2.6 * (1 - k) ** 2 + 0.0001, 1 - ease(k));
     if (k < 1) return;
@@ -1238,7 +1366,8 @@ export class Walk {
   private arrive(dt: number) {
     const m = this.me;
     const { world } = this;
-    if (!this.leap && !this.trip && this.view.intro >= 1) {
+    if (this.void) this.stopAt(this.shaft.air || this.trip ? -1 : this.shaft.goal);
+    else if (!this.leap && !this.trip && this.view.intro >= 1) {
       let best = -1;
       let far = this.way.near;
       if (this.posed && Math.hypot(m.x - LOOKOUT.x, m.z - LOOKOUT.z) > 0.8) this.posed = false;
@@ -1246,20 +1375,10 @@ export class Walk {
         const d = Math.hypot(m.x - p.x, m.z - p.z) - (i === this.near ? 0.7 * this.way.near : 0);
         if (d < far && i !== world.hole) { far = d; best = i; }
       });
-      if (best !== this.near) {
-        if (this.near >= 0) this.left = this.near;
-        this.near = best;
-        if (best >= 0) { this.square = true; this.front = this.places[best].face; }
-        this.hooks.near(best);
-      }
-      if (best >= 0 && !this.seen.has(best) && !this.gift) this.gift = { place: best, t: 0 };
-      if (world.id === "top") SIGHTS.forEach(([x, z], i) => { if (Math.hypot(m.x - x, m.z - z) < 5 * Math.sqrt(this.way.size)) this.sights.add(i); });
-      if (world.id === "top" && !this.worlds.under && this.over(m, 24)) this.prepare();
-    } else if ((this.leap || this.trip) && this.near !== -1) {
-      if (this.near >= 0) this.left = this.near;
-      this.near = -1;
-      this.hooks.near(-1);
-    }
+      this.stopAt(best);
+      SIGHTS.forEach(([x, z], i) => { if (Math.hypot(m.x - x, m.z - z) < 5 * Math.sqrt(this.way.size)) this.sights.add(i); });
+      if (!this.worlds.under && this.over(m, 24)) this.prepare();
+    } else if (this.leap || this.trip) this.stopAt(-1);
     if (this.gift) {
       this.gift.t += dt / (world.id === "top" ? 0.95 : 0.3);
       if (this.gift.t >= 1) {
@@ -1269,6 +1388,17 @@ export class Walk {
         this.burst(this.places[place].colour);
       }
     }
+  }
+
+  /** This is the place they are at now, or none (-1). The first time, it has something for them. */
+  private stopAt(place: number) {
+    if (place !== this.near) {
+      if (this.near >= 0) this.left = this.near;
+      this.near = place;
+      if (place >= 0) { this.square = true; this.front = this.places[place].face; }
+      this.hooks.near(place);
+    }
+    if (place >= 0 && !this.seen.has(place) && !this.gift) this.gift = { place, t: 0 };
   }
 
   /** They have been to a place, and its colour is theirs. */
@@ -1325,7 +1455,7 @@ export class Walk {
     const { size } = this.grow;
     this.spray(colour, m.x, m.y + this.tall, m.z, 1);
     m.land = 0.7;
-    if (m.afloat || m.y < 0) return;
+    if (this.void || m.afloat || m.y < 0) return;
     for (let i = 0; i < 7; i += 1) {
       const [a, r] = [i * 2.4 + 0.5, (0.34 + (i % 3) * 0.22) * size];
       const [x, z] = [m.x + Math.cos(a) * r, m.z + Math.sin(a) * r];
@@ -1350,7 +1480,7 @@ export class Walk {
       this.mount.tint(next);
       const size = Math.max(0, (next - WASH) / (1 - WASH));
       // On the big one's back, the small one travels in its pouch.
-      const alone = size * (1 - this.me.ride);
+      const alone = this.void ? 0 : size * (1 - this.me.ride);
       if (alone && !this.pet.size) {
         const r = 0.9 * this.grow.size;
         const [x, z] = [this.me.x + Math.sin(this.me.yaw + 1.4) * r, this.me.z + Math.cos(this.me.yaw + 1.4) * r];
@@ -1374,7 +1504,7 @@ export class Walk {
   }
 
   private look(dt: number) {
-    const [v, m, c] = [this.view, this.me, this.camera];
+    const [v, m] = [this.view, this.me];
     const [w, h] = [this.host.clientWidth || 1, this.host.clientHeight || 1];
     const tall = w / h < 0.9;
     const { size } = this.grow;
@@ -1386,16 +1516,16 @@ export class Walk {
     const tower = place ? clamp((place.high - 6) / 3.5, 0, 1) * ease(clamp(v.focus, 0, 1)) : 0;
     v.tower += (tower - v.tower) * soft(dt, 6);
     const fov = (tall ? 52 : 40) + 5 * v.rush + (tall ? 10 : 18) * v.tower;
-    v.rush += (m.dash - v.rush) * soft(dt, 2.4);
+    v.rush += ((this.void ? 1.6 * this.shaft.rush : m.dash) - v.rush) * soft(dt, 2.4);
+    v.right += (this.inset.right - v.right) * soft(dt, 6);
+    v.bottom += (this.inset.bottom - v.bottom) * soft(dt, 6);
+    if (this.void) { this.gaze(dt, fov, tall); return; }
     // The camera stays where the visitor has turned it. Only a place turns it, to show its front to someone who has stopped there.
     if (this.square && (paused || this.leap || this.show)) {
       const k = soft(dt, this.leap ? 2 : 2.8);
       v.turn += swing(v.turn, this.front) * k;
       v.tip -= v.tip * k;
     }
-    v.right += (this.inset.right - v.right) * soft(dt, 6);
-    v.bottom += (this.inset.bottom - v.bottom) * soft(dt, 6);
-
     // Ahead of them while they move, and across to the place when they stop at one.
     const air = this.leap ? m.y - Math.min(this.leap.from.y, this.leap.to.y) : 0;
     const low = this.hop ? this.hop.y0 + (this.hop.y1 - this.hop.y0) * Math.min(1, this.hop.t) : m.y;
@@ -1443,12 +1573,11 @@ export class Walk {
     }
     const { trip } = this;
     if (trip && !trip.through && !trip.home && !this.calm) {
-      // Over the hole and down into it, or up after them into the light.
+      // Over the hole, and down into it.
       const e = ease(clamp(trip.t * 2, 0, 1));
-      const down = trip.to === "under";
-      [tx, ty, tz] = [tx + (HOLE.x - tx) * e, ty + ((down ? -1.2 : m.y * 0.75) - ty) * e, tz + (HOLE.z - tz) * e];
-      dist += ((down ? (tall ? 19 : 15) - 8 * trip.t ** 2 : 17) - dist) * e;
-      pitch += ((down ? rad(50 + 16 * trip.t) : rad(20 - 10 * trip.t)) - pitch) * e;
+      [tx, ty, tz] = [tx + (HOLE.x - tx) * e, ty + (-1.2 - ty) * e, tz + (HOLE.z - tz) * e];
+      dist += ((tall ? 19 : 15) - 8 * trip.t ** 2 - dist) * e;
+      pitch += (rad(50 + 16 * trip.t) - pitch) * e;
     }
     // Rise above any building that would hide them.
     const yaw = YAW + v.turn;
@@ -1491,6 +1620,44 @@ export class Walk {
       far += (back - far) * e;
       tilt += (rad(low) - tilt) * e;
     }
+    this.shoot([ex, ey, ez], side, tilt, far, fov);
+  }
+
+  /** The camera in the void: straight in front of the island they are on, with the next ones below it, and after them when they fall. */
+  private gaze(dt: number, fov: number, tall: boolean) {
+    const { view: v, me: m, shaft: f, glance } = this;
+    const [w, h] = [this.host.clientWidth || 1, this.host.clientHeight || 1];
+    const wideness = Math.tan(rad(fov / 2)) * Math.max(0.3, (w - v.right) / h);
+    const tallness = Math.tan(rad(fov / 2)) * Math.max(0.2, (h - v.bottom) / h);
+    const place = this.places[f.goal];
+    const still = f.air ? 0 : 1;
+    // Between them and the middle of the island, a little nearer to the island.
+    const at = hanging(f.depth, 0.1 - 0.35 * (1 - still), 0.2 + 0.6 * f.out);
+    const roomy = Math.max(tall ? 7.6 : 8.2, place.board ? place.board.w + 3 : 0);
+    const reach = Math.max(roomy / (2 * wideness), (tall ? 6.4 : 6.8) / (2 * tallness)) * v.zoom;
+    const rush = this.calm ? 0 : f.rush;
+    const [tx, ty, tz] = [at.x, m.y + (still ? (tall ? 1.75 : 1.35) : 0.9 - 2.4 * rush * (f.v < 0 ? 1 : -0.7)), at.z];
+    const dist = reach + (f.air ? 3.2 : 0) + 3 * rush;
+    const pitch = (still ? rad(tall ? 21 : 17) : rad(f.v < 0 ? 31 : 20)) + glance.tip;
+    // They run ahead of it when they fall, and it catches up as they land.
+    const k = dt > 5 ? 1 : 1 - Math.exp(-dt * (f.air ? 9 : 6.5));
+    v.x += (tx - v.x) * k;
+    v.y += (ty - v.y) * k;
+    v.z += (tz - v.z) * k;
+    v.dist += (dist - v.dist) * soft(dt, 3.2);
+    v.pitch += (clamp(pitch, rad(-14), rad(70)) - v.pitch) * soft(dt, 4);
+    v.leaning += (v.lean - v.leaning) * soft(dt, 13);
+    const { deep, tint } = this.abyss;
+    deep.y += (rush - deep.y) * soft(dt, 5);
+    deep.w = clamp(-v.y / deep.x, 0, 1);
+    tint.lerp(new THREE.Color().setStyle(place.colour, THREE.LinearSRGBColorSpace), soft(dt, 2.2));
+    this.shoot([v.x, v.y + v.leaning * v.dist * 0.4, v.z], YAW + v.turn, v.pitch, v.dist, fov);
+  }
+
+  /** Point the camera at something, from so far round and above it. */
+  private shoot([ex, ey, ez]: [number, number, number], side: number, tilt: number, far: number, fov: number) {
+    const [v, c] = [this.view, this.camera];
+    const [w, h] = [this.host.clientWidth || 1, this.host.clientHeight || 1];
     if (this.jolt > 0.01) ey += this.jolt * Math.sin(this.clock.now * 55) * 0.5;
     c.position.set(ex + Math.sin(side) * Math.cos(tilt) * far, ey + Math.sin(tilt) * far, ez + Math.cos(side) * Math.cos(tilt) * far);
     c.up.copy(UP);
@@ -1536,7 +1703,7 @@ export class Walk {
     const fall = v.intro < 1 ? clamp((v.intro - 0.8) / 0.2, 0, 1) : 1;
     const { trip } = this;
     // Smaller and smaller on the way down.
-    const small = trip && !trip.through && !trip.home && !this.calm ? 1 - 0.72 * trip.t ** 2 : 1;
+    const small = trip && !trip.through && !trip.home && !this.calm && !this.void ? 1 - 0.72 * trip.t ** 2 : 1;
     const size = this.grow.size * small;
     g.visible = fall > 0;
     const bob = m.boat * Math.sin(now * 1.9) * 0.03;
@@ -1550,7 +1717,8 @@ export class Walk {
     const [cy, sy] = [Math.cos(m.yaw), Math.sin(m.yaw)];
 
     // The big kangaroo, with them on its back.
-    const bound = hop ?? (this.leap ? this.leap.t : fall < 1 ? 0.5 : null);
+    const falling = this.void ? this.shaft.pose : null;
+    const bound = falling ?? hop ?? (this.leap ? this.leap.t : fall < 1 ? 0.5 : null);
     this.mount.pose({ hop: bound, land: m.land, speed, afloat: m.boat, still: m.still, time: now }, g.visible ? ease(m.ride) * small : 0, this.young);
     this.mount.group.position.set(m.x, y, m.z);
     this.mount.group.rotation.set(roll, m.yaw, bank, "YXZ");
@@ -1565,14 +1733,15 @@ export class Walk {
     g.position.set(m.x + sy * ahead + cy * aside, y + (up + loose) * seat, m.z + cy * ahead - sy * aside);
     g.rotation.set(roll + this.mount.tip * m.ride, m.yaw, bank, "YXZ");
     g.scale.setScalar(size);
+    if (this.void && this.shaft.flip) this.turnOver(this.shaft.flip);
     if (fall === 1 && v.intro > 0.985 && v.intro < 1) m.land = 1;
     this.who.set(m.x, m.y, m.z, fall < 1 ? 0 : this.tall);
     const wake = m.afloat ? m.boat / this.way.boat[1] : 0;
     this.trailing.set(m.x, m.z, this.float.x * wake, this.float.z * wake);
     const riding = m.ride > 0.5;
     this.person.pose({
-      hop: riding ? null : hop, lead: m.lead, leap: riding || this.leap?.fall ? null : this.leap ? this.leap.t : fall < 1 ? 0.5 : null,
-      land: m.land, speed, afloat: m.boat, still: m.still, joy: ease(clamp(v.card * 1.6 - 0.4, 0, 1)),
+      hop: riding ? null : hop, lead: m.lead, leap: riding || this.leap?.fall ? null : this.leap ? this.leap.t : fall < 1 || falling !== null ? 0.5 : null,
+      land: m.land, speed, afloat: m.boat, still: m.still, joy: Math.max(ease(clamp(v.card * 1.6 - 0.4, 0, 1)), falling === null ? 0 : 0.8),
       dash: riding ? Math.max(m.dash, this.leap ? 1 : 0) : m.dash, ride: ease(m.ride), held: this.leap?.fall ? 1 : m.held, pull: m.pull, look: m.look, time: now,
     });
     // One paper boat, big enough for whoever is in it.
@@ -1583,14 +1752,15 @@ export class Walk {
     this.painter.press[0].set(m.x, m.y, m.z, flat);
     const { x: px, y: py, z: pz } = this.pet.group.position;
     this.painter.press[1].set(px, py, pz, this.pet.size > 0.5 ? flat * 0.7 : 0);
-    this.point(dt);
+    if (this.void) this.aim.hide();
+    else this.point(dt);
 
     const { world } = this;
     world.drops.forEach((mesh, i) => {
       if (!mesh.visible) return;
       const place = world.places[i];
       const [x, y, z] = place.drop;
-      const base = this.city.height(place.x, place.z);
+      const base = this.base(place);
       mesh.position.set(x, base + y + Math.sin(now * 1.7 + i * 1.3) * 0.12, z);
       mesh.rotation.y = YAW + v.turn;
       // Always big enough to spot from across the harbour.
@@ -1609,24 +1779,49 @@ export class Walk {
       const p = world.places[place];
       const [x, y, z] = p.float!.at;
       // Larger from far away, so that it can be told from the others.
-      const size = clamp(Math.hypot(this.camera.position.x - x, this.camera.position.y, this.camera.position.z - z) / 20, 1, 2.6);
-      mesh.position.set(x, this.city.height(p.x, p.z) + y + (size - 1) * 0.9 + Math.sin(now * 1.2 + place * 1.7) * 0.07, z);
+      const size = this.void ? 1 : clamp(Math.hypot(this.camera.position.x - x, this.camera.position.y, this.camera.position.z - z) / 20, 1, 2.6);
+      mesh.position.set(x, this.base(p) + y + (size - 1) * 0.9 + Math.sin(now * 1.2 + place * 1.7) * 0.07, z);
       mesh.scale.setScalar(size);
       // Facing us from wherever we look, and swaying a little.
       mesh.rotation.y = Math.atan2(this.camera.position.x - x, this.camera.position.z - z) + 0.42 * Math.sin(now * 0.8 + place * 2.3);
     }
-    if (world.id === "top") this.vortex.draw(now, YAW + v.turn, this.camera.position);
-    this.trail(dt);
-    if (!this.calm) sail(this.city.boats, now);
+    if (this.void) {
+      // The further away an island is, the less of its picture there is to see.
+      for (const { place, mesh, material } of world.sheets) {
+        const far = Math.abs(world.places[place].y! - this.camera.position.y);
+        material.uniforms.uDim.value = clamp(1.25 - far / 17, 0.05, 1);
+        mesh.visible = far < 34;
+      }
+    } else {
+      this.vortex.draw(now, YAW + v.turn, this.camera.position);
+      this.trail(dt);
+      if (!this.calm) sail(this.city.boats, now);
+    }
     this.fireworks.draw(now, this.painter.renderer.domElement, this.ratio, this.camera.aspect * (1 - v.right / (this.host.clientWidth || 1)));
     this.painter.render(world.style, this.camera, now, dt);
-    this.hooks.move(m.x, m.z, YAW + v.turn);
+    if (this.void) this.hooks.deep(this.shaft.depth, this.shaft.goal);
+    else this.hooks.move(m.x, m.z, YAW + v.turn);
     this.hooks.screen(this.framed());
+  }
+
+  /** Head over heels, round the middle of them. */
+  private turnOver(angle: number) {
+    const m = this.me;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const middle = 0.62 + 0.55 * m.ride;
+    const [cy, sy] = [Math.cos(m.yaw), Math.sin(m.yaw)];
+    for (const o of [this.mount.group, this.person.group]) {
+      const [x, y, z] = [o.position.x - m.x, o.position.y - m.y - middle, o.position.z - m.z];
+      const [on, side] = [x * sy + z * cy, x * cy - z * sy];
+      const [up, ahead] = [y * c - on * s, y * s + on * c];
+      o.position.set(m.x + ahead * sy + side * cy, m.y + middle + up, m.z + ahead * cy - side * sy);
+      o.rotation.x += angle;
+    }
   }
 
   /** Where the screen of the place they are at is on the page, once the camera has settled on it. */
   private framed() {
-    const s = this.near >= 0 && !this.dive && !this.trip && !this.leap && !this.gift && !this.held && this.view.focus > 0.55 && !this.show ? this.screen(this.near) : null;
+    const s = this.near >= 0 && !this.dive && !this.trip && !this.leap && !this.shaft.air && !this.gift && !this.held && this.view.focus > 0.55 && !this.show ? this.screen(this.near) : null;
     if (!s) return null;
     const c = this.camera;
     const facing = c.position.clone().sub(s.b).dot(s.n);
@@ -1692,7 +1887,7 @@ export class Walk {
     if (this.resting) return;
     const gap = now - this.clock.last;
     const m = this.me;
-    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || !!this.held || !!this.dive || !!this.trip || (!!this.hover && this.clock.now - this.hover.at < 1.5) || Math.abs(this.spin.v) > 0.02 || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0 || this.fireworks.on;
+    const busy = this.view.intro < 1 || !!this.hop || !!this.leap || !!this.gift || !!this.held || !!this.dive || !!this.trip || this.shaft.air || (!!this.hover && this.clock.now - this.hover.at < 1.5) || Math.abs(this.spin.v) > 0.02 || this.pointers.size > 0 || this.keys.size > 0 || this.wake > 0 || m.still < 1.6 || this.bits[0].life > 0 || this.fireworks.on;
     // Boats, water and breathing only need half the frames.
     if (gap < (busy ? 7 : 31)) return;
     this.clock.last = now;
@@ -1758,6 +1953,16 @@ export class Walk {
       const jump = key === " " && !(e.target instanceof HTMLElement && e.target.closest("button, a"));
       if (!move && !jump) return;
       e.preventDefault();
+      if (this.void) {
+        // Down and up go through the void, and the other two look round in it. Held down, they go on and on.
+        if (key === "arrowleft" || key === "a") this.spin.left = true;
+        else if (key === "arrowright" || key === "d") this.spin.right = true;
+        else {
+          this.keys.add(key);
+          if (!e.repeat) this.deeper(key === "arrowup" || key === "w" ? -1 : 1);
+        }
+        return;
+      }
       if (this.id === "swipe" && move) {
         if (!e.repeat) this.hooks.swipe(["arrowleft", "arrowup", "a", "w"].includes(key) ? -1 : 1);
         return;
@@ -1768,8 +1973,8 @@ export class Walk {
       const key = e.key.toLowerCase();
       this.shift = e.shiftKey;
       this.keys.delete(key);
-      if (key === "q") this.spin.left = false;
-      if (key === "e") this.spin.right = false;
+      if (key === "q" || key === "arrowleft" || key === "a") this.spin.left = false;
+      if (key === "e" || key === "arrowright" || key === "d") this.spin.right = false;
     }, { signal });
     const drop = () => { this.keys.clear(); this.pointers.clear(); this.shift = this.spin.left = this.spin.right = false; this.sling = null; this.hooks.stick(null); };
     window.addEventListener("blur", drop, { signal });
@@ -1779,7 +1984,7 @@ export class Walk {
       const box = el.getBoundingClientRect();
       const others = [...this.pointers.values()];
       // On a touch screen the thumb on the left walks, and any other finger turns the camera.
-      const steer = touch && this.id !== "sling" && this.id !== "swipe" && !others.some((p) => p.steer)
+      const steer = touch && !this.void && this.id !== "sling" && this.id !== "swipe" && !others.some((p) => p.steer)
         && e.clientX - box.left < box.width * 0.5 && e.clientY - box.top > box.height * 0.36;
       // Two fingers put down together are for zooming, wherever they are.
       const first = others[0];
@@ -1813,7 +2018,12 @@ export class Walk {
       if (!p.moved) return;
       const [x, y] = [p.x - p.x0, p.y - p.y0];
       const far = Math.hypot(x, y);
-      if (this.id === "sling" && p.main) this.pull(p, x, y, far);
+      if (this.void) {
+        // A finger pulls the picture up or down with it, and sideways looks round. With the mouse both of them look.
+        const pulls = p.touch && Math.abs(y) > Math.abs(x);
+        this.view.lean = pulls ? clamp(y / el.clientHeight, -0.5, 0.5) : 0;
+        if (!pulls) this.turn(-dx * (p.touch ? 0.0065 : 0.005), p.touch ? 0 : dy * 0.004);
+      } else if (this.id === "sling" && p.main) this.pull(p, x, y, far);
       else if (this.id === "swipe" && p.main) this.view.lean = clamp(-x / el.clientWidth, -0.5, 0.5);
       else if (!p.steer) this.turn(-dx * (p.touch ? 0.0078 : 0.006), dy * (p.touch ? 0.0052 : 0.004));
       else {
@@ -1833,17 +2043,37 @@ export class Walk {
       this.sling = null;
       if (!p || e.type !== "pointerup") return;
       if (sling && sling.power > 0) { this.touched(); this.target = this.hop = null; this.launch(sling); return; }
-      const [x, time] = [e.clientX - p.x0, e.timeStamp - p.at];
+      const [x, y, time] = [e.clientX - p.x0, e.clientY - p.y0, e.timeStamp - p.at];
       // A long swipe, or a quick flick.
-      if (this.id === "swipe" && p.main && p.moved && (Math.abs(x) > 70 || (Math.abs(x) > 24 && Math.abs(x) / time > 0.3))) this.hooks.swipe(x < 0 ? 1 : -1);
+      const far = Math.abs(y);
+      if (this.void && p.touch && p.moved && far > Math.abs(x) && (far > 64 || (far > 22 && far / time > 0.3))) this.deeper(y < 0 ? 1 : -1);
+      else if (this.void && p.moved) return;
+      else if (this.id === "swipe" && p.main && p.moved && (Math.abs(x) > 70 || (Math.abs(x) > 24 && Math.abs(x) / time > 0.3))) this.hooks.swipe(x < 0 ? 1 : -1);
       else if (!p.moved && time < 600) this.tap(e);
     };
     el.addEventListener("pointerup", end, { signal });
     el.addEventListener("pointercancel", end, { signal });
     el.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
     let spun = 0;
+    /** In the void: when this push on the wheel began, when it was last felt and how hard, how far it has gone, and whether it has taken them anywhere. */
+    let push = { from: 0, last: 0, hard: 0, sum: 0, used: false };
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (this.void && !e.ctrlKey) {
+        const { deltaX: dx, deltaY: dy, timeStamp: t } = e;
+        if (Math.abs(dx) > Math.abs(dy)) { this.turn(-dx * 0.0036); return; }
+        const hard = Math.abs(dy) * (e.deltaMode ? 24 : 1);
+        // A trackpad goes on by itself for a while after a push. Only a new push, or a long one, is another island.
+        if (t - push.last > 170 || (push.used && (hard > push.hard * 1.5 + 12 || t - push.from > 1050))) push = { from: t, last: t, hard, sum: 0, used: false };
+        push = { ...push, last: t, hard: Math.max(hard, push.hard * 0.92), sum: push.sum + Math.sign(dy) * hard };
+        if (push.used || Math.abs(push.sum) < 30) return;
+        push.used = true;
+        push.from = t;
+        // The way out is only for those who ask for it.
+        const { goal, last } = this.shaft;
+        if (push.sum < 0 || goal < last) this.deeper(push.sum > 0 ? 1 : -1);
+        return;
+      }
       if (this.id === "swipe" && !e.ctrlKey) {
         // One turn of the wheel, or one push on a trackpad, is one place.
         const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -1924,9 +2154,29 @@ export class Walk {
     return { at, place: this.places.findIndex((q) => Math.hypot(x - q.x, z - q.z) < q.room * 0.95), screen: false };
   }
 
+  /** The island under the pointer, or -1. */
+  private island(e: PointerEvent) {
+    const { ray } = this.ray(e);
+    const hit = new THREE.Vector3();
+    let [best, near] = [-1, 70];
+    this.places.forEach((p, i) => {
+      const middle = new THREE.Vector3(p.x, p.y! + (p.hole ? 0 : 1.1), p.z);
+      const far = ray.intersectSphere(new THREE.Sphere(middle, p.room * 0.86), hit)?.distanceTo(ray.origin) ?? Infinity;
+      if (far < near) [best, near] = [i, far];
+    });
+    return best;
+  }
+
   /** With the mouse over the ground: show whether a click takes a step there or a leap. */
   private pointAt(e: PointerEvent) {
     const el = this.painter.renderer.domElement;
+    if (this.void) {
+      this.hover = null;
+      if (e.timeStamp - this.pointed < 40) return;
+      this.pointed = e.timeStamp;
+      el.style.cursor = !this.trip && this.island(e) >= 0 ? "pointer" : "grab";
+      return;
+    }
     if (this.dive || this.trip || this.leap || this.view.intro < 1) { this.hover = null; return; }
     if (e.timeStamp - this.pointed < 24) return;
     this.pointed = e.timeStamp;
@@ -1944,6 +2194,15 @@ export class Walk {
   /** Close by, they walk there. Any further and they leap. A screen lets them in. */
   private tap(e: PointerEvent) {
     if (this.view.intro < 1 || this.leap || this.dive || this.trip) return;
+    if (this.void) {
+      const i = this.island(e);
+      // Into the dark is down.
+      if (i < 0) this.deeper(1);
+      else if (i === this.world.hole) this.away(-1);
+      else if (i === this.near) this.open(i);
+      else this.plunge(i);
+      return;
+    }
     const hit = this.pick(e);
     if (!hit) return;
     const { at, place, screen } = hit;

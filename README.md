@@ -85,14 +85,22 @@ place. Once everything has been seen there are fireworks over the Bridge.
   a pad under each thumb. The question mark at the top brings it back.
 - On the side map a place is a question mark until it has been visited, and
   after that its picture, `public/walk/models/<place>.webp`.
-- The old projects are down a hole in the ocean, in the same Sydney but black
-  and lit by neon (`app/sydney/styles/under.ts`). The hole and the way through
-  it are in `app/walk/hole.ts`, the signs in `app/walk/under.ts`, and the thing
-  that hangs next to each sign in `app/walk/emblems.ts`. A project without one
-  gets a cut gem. Which old projects have a sign, in what order and with what
-  line, is under "Walk" in `/studio` (`walk.under` in `app/data/site.json`), and
-  the wall in the middle shows every one. `/?under` starts down there. Without
-  the Old projects place there is no hole.
+- The old projects are down a hole in the ocean (`app/walk/hole.ts`), in a dark
+  void: one island each, newest at the top, so falling deeper is going further
+  back in time. How they fall is in `app/walk/fall.ts`, the islands in
+  `app/walk/under.ts`, the void itself in `app/sydney/styles/under.ts`, and the
+  thing that hangs next to each screen in `app/walk/emblems.ts` (without one it
+  is a cut gem). Under the last island is the light that leads back to Sydney.
+- Down there the arrow keys, the wheel, a swipe, a tap in the dark or the button
+  fall to the next island, and the years at the side (`app/walk/Depth.tsx`) go
+  to any of them. They take the place of the map and the menu inside pages too.
+- Which old projects have an island is under "Walk" in `/studio` (`walk.under`
+  in `app/data/site.json`). The year decides where it hangs. An island can also
+  be for something that isn't a project, like the Arduino, or for a few of them
+  together, like the Swift apps: those are blocks on its page. The wall at the
+  top shows every old project. `/?under` starts down there. Without the Other
+  projects place there is no hole.
+- The black Sydney that was down there before is on the branch `black-sydney`.
 - `/walk?at=<place>` leaps straight to that place.
 - There are six ways to get around (`app/walk/ways.ts`): on foot, as a giant,
   on a kangaroo, by slingshot, by dragging the person across a big map, or by

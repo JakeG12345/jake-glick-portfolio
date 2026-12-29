@@ -7,7 +7,7 @@ import { schoolProjects, stopInfo as shared } from "../sydney/stops";
 // The walk has the same places as /map, and one more for each of the newest
 // things. Those show for as long as one of their projects is on in Studio. All
 // the words and pictures of a place are in Studio too, under Walk.
-// The old projects have a whole city to themselves, under this one.
+// The old projects hang in the void under the city, one below the other.
 
 export type Way = Pick<ProjectLink, "label" | "href">;
 /** One thing to tell about a place, with a picture or a video next to it. */
@@ -41,6 +41,9 @@ export type Said = {
   blocks?: Told[];
 };
 
+/** An old project with an island of its own. Whatever it leaves out comes from the project itself, and one that is not a project at all says everything here. */
+type Old = Partial<Said> & { id: string; line: string; year?: string; color?: string };
+
 type Extra = { id: string; made: string[] };
 const NEWEST: Extra[] = [
   { id: "roblox", made: ["last-harvest", "pack-town", "tasman-land"] },
@@ -55,14 +58,15 @@ const extra = NEWEST
 
 export const picturesOf = (p: Project) => [projectImageSrc(p), ...(p.gallery ?? [])].filter((src) => !src.startsWith("/projects/generated/") && !src.endsWith(".svg"));
 
-/** The way out of the city under this one. */
+/** The way out of the void. */
 export const UP = "up";
 
 /** The projects that share a place of their own. */
 export const madeAt = new Map<string, Project[]>(extra.map(({ id, made }) => [id, made]));
 
-const places = new Map((siteData.walk.places as Said[]).map((p) => [p.id, p]));
-export const saidOf = (id: string) => places.get(id);
+const under = siteData.walk.under as Old[];
+const places = new Map([...under, ...(siteData.walk.places as Said[])].map((p) => [p.id, p]));
+export const saidOf = (id: string): Partial<Said> | undefined => places.get(id);
 /** Pictures of projects that are switched off stay off every screen. */
 const off = new Set(allProjects.filter((p) => p.hidden).flatMap(picturesOf));
 /** A screen has room for one picture, or for four. */
@@ -72,7 +76,7 @@ export const shortOf = (id: string) => saidOf(id)?.short || [...stopInfo, ...und
 const named = (stop: StopInfo): StopInfo => {
   const said = saidOf(stop.id);
   const screen = onScreen(said?.screen ?? []);
-  return { ...stop, title: said?.title || stop.title, line: said ? said.line : stop.line, images: screen.length ? screen : stop.images };
+  return { ...stop, title: said?.title || stop.title, line: said?.line ?? stop.line, images: screen.length ? screen : stop.images };
 };
 
 const added = extra.map(({ id, made }): StopInfo => ({
@@ -94,18 +98,28 @@ export const stopInfo: StopInfo[] = (last < 0 ? [...old, ...added] : [...old.sli
 const placed = new Set([...extra.flatMap(({ made }) => made.map((p) => p.id)), ...(atSchool ? schoolProjects.map((p) => p.id) : []), ...INSIDE]);
 export const oldProjects = archive.filter((p) => !placed.has(p.id));
 
-/** There is ground for this many of them, besides the wall that has them all. */
+/** There is room for this many of them, besides the wall that has them all. */
 export const ROOM = 12;
 const wall = stopInfo.find((stop) => stop.id === "project-graveyard");
-/** The city under this one, for as long as there are old projects: first the wall, then those that Studio gives a place of their own, and the way back up. */
+/** One island for each that has a picture to show, unless what it is about is switched off. */
+const islands = under.flatMap(({ id, title, line, year, color, screen, blocks = [] }): StopInfo[] => {
+  const p = projectById.get(id);
+  const about = blocks.filter((b) => b.project);
+  if (p ? !oldProjects.includes(p) : !title || (about.length > 0 && !about.some((b) => projectById.has(b.project!)))) return [];
+  const own = onScreen(screen ?? []);
+  const images = own.length || !p ? own : picturesOf(p).slice(0, 1);
+  return !images.length ? [] : [{ id, district: "old", color: color || p?.color || "#7c8cff", title: title || p!.title, year: year || p?.year || "", line: line || p?.summary || "", images }];
+});
+const since = (stop: StopInfo) => parseInt(stop.year, 10) || 0;
+/** What is in the void, for as long as there are old projects: first the wall, then those that Studio gives an island of their own, older and older, and the way back up. */
 export const underInfo: StopInfo[] = !wall ? [] : [
   wall,
-  ...siteData.walk.under.flatMap(({ id, line }) => {
-    const p = oldProjects.find((q) => q.id === id);
-    return p ? [{ id, district: "old", color: p.color, title: p.title, year: p.year, line: line || p.summary, images: picturesOf(p).slice(0, 1) }] : [];
-  }).slice(0, ROOM),
+  ...islands.slice(0, ROOM).sort((a, b) => since(b) - since(a)),
   { id: UP, district: "old", color: "#ffe9a8", title: "Back up", year: "", line: "", images: [] },
 ];
+
+/** Projects that are shown on an island together with others: where to find them. */
+export const together = Object.fromEntries(under.flatMap(({ id, blocks = [] }) => blocks.flatMap((b) => (b.project && b.project !== id && !underInfo.some((s) => s.id === b.project) ? [[b.project, id]] : []))));
 
 const MAIL = siteData.contactLinks.find((l) => l.href.startsWith("mailto:"))?.href ?? "";
 /** Links as they are in Studio, where "mailto:" on its own is the address under Contact. */

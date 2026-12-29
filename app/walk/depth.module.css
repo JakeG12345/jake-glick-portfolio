@@ -1,0 +1,32 @@
+/* The years on a string of lights, in the void and beside every page about something in it. */
+.depth { --row: clamp(24px, calc((100dvh - 400px) / var(--n)), 36px); --string: 68px; position: relative; padding: 6px 0; color: var(--ink); background: color-mix(in srgb, var(--paper) 86%, transparent); border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 5px; }
+.rows { position: relative; }
+.depth ol { list-style: none; margin: 0; padding: 0; }
+.depth ol::before { content: ""; position: absolute; left: calc(var(--string) - 1px); top: calc(var(--row) / 2); bottom: calc(var(--row) / 2); width: 2px; background: linear-gradient(#ff5b8a, #a78bff 22%, #57b6ff 55%, #ffb35c 88%, #ffe9a8); opacity: 0.55; }
+.depth li { display: block; }
+.depth button { position: relative; display: flex; align-items: center; width: 100%; height: var(--row); padding: 0 8px 0 calc(var(--string) + 21px); font: inherit; font-size: 15px; font-weight: 700; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; transition: background 0.15s; }
+.depth button:hover { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.depth button[aria-current] { background: color-mix(in srgb, var(--c) 30%, transparent); }
+.depth button:focus-visible { outline: 2.5px solid var(--ink); outline-offset: -3px; }
+.depth b { position: absolute; left: 0; width: calc(var(--string) - 20px); text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.depth i { position: absolute; left: calc(var(--string) - 6px); width: 12px; height: 12px; border: 2px solid var(--c); border-radius: 50%; background: var(--paper); transition: background 0.4s, box-shadow 0.4s; }
+.depth button[data-seen="true"] i, .depth button[data-way] i { background: var(--c); box-shadow: 0 0 9px var(--c); }
+.depth button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.depth button[data-way] span { color: #ffe9a8; }
+.you { position: absolute; z-index: 1; left: var(--string); width: 0; height: 0; pointer-events: none; }
+.you img { position: absolute; left: -15px; top: -15px; width: 30px; height: auto; max-width: none; filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.55)); }
+
+.depth[data-large="true"] { --row: clamp(34px, calc((100dvh - 130px) / var(--n)), 52px); --string: 52px; padding: 0; background: none; border: 0; }
+.depth[data-large="true"] button { gap: 10px; padding-left: calc(var(--string) + 19px); font-weight: 800; border-radius: 9px; }
+.depth[data-large="true"] b { font-size: 13px; }
+.depth[data-large="true"] button img { flex: none; width: 40px; height: 26px; object-fit: cover; object-position: top; border-radius: 4px; }
+
+/* On a phone in the void there is only room for the years. */
+@media (max-width: 899px) {
+  .depth:not([data-large="true"]) { --row: clamp(24px, calc((100dvh - 390px) / var(--n)), 32px); --string: 52px; width: 72px; padding: 4px 0; border: 0; background: none; }
+  .depth:not([data-large="true"]) button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .depth:not([data-large="true"]) button { padding: 0; }
+  .depth:not([data-large="true"]) button[aria-current] { background: none; }
+  .depth:not([data-large="true"]) b { font-size: 13px; opacity: 1; text-shadow: 0 0 6px var(--back, #0b0e1b), 0 0 3px var(--back, #0b0e1b); }
+}
+@media (prefers-reduced-motion: reduce) { .depth button, .depth i { transition: none; } }

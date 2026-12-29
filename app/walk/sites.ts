@@ -71,7 +71,7 @@ const MORE: Record<string, () => Section[]> = {
 
 /** An old project fits on one page. Any pictures besides the one on its screen come after it. */
 const old = (p: Project): Section[] => { const shots = allOf(p).slice(1); return shots.length ? [{ kind: "wall", shots }] : []; };
-/** When it was made and with what, in a sentence. */
+/** When it was made and with what, for one that has nothing else to say. */
 const made = ({ year, stack }: Project) => {
   const [from, to] = year.split(/\s*-\s*/);
   const kit = stack.slice(0, 3);
@@ -93,14 +93,16 @@ export function siteOf(id: string): Site | null {
   if (!stop) return null;
   const project = projectById.get(id);
   const said = saidOf(id);
+  /** An old project speaks for itself, unless Studio has more to say about it. */
+  const own = up || said?.about ? undefined : project;
   const sections = [...results(id), ...stories(id), ...blocks(id), ...(MORE[id]?.() ?? (project && !up ? old(project) : []))];
   // Where a block is about the same project, its links are down there.
   const ways = id === "portfolio" ? waysOf(siteData.contactLinks) : said?.blocks?.some((b) => b.project === id) ? waysOf(said.links) : linksOf(id);
   return {
     id,
     title: stop.title,
-    line: project && !up ? project.summary : stop.line,
-    about: project && !up ? [...paragraphs(project.detail), made(project)] : paragraphs(said?.about),
+    line: own ? own.summary : stop.line,
+    about: own ? paragraphs(own.detail || made(own)) : paragraphs(said?.about),
     screen: id === "project-graveyard" ? shotsOf(id).map((shot) => shot.src).slice(0, 12) : stop.images,
     links: [...ways.map(named), ...(said?.post ? [{ label: "Read my post", href: said.post }] : [])],
     sections: sections.map((part) => (part.kind === "block" ? { ...part, links: part.links.map(named) } : part)),
