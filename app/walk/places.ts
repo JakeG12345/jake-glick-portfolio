@@ -10,7 +10,7 @@ import { ball, cut, INK, mix, panel, WHITE, word } from "./shapes";
 // The places that belong to Jake, the only things in the city drawn in
 // colour. Which ones appear, and their words and pictures, still comes from
 // Studio. This file only says where each one stands and what it looks like.
-// The old projects are in another city, down the hole: see under.ts.
+// The old projects are in the void under it, down the hole: see under.ts.
 
 /** Which way the camera faces the city, measured round from due south towards the east. */
 export const YAW = (40 * Math.PI) / 180;
@@ -21,6 +21,9 @@ export type Board = { x: number; z?: number; w: number; h: number; turn?: number
 export type Site = {
   /** World position: x runs east, z runs south. */
   at: [x: number, z: number];
+  /** How high it is, where there is no ground to stand on, and which way it faces if not the way the city does. */
+  y?: number;
+  yaw?: number;
   /** Radius of the cleared ground. */
   room: number;
   /** The colour you carry away, and which parts of you it fills. */
@@ -41,7 +44,7 @@ export type Site = {
   float?: { at: V3; draw: (s: Solids) => void };
   /** There is most to see from its left. */
   aside?: boolean;
-  /** Not a place to stand at but a way through to the other city. */
+  /** Not a place to stand at but a way through, down into the void or back up. */
   hole?: boolean;
   draw: (s: Solids, stop: StopInfo) => void;
 };
@@ -54,6 +57,9 @@ export type Place = {
   face: number;
   x: number;
   z: number;
+  /** Only for what hangs in the void. In the city the ground says how high it is. */
+  y?: number;
+  yaw: number;
   room: number;
   spot: { x: number; z: number };
   drop: V3;
@@ -479,13 +485,17 @@ const SPARE: [number, number][] = [[8.3, 51.6], [-9.5, 46], [45, 16], [14, -31],
 
 const [C, D] = [Math.cos(YAW), Math.sin(YAW)];
 
+/** A point beside a place, as it looks from the front: to the right of it, and towards us. */
+export const beside = ({ x, z, yaw }: Pick<Place, "x" | "z" | "yaw">, right: number, on: number) => ({ x: x + right * Math.cos(yaw) + on * Math.sin(yaw), z: z - right * Math.sin(yaw) + on * Math.cos(yaw) });
+
 export function placeOf(stop: StopInfo, site: Site, ground: (place: Omit<Place, "ground">) => Place["ground"]): Place {
   const [x, z] = site.at;
-  const out = ([a, b]: readonly [number, number]) => ({ x: x + a * C + b * D, z: z - a * D + b * C });
+  const { y, yaw = YAW } = site;
+  const out = ([a, b]: readonly [number, number]) => beside({ x, z, yaw }, a, b);
   /** Beside it as we see it, to where that is in the city. */
   const hang = (p: V3): V3 => { const q = out([p[0], p[2]]); return [q.x, p[1], q.z]; };
   const place = {
-    stop, x, z, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: hang(site.drop),
+    stop, x, z, y, yaw, room: site.room, colour: site.colour, parts: site.parts ?? [], high: site.high ?? 0, face: site.face ?? 0, spot: out(site.spot), drop: hang(site.drop),
     board: site.board && stop.images.length ? { z: 0, turn: 0, up: 0.6, hung: false, ...site.board } : undefined,
     whole: !!site.whole,
     aside: !!site.aside,
@@ -508,9 +518,6 @@ export function buildPlaces(stops: StopInfo[]): Place[] {
   }));
 }
 
-/** The ground that a place up here has cleared, for something else to stand on down there. */
-export const groundOf = (id: string) => { const { at, face } = SITES[id]; return { at, face }; };
-
 /** What the city has to make room for: these places, whoever stops at them, and the hole. */
 export function planFor(places: Place[]): Plan {
   const solid = places.filter((p) => !p.hole);
@@ -528,6 +535,6 @@ export function planFor(places: Place[]): Plan {
 /** Everything that stands at these places, as one shape. */
 export function standing(places: Place[], height: (x: number, z: number) => number) {
   const s = new Solids();
-  places.forEach((p) => s.at(p.x, height(p.x, p.z), p.z, YAW, () => { p.ground(s); p.draw(s); }));
+  places.forEach((p) => s.at(p.x, p.y ?? height(p.x, p.z), p.z, p.yaw, () => { p.ground(s); p.draw(s); }));
   return s.geometry();
 }

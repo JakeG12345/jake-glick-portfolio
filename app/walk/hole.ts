@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Hole } from "../sydney/city";
 
-// The hole in the sea off Bondi, between Sydney and the black one under it.
+// The hole in the sea off Bondi, between Sydney and the void under it.
 // Pictures of the old projects wind down into it, and that is where they went.
 
 export const HOLE: Hole = { x: 60, z: 57, r: 7.2, deep: 6.5 };

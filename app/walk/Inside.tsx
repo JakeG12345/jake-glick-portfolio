@@ -128,7 +128,7 @@ function Part({ part, onShow, onGo, onJump }: { part: Section; onShow: Show; onG
 export default function Inside({ site, colour, under, pins, row, seen, share, flown, onOpen, onVisit, onLeave }: {
   site: Site;
   colour: string;
-  /** It is one of the old projects, from the city under this one. */
+  /** It is one of the old projects, from the void under the city. */
   under: boolean;
   /** The places on the map, and the same ones in the order they are read. */
   pins: Pin[];
@@ -197,10 +197,10 @@ export default function Inside({ site, colour, under, pins, row, seen, share, fl
       aria-label={site.title}
       onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); if (menu) setMenu(false); else leave(); } }}
     >
-      <Rail here={site.id} pins={pins} row={row} seen={seen} share={share} open={menu} onVisit={visit} onPin={leave} onSpot={(x, z) => leave({ x, z })} onShut={() => setMenu(false)} />
+      <Rail here={site.id} under={under} pins={pins} row={row} seen={seen} share={share} open={menu} onVisit={visit} onPin={leave} onSpot={(x, z) => leave({ x, z })} onShut={() => setMenu(false)} />
       {menu && <div className={styles.shade} onClick={() => setMenu(false)} aria-hidden />}
       <nav className={styles.bar}>
-        <button onClick={() => leave()}><Undo2 size={20} aria-hidden />Map</button>
+        <button onClick={() => leave()}><Undo2 size={20} aria-hidden />{under ? "Back" : "Map"}</button>
         <button onClick={() => setMenu(true)} aria-expanded={menu}><Menu size={20} aria-hidden />Menu</button>
         <span>{site.title}</span>
         {next && <button onClick={() => visit(next.id)} aria-label={`Next: ${next.title}`}><em>{next.short}</em><ArrowRight size={20} aria-hidden /></button>}
@@ -208,7 +208,7 @@ export default function Inside({ site, colour, under, pins, row, seen, share, fl
       <div key={site.id} ref={page} className={styles.page} tabIndex={-1}>
         <header className={styles.hero}>
           <div className={styles.words}>
-            <h1>{site.title}</h1>
+            <h1 data-long={site.title.length > 18}>{site.title}</h1>
             {site.line && <p>{site.line}</p>}
             <Text text={site.about} />
             {site.id === "portfolio" && <Address href={site.links.find((l) => l.href.startsWith("mailto:"))?.href ?? ""} />}

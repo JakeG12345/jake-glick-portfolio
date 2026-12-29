@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useId, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
-import { ArrowUp } from "lucide-react";
 import { LAND } from "../sydney/geo";
 import styles from "./walk.module.css";
 
@@ -34,14 +33,14 @@ const LANDS = LAND.map((ring) => {
   return `${path}Z`;
 }).join("");
 
-export type Pin = { id: string; title: string; /** The name on the map. */ short: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; /** Taller than anything else, on the map too. */ tall?: boolean; /** One photo, or a few of a whole wall. */ images: string[]; /** Not a place, but the way through to the other city. */ way?: "down" | "up"; x: number; z: number };
+export type Pin = { id: string; title: string; /** The name on the map. */ short: string; colour: string; /** A cut-out picture of the place, or else a round photo. */ cutout?: string; /** Taller than anything else, on the map too. */ tall?: boolean; /** One photo, or a few of a whole wall. */ images: string[]; /** For the old projects. */ year: string; /** Not a place, but the way through to the other side. */ way?: "down" | "up"; x: number; z: number };
 
 /** What stands for a place on the map: a question until they have been there, and then a small picture of it. The hole in the sea spins from the start. */
 export function Face({ pin: p, known }: { pin: Pin; known: boolean }) {
   if (p.way) return (
     <span className={styles.hole}>
-      <Image src={p.way === "up" ? "/walk/hole-lit.webp" : "/walk/hole.webp"} alt="" width={220} height={220} unoptimized draggable={false} />
-      {p.way === "up" ? <ArrowUp size={18} strokeWidth={3.2} aria-hidden /> : !known && <b>?</b>}
+      <Image src="/walk/hole.webp" alt="" width={220} height={220} unoptimized draggable={false} />
+      {!known && <b>?</b>}
     </span>
   );
   if (!known) return <b className={styles.what}>?</b>;
@@ -177,11 +176,11 @@ export default function Chart({ pins, seen, share, near, marker, onPin, onSpot, 
             data-way={p.way}
             data-low={p.z > BOX.z + BOX.size * 0.88}
             data-right={p.x > BOX.x + BOX.size * 0.88}
-            aria-label={p.way === "up" ? "Back up to Sydney" : known ? `Go to ${p.title}` : `Go and find out what this is: ${p.title}`}
+            aria-label={known ? `Go to ${p.title}` : `Go and find out what this is: ${p.title}`}
             onClick={() => onPin(p.id)}
           >
             <Face pin={p} known={known} />
-            {(known || p.way === "up") && <small className={styles.short}><span>{p.short}</span></small>}
+            {known && <small className={styles.short}><span>{p.short}</span></small>}
           </button>
         );
       })}

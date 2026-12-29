@@ -4,12 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, CircleQuestionMark, LayoutGrid, MapIcon, Maximize, MessageCircle, Pointer, RotateCcw, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleQuestionMark, LayoutGrid, MapIcon, Maximize, MessageCircle, Pointer, RotateCcw, X } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import siteData from "../data/site.json";
 import { LIST } from "../home";
 import { imageUrl } from "../sydney/url";
 import Chart, { markerAt, type Pin } from "./Chart";
+import Depth, { depthAt } from "./Depth";
 import Dock from "./Dock";
 import type { Saved, Skill, Spot, Stick, Walk, WorldId } from "./engine";
 import Hello from "./Hello";
@@ -20,7 +21,7 @@ import Pictures from "./Pictures";
 import { buildPlaces, type Place } from "./places";
 import { shotsOf, type Shot } from "./shots";
 import { siteOf } from "./sites";
-import { linksOf, shortOf, stopInfo, underInfo, UP } from "./stops";
+import { linksOf, shortOf, stopInfo, together, underInfo, UP } from "./stops";
 import Switch from "./Switch";
 import { buildUnder } from "./under";
 import styles from "./walk.module.css";
@@ -35,7 +36,7 @@ const wall = shotsOf("project-graveyard").map((shot) => shot.src).filter((src) =
 const pinOf = (p: Place): Pin => {
   const way = p.stop.id === UP ? "up" : p.hole ? "down" : undefined;
   return {
-    id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, way, tall: p.high > 8,
+    id: p.stop.id, title: p.stop.title, short: shortOf(p.stop.id), colour: p.colour, x: p.x, z: p.z, way, tall: p.high > 8, year: p.whole ? "" : p.stop.year.slice(0, 4),
     images: way ? [way === "up" ? "/walk/hole-lit.webp" : "/walk/hole.webp"] : p.whole ? wall.slice(0, 4) : p.stop.images.slice(0, 1),
     cutout: p.pictured && p.stop.id !== "portfolio" ? `/walk/models/${p.stop.id}.webp` : undefined,
   };
@@ -43,7 +44,7 @@ const pinOf = (p: Place): Pin => {
 /** For going through them one after another, in the order that Studio has them. */
 const order = siteData.walk.places.map((p) => p.id);
 const turnOf = ({ id }: Pin) => (order.indexOf(id) + order.length + 1) % (order.length + 1);
-/** The two cities: this one, and the one under it. */
+/** The city, and the void under it. */
 type Realm = { places: Place[]; pins: Pin[]; row: Pin[] };
 const realm = (places: Place[], sorted: boolean): Realm => {
   const pins = places.map(pinOf);
@@ -52,8 +53,8 @@ const realm = (places: Place[], sorted: boolean): Realm => {
 const realms: Record<WorldId, Realm> = { top: realm(buildPlaces(stopInfo), true), under: realm(buildUnder(underInfo), false) };
 const WORLDS: WorldId[] = ["top", "under"];
 /** Places that are part of another one now, for old links. */
-const MOVED: Record<string, string> = { "signal-shelf": "studio-kit", kwizi: "what-the-puck", "dungeon-game": "moriah-college" };
-/** Which city a place is in. The way through to the other one is not a place. */
+const MOVED: Record<string, string> = { ...together, "signal-shelf": "studio-kit", kwizi: "what-the-puck", "dungeon-game": "moriah-college" };
+/** Which of the two a place is in. The way through to the other one is not a place. */
 const find = (asked: string | null) => { const id = MOVED[asked ?? ""] ?? asked; return WORLDS.map((world) => ({ world, i: realms[world].places.findIndex((p) => p.stop.id === id && !p.hole) })).find(({ i }) => i >= 0); };
 const pictures = new Map<string, Shot[]>(WORLDS.flatMap((w) => realms[w].places.map((p) => [p.stop.id, shotsOf(p.stop.id)] as const)));
 const NONE: Shot[] = [];
@@ -100,7 +101,7 @@ function write(change: (query: URLSearchParams) => void, how: "pushState" | "rep
   url.search = url.searchParams.toString().replace(/=(?=&|$)/g, "");
   window.history[how]({ deep }, "", url);
 }
-/** Each city has an address of its own, and so does a place that is open. */
+/** The void has an address of its own, and so does a place that is open. */
 const tell = (query: URLSearchParams, world: WorldId) => {
   query.delete("under");
   if (world === "under" && !query.has("in")) query.set("under", "");
@@ -128,6 +129,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const side = useRef<HTMLElement>(null);
   const card = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const page = useRef<HTMLElement>(null);
   const stick = useRef<HTMLDivElement>(null);
   const walk = useRef<Walk | null>(null);
   const router = useRouter();
@@ -135,7 +137,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [moved, setMoved] = useState(false);
   const [near, setNear] = useState(-1);
-  /** Which city they are in, and what they have seen in each. */
+  /** Whether they are in the city or in the void, and what they have seen in each. */
   const [world, setWorld] = useState<WorldId>("top");
   const [visited, setVisited] = useState<Record<WorldId, string[]>>({ top: [], under: [] });
   const [map, setMap] = useState(false);
@@ -213,6 +215,10 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           marker.current.style.left = `${(u * 100).toFixed(2)}%`;
           marker.current.style.top = `${(v * 100).toFixed(2)}%`;
         },
+        deep: (depth, i) => {
+          if (marker.current) marker.current.style.top = depthAt(depth, realms.under.places.length);
+          if (heading.current !== i) head(i);
+        },
         stick: (at) => { if (stick.current) show(stick.current, at); },
         swipe: (by) => { const { row } = realms[here.current]; const i = (heading.current + by + row.length) % row.length; head(i); next.go(row[i].id); },
         go: (id) => { head(realms[here.current].row.findIndex((p) => p.id === id)); next.go(id); },
@@ -247,8 +253,13 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     };
   }, [router]);
 
+  const dark = world === "under";
+  /** There is only one way to get about in the void. */
+  const manner = dark ? "roo" : way;
+
   // Tell the camera which part of the screen is covered.
   useEffect(() => {
+    const way = manner;
     const measure = () => {
       const wide = window.matchMedia("(min-width: 900px)").matches;
       const [w, h] = [window.innerWidth, window.innerHeight];
@@ -258,12 +269,14 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
       const right = wide && covered ? w - covered.getBoundingClientRect().left : 0;
       // A big map takes up more of a phone than a card does.
       const bottom = wide ? (way === "swipe" ? over(low, 0.3) : way === "map" ? over(high, 0.42) : 0) : Math.max(over(high, way === "map" ? 0.68 : 0.5), way === "map" || way === "swipe" ? over(low, 0.6) : 0);
-      walk.current?.setInset(right, bottom);
+      // The years at the side of a phone.
+      walk.current?.setInset(right || (!wide && dark ? 40 : 0), bottom);
+      page.current?.style.setProperty("--low", `${Math.round(bottom)}px`);
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [near, ready, party, way, world]);
+  }, [near, ready, party, manner, dark]);
 
   /** Out through the screen again, and maybe on to the next place. */
   const out = useCallback(() => {
@@ -328,7 +341,6 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const undo = () => { if (before) walk.current?.restore(before); setBefore(null); };
 
   const { places, pins, row } = realms[world];
-  const dark = world === "under";
   const seen = visited[world];
   const stop = near >= 0 ? places[near]?.stop : null;
   const last = party && !stop && !dark;
@@ -336,10 +348,12 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
   const site = inside && siteOf(inside.id);
   const its = realms[find(site?.id ?? null)?.world ?? world];
+  /** The island under the one they are on, or on their way to. Under the last of them is the light. */
+  const [now, below] = dark ? [pins[goal], pins[goal + 1]] : [];
 
   return (
-    <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-world={world} data-dive={dive ?? ""}>
-      <div ref={host} className={styles.stage} role="img" aria-label={dark ? "The same Sydney in black, with old projects lit up like neon signs" : "Sydney drawn in ink, with a small person hopping through it"} />
+    <main ref={page} className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={manner} data-world={world} data-dive={dive ?? ""}>
+      <div ref={host} className={styles.stage} role="img" aria-label={dark ? "A dark void with old projects floating in it, each older than the one above, and a kangaroo falling past them" : "Sydney drawn in ink, with a small person hopping through it"} />
       <div className={`${styles.veil} ${ready ? "" : styles.veilOn}`} aria-hidden>
         {!failed && <Image className={styles.hopper} src="/walk/head-blank.webp" alt="" width={100} height={97} unoptimized priority />}
       </div>
@@ -356,11 +370,16 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
         <nav className={styles.tools}>
           <Hello links={contactLinks}><MessageCircle size={19} aria-hidden />Say hi</Hello>
-          {!HINTS[way] && <button onClick={teach} aria-pressed={lesson} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
+          {!HINTS[way] && !dark && <button onClick={teach} aria-pressed={lesson} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
           <button onClick={restart} disabled={!visited.top.length && !dark} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
         </nav>
       </header>
       {dark && <button className={styles.up} onClick={() => go(UP)}><ArrowUp size={20} strokeWidth={2.8} aria-hidden />Back up</button>}
+      {below && ready && !dive && !inside && (
+        <button className={styles.down} style={{ "--c": below.colour } as React.CSSProperties} onClick={() => walk.current?.deeper(1)}>
+          <ArrowDown size={22} strokeWidth={2.8} aria-hidden />{below.way ? "Back to Sydney" : below.year && below.year !== now?.year ? `Fall to ${below.year}` : "Keep falling"}
+        </button>
+      )}
       {before && <p className={styles.undo} role="status">Blank paper again.<button onClick={undo}>Undo</button></p>}
 
       {ready && !HINTS[way] && lesson && !dive && !inside && !dark && <Lesson known={known} near={!!stop} onDone={taught} />}
@@ -371,9 +390,10 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
       <button ref={open} className={styles.enter} style={{ "--c": stop ? places[near].colour : undefined } as React.CSSProperties} onClick={step} aria-label={stop ? `Go into ${stop.title}` : "Go in"} title="Go in" tabIndex={-1}><Maximize size={24} strokeWidth={2.4} aria-hidden /></button>
       {choose && ready && <Switch way={way} onWay={change} />}
 
-      <aside ref={side} className={styles.side} data-map={map || way === "map"} data-calm={moved}>
-        {way === "swipe"
-          ? <Dock pins={row} seen={seen} goal={goal} onPick={(i) => { heading.current = i; setGoal(i); go(row[i].id); }} />
+      <aside ref={side} className={styles.side} data-map={!dark && (map || way === "map")} data-calm={moved}>
+        {dark
+          ? <div className={styles.fold}><Depth pins={pins} seen={seen} near={stop?.id ?? null} share={visited.top.length / realms.top.places.length} marker={marker} onPick={go} /></div>
+          : way === "swipe" ? <Dock pins={row} seen={seen} goal={goal} onPick={(i) => { heading.current = i; setGoal(i); go(row[i].id); }} />
           : (
             <div className={styles.fold}>
               <Chart

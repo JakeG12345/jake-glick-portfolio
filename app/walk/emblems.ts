@@ -2,7 +2,7 @@ import { Solids, TAG, type V3 } from "../sydney/solids";
 import { ball, cut, mix, WHITE } from "./shapes";
 
 // One thing for each of the old projects, to hang in the air beside its screen
-// down in the black city. Each is drawn round its own middle, a little over one
+// down in the void. Each is drawn round its own middle, a little over one
 // unit across, and faces us.
 
 const TURN = Math.PI * 2;
@@ -236,6 +236,37 @@ export const EMBLEMS: Record<string, (s: Solids, colour: string) => void> = {
     ball(s.dye(WHITE, TAG.FRAME), 0.3, -0.26, 0, 0.065);
     s.dye("#dfe6ff", TAG.FRAME).box(0.44, 0.075, 0.12, 0.12, -0.62, 0);
   },
+};
+
+/** The bird on the first app anyone makes, as two strokes of its wings. */
+EMBLEMS.swift = (s) => {
+  s.dye("#2b3352").box(0.98, 1.5, 0.15, 0, -0.75, 0);
+  s.dye("#0d1226").box(0.9, 1.42, 0.02, 0, -0.71, 0.075);
+  s.dye("#2b3352").box(0.28, 0.06, 0.02, 0, 0.6, 0.09);
+  // Three rows of apps, and the one that matters over two of them.
+  const apps = ["#4db8ff", "#5ce68a", "#ffc531", "#ff5a7a", "#a78bff", "#46e0e6"];
+  apps.forEach((hex, i) => s.dye(hex).box(0.22, 0.22, 0.06, (i % 3 - 1) * 0.28, -0.35 - Math.floor(i / 3) * 0.28, 0.1));
+  s.dye("#ff7a3d", TAG.FRAME).box(0.66, 0.62, 0.1, 0, -0.06, 0.12);
+  cut(s, WHITE, "M3 17.5c5.4 3.6 11.2 3.4 14.2 1.4 2-.9 3.4.2 4 1.2.4-2-.3-3.7-1.3-4.9 1.2-4.5-1.3-9-5.9-12.2 2 3.100 2.500 6 1.600 8.600C12 9.200 8.500 6.200 6.400 3.900c1.300 2.200 3.600 5 5.400 6.900C9 9 6 6.500 4 4.500c2.300 3.700 6 7.300 9.300 9.800-3 1.700-6.900 1.600-10.300 3.200z", 0.5, 0.06, 0, -0.01, 0.2);
+};
+EMBLEMS.arduino = (s) => {
+  s.at(0, -0.12, 0, 0.55, () => s.lean(0.62, 0, () => {
+    s.dye("#12a5ab").box(1.5, 0.07, 1.06, 0, 0, 0);
+    s.dye("#d6dbe8").box(0.3, 0.22, 0.32, -0.62, 0.07, -0.26);
+    s.dye("#22262f").box(0.32, 0.22, 0.24, -0.6, 0.07, 0.32);
+    for (const z of [-0.47, 0.47]) for (const [x, w] of [[-0.02, 0.6], [0.52, 0.42]]) s.dye("#22262f").box(w, 0.16, 0.09, x, 0.07, z);
+    s.dye("#22262f").box(0.66, 0.1, 0.2, 0.22, 0.09, 0.22);
+    for (let i = 0; i < 8; i += 1) for (const z of [0.1, 0.34]) s.dye("#d6dbe8").box(0.035, 0.07, 0.04, -0.06 + i * 0.08, 0.07, z);
+    s.dye("#d6dbe8").box(0.14, 0.05, 0.14, -0.2, 0.07, -0.24).dye("#ff5a4f").cyl(0.045, 0.045, 0.05, -0.2, 0.12, -0.24, 12);
+    // The first thing anyone makes it do.
+    s.dye("#ffd23d", TAG.FRAME).cyl(0.12, 0.12, 0.16, 0.42, 0.34, -0.16, 18);
+    ball(s, 0.42, 0.5, -0.16, 0.12);
+    s.dye("#d6dbe8").box(0.02, 0.3, 0.02, 0.38, 0.07, -0.16).box(0.02, 0.3, 0.02, 0.46, 0.07, -0.16);
+  }));
+};
+EMBLEMS.youtube = (s) => {
+  cut(s, "#ff3d3d", "M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z", 1.5, 0.26, 0, -0.72, 0);
+  cut(s, WHITE, "M9.700 8.600l6 3.400-6 3.400z", 1.5, 0.08, 0, -0.72, 0.16);
 };
 
 /** For a project that has nothing of its own yet: something cut, in its colour. */

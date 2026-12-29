@@ -55,22 +55,22 @@ export function pictureTexture(stop: Pick<StopInfo, "color" | "images" | "distri
   return texture;
 }
 
-/** Shows a picture wherever nothing in the city stands in front of it. `depth` is how far away the city is at each pixel. */
+/** Shows a picture wherever nothing in the city stands in front of it. `depth` is how far away the city is at each pixel. Down in the dark, `uDim` leaves less of it to see. */
 export function pictureMaterial(map: THREE.Texture, depth: THREE.IUniform) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     transparent: true,
     depthTest: false,
     depthWrite: false,
-    uniforms: { map: { value: map }, tD: depth, uCanvas: { value: new THREE.Vector2() } },
+    uniforms: { map: { value: map }, tD: depth, uCanvas: { value: new THREE.Vector2() }, uDim: { value: 1 } },
     vertexShader: "out vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `
-      in vec2 vUv; out vec4 o; uniform sampler2D map, tD; uniform vec2 uCanvas;
+      in vec2 vUv; out vec4 o; uniform sampler2D map, tD; uniform vec2 uCanvas; uniform float uDim;
       void main() {
         float d = texture(tD, gl_FragCoord.xy / uCanvas).r;
         if (gl_FragCoord.z > d + 0.00003) discard;
         vec2 e = min(vUv, 1.0 - vUv) / max(fwidth(vUv), vec2(1e-5));
-        o = vec4(texture(map, vUv).rgb, clamp(min(e.x, e.y) + 0.3, 0.0, 1.0));
+        o = vec4(texture(map, vUv).rgb * uDim, clamp(min(e.x, e.y) + 0.3, 0.0, 1.0));
       }`,
   });
 }

@@ -24,7 +24,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
 const TIERS = ["flagship", "built", "artifact", "learning"];
 const LINK_KINDS = ["repo", "live", "video", "store"];
 
-/** The old projects that have a picture, so they can have a sign in the city under the sea. */
+/** The old projects that can have an island of their own in the void under the city. */
 const SIGNS = oldProjects.map((p) => p.id);
 const SIGN_NAMES = Object.fromEntries(oldProjects.map((p) => [p.id, p.title]));
 
@@ -541,6 +541,61 @@ function StoriesForm({ values, onChange }: { values: Json[]; onChange: (next: Js
   );
 }
 
+/** What hangs in the void: old projects, and things that are not a project of their own. */
+function IslandsForm({ values, onChange }: { values: Json[]; onChange: (next: Json[]) => void }) {
+  const unused = SIGNS.filter((id) => !values.some((item) => item.id === id));
+  return (
+    <div className={styles.chips}>
+      {values.map((item, index) => {
+        const put = (next: Json) => onChange(values.map((u, i) => (i === index ? next : u)));
+        const update = (key: string, next: unknown) => put(next === undefined || next === "" ? omit(item, key) : { ...item, [key]: next });
+        const known = PROJECT_IDS.includes(str(item.id));
+        const or = known ? " (empty uses the project's)" : "";
+        return (
+          <div className={styles.subCard} key={index}>
+            <div className={styles.grid}>
+              {known ? (
+                <Select label="Old project" value={str(item.id)} options={SIGNS.filter((id) => id === item.id || unused.includes(id))} names={SIGN_NAMES} onChange={(id) => put({ id, line: "" })} />
+              ) : (
+                <Text label="Name in the address" value={str(item.id)} onChange={(v) => put({ ...item, id: v.toLowerCase().replace(/[^a-z0-9]+/g, "-") })} />
+              )}
+              <Text label={`Title${or}`} value={str(item.title)} onChange={(v) => update("title", v)} />
+              <Text label="Name next to the year" value={str(item.short)} onChange={(v) => update("short", v)} />
+              <Text label={`Year${or}`} value={str(item.year)} onChange={(v) => update("year", v)} />
+              <Text label={`Colour, like #ff7a3d${or}`} value={str(item.color)} onChange={(v) => update("color", v)} />
+              <Text label={`One line about it${or}`} wide value={str(item.line)} onChange={(line) => put({ ...item, line })} />
+              <Area label={`About it, on its page${or}`} value={str(item.about)} onChange={(v) => update("about", v)} />
+              <StringList label={`On its screen: one picture, or four (paths under public)${or}`} values={list(item.screen)} onChange={(v) => update("screen", v.length ? v : undefined)} />
+              <LinksForm label={`Buttons under the words${or}`} values={Array.isArray(item.links) ? (item.links as Json[]) : []} onChange={(v) => update("links", v)} />
+              <BlocksForm values={Array.isArray(item.blocks) ? (item.blocks as Json[]) : []} onChange={(v) => update("blocks", v)} />
+            </div>
+            <div className={styles.chip}>
+              {index > 0 && (
+                <button className={styles.addButton} type="button" onClick={() => onChange([...values.slice(0, index - 1), item, values[index - 1], ...values.slice(index + 1)])}>
+                  Move earlier in its year
+                </button>
+              )}
+              <button className={styles.addButton} type="button" onClick={() => onChange(values.filter((_, i) => i !== index))}>
+                Remove island
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {values.length < ROOM && unused.length > 0 && (
+        <button className={styles.addButton} type="button" onClick={() => onChange([...values, { id: unused[0], line: "" }])}>
+          + Add an old project
+        </button>
+      )}
+      {values.length < ROOM && (
+        <button className={styles.addButton} type="button" onClick={() => onChange([...values, { id: `other-${values.length + 1}`, title: "Something else", year: "", line: "" }])}>
+          + Add something else
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => void }) {
   const hero = (value.hero ?? {}) as Json;
   const stats = (value.stats ?? {}) as Json;
@@ -551,9 +606,6 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
   const walk = (value.walk ?? {}) as Json;
   const places = Array.isArray(walk.places) ? (walk.places as Json[]) : [];
   const under = Array.isArray(walk.under) ? (walk.under as Json[]) : [];
-  const unused = SIGNS.filter((id) => !under.some((item) => item.id === id));
-
-  const setUnder = (next: Json[]) => onChange({ ...value, walk: { ...walk, under: next } });
   const setSection = (name: string, key: string, next: string) => {
     const section = (sections[name] ?? {}) as Json;
     onChange({ ...value, sections: { ...sections, [name]: { ...section, [key]: next } } });
@@ -621,47 +673,9 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
         })}
       </div>
       <p className={styles.groupTitle}>
-        Walk: the old projects with their own sign in the city under the sea, up to {ROOM}. The wall there shows every one.
+        Walk: the old projects with an island of their own in the void, up to {ROOM}. They hang there newest first, once they have a picture. The wall at the top shows every one.
       </p>
-      <div className={styles.chips}>
-        {under.map((item, index) => (
-          <div className={styles.subCard} key={index}>
-            <div className={styles.grid}>
-              <Select
-                label="Old project"
-                value={str(item.id)}
-                options={SIGNS.filter((id) => id === item.id || unused.includes(id))}
-                names={SIGN_NAMES}
-                onChange={(id) => setUnder(under.map((u, i) => (i === index ? { id, line: "" } : u)))}
-              />
-              <Text
-                label="One line about it (empty uses its summary)"
-                value={str(item.line)}
-                onChange={(line) => setUnder(under.map((u, i) => (i === index ? { ...u, line } : u)))}
-              />
-            </div>
-            <div className={styles.chip}>
-              {index > 0 && (
-                <button
-                  className={styles.addButton}
-                  type="button"
-                  onClick={() => setUnder([...under.slice(0, index - 1), item, under[index - 1], ...under.slice(index + 1)])}
-                >
-                  Move earlier
-                </button>
-              )}
-              <button className={styles.addButton} type="button" onClick={() => setUnder(under.filter((_, i) => i !== index))}>
-                Remove sign
-              </button>
-            </div>
-          </div>
-        ))}
-        {under.length < ROOM && unused.length > 0 && (
-          <button className={styles.addButton} type="button" onClick={() => setUnder([...under, { id: unused[0], line: "" }])}>
-            + Add an old project
-          </button>
-        )}
-      </div>
+      <IslandsForm values={under} onChange={(next) => onChange({ ...value, walk: { ...walk, under: next } })} />
 
       <p className={styles.groupTitle}>Stats — map stops and archive items are counted automatically</p>
       <div className={styles.grid}>

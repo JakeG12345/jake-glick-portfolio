@@ -1,6 +1,6 @@
 import type { Project } from "../data/projects";
 import { projectById, projects } from "../data/projects";
-import { madeAt, oldProjects, picturesOf, saidOf, stopInfo, waysOf, type Told, type Way } from "./stops";
+import { madeAt, oldProjects, picturesOf, saidOf, stopInfo, underInfo, waysOf, type Told, type Way } from "./stops";
 
 /** One picture to look at, what it shows and where it leads. */
 export type Shot = {
@@ -39,7 +39,7 @@ export function shotsOf(id: string): Shot[] {
   // Jake's photo already stands there, larger than life.
   if (id === "portfolio") return [];
   if (id === "project-graveyard") return hung.flatMap(cover);
-  const stop = stopInfo.find((s) => s.id === id);
+  const stop = [...stopInfo, ...underInfo].find((s) => s.id === id);
   const project = projectById.get(id);
   const own = madeAt.has(id) || !project ? [] : allOf(project);
   const all = [...(stop?.images ?? []).map((src) => own.find((s) => s.src === src) ?? picture(src, stop!.title)), ...blocksOf(id).flatMap((b) => b.shots.slice(0, 1)), ...own];
