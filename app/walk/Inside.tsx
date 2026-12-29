@@ -77,10 +77,12 @@ function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (plac
     </ul>
   );
   if (part.kind === "story") return (
-    <ol className={styles.story} data-many={part.steps.length > 3}>
+    <ol className={styles.story} data-many={part.steps.length > 3} data-square={part.square} style={{ "--n": Math.min(part.steps.length, 5) } as React.CSSProperties}>
       {part.steps.map(({ shot, when, text }, i) => (
         <li key={shot.src}>
-          <button onClick={() => onShow(part.steps.map((s) => s.shot), i)} aria-label={`${[when, text].filter(Boolean).join(", ")}, larger`}><Image src={shot.src} alt="" width={1200} height={675} sizes="(min-width: 900px) 380px, 100vw" draggable={false} /></button>
+          <button onClick={() => onShow(part.steps.map((s) => s.shot), i)} aria-label={`${[when, text].filter(Boolean).join(", ")}, larger`}>
+            <Image src={shot.src} alt="" width={part.square ? 1000 : 1200} height={part.square ? 1000 : 675} sizes={part.square ? "240px" : "(min-width: 900px) 380px, 100vw"} draggable={false} />
+          </button>
           {when && <b>{when}</b>}
           {text && <p>{text}</p>}
         </li>

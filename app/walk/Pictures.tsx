@@ -98,7 +98,7 @@ export function Look({ shots, from, onClose }: { shots: Shot[]; /** The picture 
                 <Image src={shot.src} alt={shot.title} width={1600} height={900} sizes="(min-width: 900px) 1180px, 100vw" loading={Math.abs(i - now) < 2 ? "eager" : "lazy"} draggable={false} />
                 <figcaption>
                   <b>{shot.title}</b>
-                  <span>{shot.year.replace("-", "–")}</span>
+                  <span>{shot.year.replace(/(\d)\s*-\s*(?=\w)/, "$1–")}</span>
                   {shot.links.map((link) => <Mark key={link.href} href={link.href} label={link.label} />)}
                   {shot.page && <Link className={styles.logo} href={shot.page} aria-label={`Read about ${shot.title}`} title="Read more"><Info size={22} aria-hidden /></Link>}
                 </figcaption>

@@ -112,51 +112,53 @@
           "Class of 2026",
           "Founder"
         ],
-        "story": {
-          "title": "How I got here",
-          "steps": [
-            {
-              "when": "2020",
-              "text": "An Arduino kit from Jaycar",
-              "image": "/walk/arduino.webp"
-            },
-            {
-              "when": "2021",
-              "text": "My first iPhone games",
-              "image": "/projects/space-invaders.jpg"
-            },
-            {
-              "when": "2022",
-              "text": "A hackathon: the Twitter nobody owns",
-              "image": "/projects/decentralised-twitter.jpg"
-            },
-            {
-              "when": "2023",
-              "text": "CS50, and an app that has ideas",
-              "image": "/projects/idea-aid-live.png"
-            },
-            {
-              "when": "2024",
-              "text": "What The Puck is out in the world",
-              "image": "/projects/what-the-puck-2024.jpg"
-            },
-            {
-              "when": "2025",
-              "text": "Jashby: spreadsheets you play",
-              "image": "/projects/jashby-product.png"
-            },
-            {
-              "when": "2026",
-              "text": "Pitching at Blackbird",
-              "image": "/walk/camp-pitch.webp"
-            },
-            {
-              "when": "Now",
-              "text": "Whole worlds, on Roblox",
-              "image": "/projects/last-harvest-5.jpg"
-            }
-          ]
-        }
+        "stories": [
+          {
+            "title": "How I got here",
+            "steps": [
+              {
+                "when": "2020",
+                "text": "An Arduino kit from Jaycar",
+                "image": "/walk/arduino.webp"
+              },
+              {
+                "when": "2021",
+                "text": "My first iPhone games",
+                "image": "/projects/space-invaders.jpg"
+              },
+              {
+                "when": "2022",
+                "text": "A hackathon: the Twitter nobody owns",
+                "image": "/projects/decentralised-twitter.jpg"
+              },
+              {
+                "when": "2023",
+                "text": "CS50, and an app that has ideas",
+                "image": "/projects/idea-aid-live.png"
+              },
+              {
+                "when": "2024",
+                "text": "What The Puck is out in the world",
+                "image": "/projects/what-the-puck-2024.jpg"
+              },
+              {
+                "when": "2025",
+                "text": "Jashby: spreadsheets you play",
+                "image": "/projects/jashby-product.png"
+              },
+              {
+                "when": "2026",
+                "text": "Pitching at Blackbird",
+                "image": "/walk/camp-pitch.webp"
+              },
+              {
+                "when": "Now",
+                "text": "Whole worlds, on Roblox",
+                "image": "/projects/last-harvest-5.jpg"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "studio-kit",
@@ -183,37 +185,71 @@
         "id": "whatsapp-wrapped",
         "title": "Blackbird startup camp",
         "short": "Blackbird",
-        "line": "Built in six hours, pitched that afternoon.",
+        "line": "Invited by Australia and New Zealand's largest VC firm.",
         "facts": [
-          "High school startup camp",
-          "July 2026",
+          "Two days, July 2026",
+          "23 teenagers",
           "Surry Hills"
         ],
-        "story": {
-          "title": "One day at camp",
-          "steps": [
-            {
-              "when": "10:09 am",
-              "text": "The first version",
-              "image": "/walk/camp-1009.webp"
-            },
-            {
-              "when": "2:07 pm",
-              "text": "It turns into a museum",
-              "image": "/walk/camp-1407.webp"
-            },
-            {
-              "when": "3:27 pm",
-              "text": "Now it's a whole street",
-              "image": "/walk/camp-1527.webp"
-            },
-            {
-              "when": "4:20 pm",
-              "text": "The pitch",
-              "image": "/walk/camp-pitch.webp"
-            }
-          ]
-        }
+        "post": "https://www.linkedin.com/feed/update/urn:li:activity:7481176440198176768/",
+        "stories": [
+          {
+            "title": "Day 1: inside five startups",
+            "square": true,
+            "steps": [
+              {
+                "when": "Propeller",
+                "text": "3D maps of worksites, from drones",
+                "image": "/walk/camp-propeller.webp"
+              },
+              {
+                "when": "Morse Micro",
+                "text": "Long-range Wi-Fi chips",
+                "image": "/walk/camp-morse-micro.webp"
+              },
+              {
+                "when": "Canva",
+                "text": "Design for everyone",
+                "image": "/walk/camp-canva.webp"
+              },
+              {
+                "when": "Vexev",
+                "text": "A robot that scans blood vessels",
+                "image": "/walk/camp-vexev.webp"
+              },
+              {
+                "when": "Alloy",
+                "text": "Data tools for robots",
+                "image": "/walk/camp-alloy.webp"
+              }
+            ]
+          },
+          {
+            "title": "Day 2: a six-hour hackathon",
+            "steps": [
+              {
+                "when": "10:09 am",
+                "text": "The first version",
+                "image": "/walk/camp-1009.webp"
+              },
+              {
+                "when": "2:07 pm",
+                "text": "It turns into a museum",
+                "image": "/walk/camp-1407.webp"
+              },
+              {
+                "when": "3:27 pm",
+                "text": "Now it's a whole street",
+                "image": "/walk/camp-1527.webp"
+              },
+              {
+                "when": "4:20 pm",
+                "text": "The pitch",
+                "image": "/walk/camp-pitch.webp"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "what-the-puck",
@@ -225,26 +261,28 @@
           "2022–2024",
           "iOS & Android"
         ],
-        "story": {
-          "title": "How it grew",
-          "steps": [
-            {
-              "when": "2022",
-              "text": "",
-              "image": "/projects/what-the-puck-2022.jpg"
-            },
-            {
-              "when": "2023",
-              "text": "",
-              "image": "/projects/what-the-puck-2023.jpg"
-            },
-            {
-              "when": "2024",
-              "text": "",
-              "image": "/projects/what-the-puck-2024.jpg"
-            }
-          ]
-        }
+        "stories": [
+          {
+            "title": "How it grew",
+            "steps": [
+              {
+                "when": "2022",
+                "text": "",
+                "image": "/projects/what-the-puck-2022.jpg"
+              },
+              {
+                "when": "2023",
+                "text": "",
+                "image": "/projects/what-the-puck-2023.jpg"
+              },
+              {
+                "when": "2024",
+                "text": "",
+                "image": "/projects/what-the-puck-2024.jpg"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "roblox",
@@ -274,26 +312,28 @@
         "facts": [
           "Class of 2026"
         ],
-        "story": {
-          "title": "How a match goes",
-          "steps": [
-            {
-              "when": "",
-              "text": "The referee taps in a score",
-              "image": "/projects/jiu-jitsu-scoreboard.webp"
-            },
-            {
-              "when": "",
-              "text": "Everyone watching sees it",
-              "image": "/projects/jiu-jitsu-live.webp"
-            },
-            {
-              "when": "",
-              "text": "The table sorts itself",
-              "image": "/projects/jiu-jitsu-table.webp"
-            }
-          ]
-        }
+        "stories": [
+          {
+            "title": "How a match goes",
+            "steps": [
+              {
+                "when": "",
+                "text": "The referee taps in a score",
+                "image": "/projects/jiu-jitsu-scoreboard.webp"
+              },
+              {
+                "when": "",
+                "text": "Everyone watching sees it",
+                "image": "/projects/jiu-jitsu-live.webp"
+              },
+              {
+                "when": "",
+                "text": "The table sorts itself",
+                "image": "/projects/jiu-jitsu-table.webp"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "idea-aid",
