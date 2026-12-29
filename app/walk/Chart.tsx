@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import { useId, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { ArrowUp } from "lucide-react";
 import { LAND } from "../sydney/geo";
 import styles from "./walk.module.css";
@@ -127,6 +127,7 @@ export default function Chart({ pins, seen, share, near, marker, onPin, onSpot, 
     setOver(null);
     delete e.currentTarget.dataset.held;
   };
+  const id = useId();
   const patches = useMemo(() => pins.map((_, i) => patch(pins, i)), [pins]);
   return (
     <div
@@ -140,24 +141,24 @@ export default function Chart({ pins, seen, share, near, marker, onPin, onSpot, 
     >
       <svg viewBox={`${BOX.x} ${BOX.z} ${BOX.size} ${BOX.size}`} onClick={click} aria-hidden>
         <defs>
-          <path id="walk-coast" d={LANDS} />
-          <clipPath id="walk-land"><path d={LANDS} /></clipPath>
-          {patches.map((points, i) => <clipPath key={i} id={`walk-patch-${i}`}><polygon points={points} /></clipPath>)}
+          <path id={`${id}coast`} d={LANDS} />
+          <clipPath id={`${id}land`}><path d={LANDS} /></clipPath>
+          {patches.map((points, i) => <clipPath key={i} id={`${id}patch-${i}`}><polygon points={points} /></clipPath>)}
         </defs>
-        <use href="#walk-coast" className={styles.pen} strokeOpacity="0.2" strokeWidth="7" />
-        <use href="#walk-coast" className={styles.sea} strokeWidth="6.3" />
-        <use href="#walk-coast" className={styles.pen} strokeOpacity="0.3" strokeWidth="3.7" />
-        <use href="#walk-coast" className={styles.sea} strokeWidth="3" />
-        <use href="#walk-coast" className={styles.land} />
+        <use href={`#${id}coast`} className={styles.pen} strokeOpacity="0.2" strokeWidth="7" />
+        <use href={`#${id}coast`} className={styles.sea} strokeWidth="6.3" />
+        <use href={`#${id}coast`} className={styles.pen} strokeOpacity="0.3" strokeWidth="3.7" />
+        <use href={`#${id}coast`} className={styles.sea} strokeWidth="3" />
+        <use href={`#${id}coast`} className={styles.land} />
         {/* Every place you visit soaks into the ground around it, until the whole map is painted. */}
-        <g clipPath="url(#walk-land)">
+        <g clipPath={`url(#${id}land)`}>
           {pins.map((p, i) => (
-            <g key={p.id} clipPath={`url(#walk-patch-${i})`}>
+            <g key={p.id} clipPath={`url(#${id}patch-${i})`}>
               <circle className={styles.soak} cx={p.x} cy={p.z} r="62" fill={p.colour} data-on={seen.includes(p.id)} />
             </g>
           ))}
         </g>
-        <use href="#walk-coast" className={styles.pen} strokeWidth="0.62" />
+        <use href={`#${id}coast`} className={styles.pen} strokeWidth="0.62" />
       </svg>
       {/* The three things that say Sydney, in ink like the rest of the city. */}
       <Image className={styles.mark} style={{ ...at(-3.4, -6.2), width: "17%", rotate: "-56deg" }} src="/walk/bridge.webp" alt="" width={260} height={91} unoptimized draggable={false} />

@@ -1,54 +1,61 @@
-/* The lesson on getting about: a small moving picture, a few words, and a dot for each thing there is to know. */
-.lesson { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr 32px; align-items: center; gap: 14px; padding: 12px 8px 12px 14px; min-width: 330px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; animation: rise 0.45s ease-out backwards; }
+/* With a mouse: a strip along the bottom, with everything there is to know. */
+.lesson { position: absolute; z-index: 3; left: calc((100vw - var(--side) - 14px) / 2); bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; max-width: calc(100vw - var(--side) - 42px); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; animation: rise 0.45s ease-out backwards; }
+.lesson ul { list-style: none; display: flex; }
+.lesson li { position: relative; width: 158px; display: grid; gap: 7px; justify-items: center; align-content: start; padding: 13px 10px 12px; text-align: center; border-right: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); transition: background 0.3s; }
 .lesson svg { flex: none; }
-.lesson > svg { width: 110px; height: auto; overflow: visible; }
-.lesson p { font-size: 21px; line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; max-width: 170px; }
-.lesson[data-all="true"] { grid-template-columns: 1fr 32px; min-width: 210px; background: #ffc62e; }
-.lesson > button { align-self: start; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 4px; }
+.lesson li > svg { height: 66px; width: auto; overflow: visible; }
+.lesson p { font-size: 16px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+/* Done: it stays where it is, with a tick. */
+.lesson li[data-known="true"] { background: #d5f0dc; color: var(--on); }
+.lesson li[data-known="true"] > svg, .lesson li[data-known="true"] p { opacity: 0.5; }
+.lesson li[data-known="true"] > svg * { animation: none; }
+.lesson li span { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; display: grid; place-items: center; color: #fff; background: #18a55c; border-radius: 50%; animation: tick 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes tick { from { transform: scale(0); } }
+.lesson > button { align-self: start; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 4px; }
 .lesson > button:hover { background: rgb(22 32 58 / 0.1); }
-.lesson ol { list-style: none; display: flex; gap: 7px; margin-top: 11px; }
-.lesson li { position: relative; width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 50%; transition: background 0.25s, scale 0.25s; }
-.lesson li[data-now="true"] { box-shadow: 0 0 0 3px rgb(255 198 46 / 0.75); }
-.lesson li[data-known="true"] { background: #18a55c; scale: 1.12; }
-.lesson li[data-known="true"]::after { content: ""; position: absolute; left: 3px; top: 0; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; rotate: 42deg; }
-.lesson .touch { display: none; }
-@media (pointer: coarse) { .lesson .touch { display: inline; } .lesson .mouse { display: none; } }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+@media (max-width: 1120px) { .lesson li { width: 128px; } .lesson p { font-size: 15px; } }
+@media (max-width: 899px) {
+  .lesson { left: 12px; right: 12px; translate: none; max-width: none; }
+  .lesson[data-near="true"] { display: none; }
+  .lesson ul { flex: 1; }
+  .lesson li { flex: 1; width: auto; padding: 10px 6px; }
+  .lesson li > svg { height: 48px; }
+  .lesson p { font-size: 14px; }
+}
 
-.walk g[data-first="true"] rect { animation: key 1.7s infinite; }
-.walk g[data-first="true"] { animation: down 1.7s infinite; }
+.walk g[data-first="true"] rect, .run g[data-first="true"] rect { animation: key 1.7s infinite; }
+.walk g[data-first="true"], .run g[data-first="true"] { animation: down 1.7s infinite; }
 @keyframes key { 0%, 45%, 100% { fill: #fff; } 8%, 34% { fill: #ffc62e; } }
 @keyframes down { 0%, 45%, 100% { transform: none; } 8%, 34% { transform: translateY(3px); } }
-.thumb { animation: thumb 1.9s infinite; }
-@keyframes thumb { 0%, 8%, 92%, 100% { transform: none; } 24%, 76% { transform: translateY(-8px); } }
-.hopper { animation: hopper 1.9s infinite; }
-@keyframes hopper { 0%, 18% { transform: translateY(12px); } 32% { transform: translateY(-6px); } 44% { transform: translateY(2px); } 58% { transform: translateY(-16px); } 72%, 92% { transform: translateY(-8px); } 100% { transform: translateY(12px); } }
-
+.dash { animation: dash 1.7s infinite; }
+@keyframes dash { 0%, 100% { transform: translateX(-16px); } 34% { transform: translateX(14px); } 60% { transform: translateX(14px); } }
 .cone { animation: turn 2.6s infinite ease-in-out; }
 @keyframes turn { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(34deg); } }
 .drag { animation: drag 2.6s infinite ease-in-out; }
-@keyframes drag { 0%, 100% { transform: translate(28px, 64px); } 50% { transform: translate(66px, 64px); } }
-
-.flyer { offset-path: path("M16 62C26 6 62 6 74 54"); offset-rotate: 0deg; animation: fly 2.4s infinite; }
+@keyframes drag { 0%, 100% { transform: translate(28px, 54px); } 50% { transform: translate(66px, 54px); } }
+.flyer { offset-path: path("M14 58C22 2 54 2 62 40"); offset-rotate: 0deg; animation: fly 2.4s infinite; }
 @keyframes fly { 0%, 34% { offset-distance: 0%; } 74%, 100% { offset-distance: 100%; } }
-.ring { transform-box: fill-box; transform-origin: center; animation: ring 2.4s infinite; }
-@keyframes ring { 0%, 16% { transform: scale(0.2); opacity: 0; } 26%, 80% { transform: none; opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 .press { animation: press 2.4s infinite; }
-@keyframes press { 0% { transform: translate(88px, 76px); opacity: 0; } 14% { transform: translate(78px, 66px); opacity: 1; } 20% { transform: translate(76px, 62px) scale(0.86); opacity: 1; } 30% { transform: translate(78px, 66px); opacity: 1; } 44%, 100% { transform: translate(88px, 76px); opacity: 0; } }
+@keyframes press { 0% { transform: translate(88px, 62px); opacity: 0; } 14% { transform: translate(77px, 46px); opacity: 1; } 20% { transform: translate(75px, 42px) scale(0.86); opacity: 1; } 30% { transform: translate(77px, 46px); opacity: 1; } 44%, 100% { transform: translate(88px, 62px); opacity: 0; } }
 
-.grow { transform-box: fill-box; transform-origin: center; animation: grow 2.4s infinite; }
-@keyframes grow { 0%, 30% { transform: scale(0.62); } 56%, 88% { transform: scale(1.55); } 100% { transform: scale(0.62); } }
-.poke { animation: poke 2.4s infinite; }
-@keyframes poke { 0% { transform: translate(74px, 62px); } 20% { transform: translate(56px, 40px); } 26% { transform: translate(54px, 38px) scale(0.86); } 34% { transform: translate(56px, 40px); opacity: 1; } 48%, 100% { transform: translate(66px, 56px); opacity: 0; } }
-
-/* On a phone it lies where the thumbs go, but lets them through. The card of a place takes over from it. */
-@media (max-width: 899px) {
-  .lesson { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); min-width: 0; padding: 9px 6px 9px 12px; gap: 14px; pointer-events: none; }
-  .lesson[data-near="true"] { display: none; }
-  .lesson > button { pointer-events: auto; width: 44px; height: 44px; margin: -6px -2px 0 -12px; }
-  .lesson > svg { width: 84px; }
-  .lesson p { font-size: 20px; max-width: none; }
-  .lesson ol { margin-top: 9px; }
-  .lesson[data-all="true"] { right: auto; }
-}
-@media (prefers-reduced-motion: reduce) { .lesson, .lesson * { animation: none !important; } .press, .ring { opacity: 1; } .press { transform: translate(78px, 66px); } .flyer { offset-distance: 0%; } .drag { transform: translate(48px, 64px); } .poke { transform: translate(56px, 40px); } }
+/* On a touch screen: a pad under each thumb. Touches go straight through to the city. */
+.thumbs { position: absolute; z-index: 2; inset: 0; list-style: none; pointer-events: none; display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 0 10px max(34px, calc(env(safe-area-inset-bottom) + 22px)); animation: rise 0.45s ease-out backwards; }
+.thumbs[data-near="true"] { display: none; }
+.thumbs li { display: grid; justify-items: center; gap: 12px; }
+.thumbs li[data-of="look"] { grid-column: 2; }
+.thumbs li[data-of="go"] { grid-column: 1 / -1; }
+.thumbs p { padding: 7px 13px; font-size: 18px; line-height: 1.2; font-weight: 700; text-align: center; text-wrap: balance; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 5px; }
+.thumbs small { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; }
+.pad { position: relative; display: grid; place-items: center; width: 124px; height: 124px; color: var(--ink); }
+.pad i { position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 50%; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.pad b { position: relative; width: 48px; height: 48px; background: #ffc62e; border: 2px solid var(--ink); border-radius: 50%; animation: push 2.2s infinite ease-in-out; }
+@keyframes push { 0%, 12%, 92%, 100% { transform: none; } 34%, 70% { transform: translateY(-36px); } }
+/* Turning the view goes from side to side. */
+.pad[data-of="look"] { height: 60px; width: min(156px, 40vw); }
+.pad[data-of="look"] i { border-radius: 30px; }
+.pad[data-of="look"] b { animation: slide 2.4s infinite ease-in-out; }
+@keyframes slide { 0%, 100% { transform: translateX(-46px); } 50% { transform: translateX(46px); } }
+.pad[data-of="go"] { width: 64px; height: 64px; background: #ffc62e; border: 2px solid var(--ink); border-radius: 50%; animation: poke 1.5s infinite; }
+@keyframes poke { 0%, 60%, 100% { transform: none; } 30% { transform: scale(0.84); } }
+@media (prefers-reduced-motion: reduce) { .lesson, .lesson *, .thumbs, .thumbs * { animation: none !important; } .press { opacity: 1; transform: translate(77px, 46px); } .flyer { offset-distance: 0%; } .drag { transform: translate(48px, 54px); } }

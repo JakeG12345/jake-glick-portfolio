@@ -1,21 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pointer, X } from "lucide-react";
+import { Check, Pointer, X } from "lucide-react";
 import type { Skill } from "./engine";
 import styles from "./lesson.module.css";
 
-// How to get about, one thing at a time, each as a small moving picture. Doing
-// it is what moves the lesson on, and it doesn't matter which comes first.
+// How to get about, shown all at once and ticked off as they do it, so there is
+// nothing to click through. With a mouse it is a strip of four small pictures.
+// On a touch screen the pictures lie where the thumbs go, and are gone once used.
 
-const SKILLS: Skill[] = ["walk", "look", "leap", "open"];
-
-const SAID: Record<Skill, { mouse: string; touch: string }> = {
-  walk: { mouse: "Arrow keys to hop", touch: "Left thumb to hop" },
-  look: { mouse: "Drag to look around", touch: "Right thumb to look around" },
-  leap: { mouse: "Click far away to leap", touch: "Tap far away to leap" },
-  open: { mouse: "Click a screen to go in", touch: "Tap a screen to go in" },
-};
+const MOUSE: { skill: Skill; text: string }[] = [
+  { skill: "walk", text: "Arrow keys to move" },
+  { skill: "run", text: "Hold shift to go faster" },
+  { skill: "look", text: "Drag to look around" },
+  { skill: "go", text: "Click a place or the map to go there" },
+];
+const TOUCH: { skill: Skill; text: string; more?: string }[] = [
+  { skill: "walk", text: "Drag here to move", more: "Further is faster" },
+  { skill: "look", text: "Drag here to look around" },
+  { skill: "go", text: "Tap a place or the map to go there" },
+];
 
 const INK = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 /** The tip of its finger is at 0, 0. */
@@ -31,76 +35,86 @@ const Head = ({ className }: { className?: string }) => (
 
 function Picture({ of }: { of: Skill }) {
   if (of === "walk") return (
-    <svg viewBox="0 0 96 84" className={styles.walk} aria-hidden>
-      <g className={styles.mouse}>
-        {[[33, 6, "M48 27V15m-6 6 6-6 6 6"], [3, 42, "M24 57H12m6 6-6-6 6-6"], [33, 42, "M48 51v12m-6-6 6 6 6-6"], [63, 42, "M72 57h12m-6-6 6 6-6 6"]].map(([x, y, d], i) => (
-          <g key={i} data-first={i === 0}>
-            <rect x={x} y={y} width="30" height="30" rx="7" fill="#fff" stroke="currentColor" strokeWidth="2.6" />
-            <path d={d as string} {...INK} />
-          </g>
-        ))}
+    <svg viewBox="0 0 96 72" className={styles.walk} aria-hidden>
+      {[[34, 6, "M48 26V14m-5 5 5-5 5 5"], [5, 38, "M25 52H13m5 5-5-5 5-5"], [34, 38, "M48 46v12m-5-5 5 5 5-5"], [63, 38, "M71 52h12m-5-5 5 5-5 5"]].map(([x, y, d], i) => (
+        <g key={i} data-first={i === 0}>
+          <rect x={x} y={y} width="28" height="28" rx="6" fill="#fff" stroke="currentColor" strokeWidth="2.6" />
+          <path d={d as string} {...INK} strokeWidth="2.6" />
+        </g>
+      ))}
+    </svg>
+  );
+  if (of === "run") return (
+    <svg viewBox="0 0 96 72" className={styles.run} aria-hidden>
+      <g data-first>
+        <rect x="6" y="38" width="58" height="28" rx="6" fill="#fff" stroke="currentColor" strokeWidth="2.6" />
+        <path d="M19 46l-7 7h4v6h6v-6h4z" {...INK} strokeWidth="2.2" />
+        <text x="33" y="57" fontSize="14" fontWeight="700" fill="currentColor">shift</text>
       </g>
-      <g className={styles.touch}>
-        <rect x="6" y="6" width="84" height="72" rx="10" fill="#fff" stroke="currentColor" strokeWidth="2.6" />
-        <path d="M48 8v68" stroke="currentColor" strokeWidth="2" strokeDasharray="4 6" />
-        <circle cx="27" cy="50" r="14" fill="#ffd45e" stroke="currentColor" strokeWidth="2.2" />
-        <circle className={styles.thumb} cx="27" cy="50" r="7" fill="currentColor" />
-        <g transform="translate(69 46)"><Head className={styles.hopper} /></g>
+      <g className={styles.dash}>
+        <path d="M34 12h14M30 20h14M36 28h12" {...INK} strokeWidth="2.6" />
+        <g transform="translate(66 20)"><Head /></g>
       </g>
     </svg>
   );
   if (of === "look") return (
-    <svg viewBox="0 0 96 84" className={styles.look} aria-hidden>
+    <svg viewBox="0 0 96 72" className={styles.look} aria-hidden>
       <g transform="translate(48 34)">
         <path className={styles.cone} d="M0 0-20-30A36 36 0 0 1 20-30Z" fill="#ffd45e" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
         <Head />
       </g>
-      <path d="M24 66h48M30 60l-6 6 6 6M66 60l6 6-6 6" {...INK} strokeWidth="2.6" />
+      <path d="M24 58h48M30 52l-6 6 6 6M66 52l6 6-6 6" {...INK} strokeWidth="2.6" />
       <Hand className={styles.drag} />
     </svg>
   );
-  if (of === "leap") return (
-    <svg viewBox="0 0 96 84" className={styles.leap} aria-hidden>
-      <path d="M16 62C26 6 62 6 74 54" {...INK} strokeDasharray="1 8" />
-      <ellipse className={styles.ring} cx="76" cy="62" rx="15" ry="7.5" fill="#ffd45e" stroke="currentColor" strokeWidth="2.6" />
+  return (
+    <svg viewBox="0 0 96 72" className={styles.go} aria-hidden>
+      <path d="M14 58C22 2 54 2 66 42" {...INK} strokeDasharray="1 8" />
+      <path d="M62 64V50M86 64V50" {...INK} />
+      <rect x="54" y="28" width="40" height="25" rx="4" fill="#ffd45e" stroke="currentColor" strokeWidth="2.6" />
       <Head className={styles.flyer} />
       <Hand className={styles.press} />
     </svg>
   );
-  return (
-    <svg viewBox="0 0 96 84" className={styles.open} aria-hidden>
-      <path d="M26 56v20M70 56v20" {...INK} />
-      <rect x="10" y="12" width="76" height="46" rx="5" fill="#ffd45e" stroke="currentColor" strokeWidth="2.6" />
-      <g className={styles.grow}>
-        <rect x="24" y="21" width="48" height="28" rx="3" fill="#fff" stroke="currentColor" strokeWidth="2.6" />
-        <path d="M31 29h16M31 36h26M31 42h20" {...INK} strokeWidth="2.6" />
-      </g>
-      <Hand className={styles.poke} />
-    </svg>
-  );
 }
 
-export default function Lesson({ known, near, onDone }: { known: Skill[]; /** Someone is standing at a place, so its screen is right there. */ near: boolean; onDone: () => void }) {
-  const left = SKILLS.filter((s) => !known.includes(s));
-  const all = left.length === 0;
-  const next = near && left.includes("open") && known.includes("walk") ? "open" : (left[0] ?? null);
-  /** The step on show. A finished one stays for a moment, so that its tick can be seen. */
-  const [now, setNow] = useState<Skill | null>(next);
+/** Where a thumb goes, and how it moves. */
+const Thumb = ({ of }: { of: Skill }) => (
+  <span className={styles.pad} data-of={of} aria-hidden>
+    {of === "go" ? <Pointer size={30} strokeWidth={2} /> : <><i /><b /></>}
+  </span>
+);
+
+export default function Lesson({ known, near, onDone }: { known: Skill[]; /** Someone is standing at a place, so its card is on show. */ near: boolean; onDone: () => void }) {
+  const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+  const all = (touch ? TOUCH : MOUSE).every(({ skill }) => known.includes(skill));
   useEffect(() => {
-    if (now === next && !all) return;
-    const t = setTimeout(() => (all ? onDone() : setNow(next)), all ? 1900 : 750);
+    if (!all) return;
+    const t = setTimeout(onDone, touch ? 0 : 1500);
     return () => clearTimeout(t);
-  }, [now, next, all, onDone]);
-  const step = now ?? "walk";
+  }, [all, touch, onDone]);
+
+  if (touch) {
+    // Both thumbs first. Tapping comes once they know those two.
+    const thumbs = TOUCH.slice(0, 2).filter(({ skill }) => !known.includes(skill));
+    const show = thumbs.length ? thumbs : TOUCH.slice(2).filter(({ skill }) => !known.includes(skill));
+    return (
+      <ul className={styles.thumbs} data-near={near} aria-label="How to get around">
+        {show.map(({ skill, text, more }) => <li key={skill} data-of={skill}><Thumb of={skill} /><p>{text}{more && <small>{more}</small>}</p></li>)}
+      </ul>
+    );
+  }
   return (
-    <section className={styles.lesson} data-all={all} data-near={near && !all} aria-label="How to get around">
-      {!all && <Picture key={step} of={step} />}
-      <div>
-        <p aria-live="polite">
-          {all ? "You've got it!" : <><span className={styles.mouse}>{SAID[step].mouse}</span><span className={styles.touch}>{SAID[step].touch}</span></>}
-        </p>
-        <ol aria-hidden>{SKILLS.map((s) => <li key={s} data-known={known.includes(s)} data-now={s === step && !all} />)}</ol>
-      </div>
+    <section className={styles.lesson} data-near={near} aria-label="How to get around">
+      <ul>
+        {MOUSE.map(({ skill, text }) => (
+          <li key={skill} data-known={known.includes(skill)}>
+            <Picture of={skill} />
+            <p>{text}</p>
+            {known.includes(skill) && <span><Check size={17} strokeWidth={3.4} aria-label="Done" /></span>}
+          </li>
+        ))}
+      </ul>
       <button onClick={onDone} aria-label="Close" title="Close"><X size={18} aria-hidden /></button>
     </section>
   );

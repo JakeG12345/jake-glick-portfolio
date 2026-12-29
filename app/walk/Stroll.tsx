@@ -11,7 +11,7 @@ import { LIST } from "../home";
 import { imageUrl } from "../sydney/url";
 import Chart, { markerAt, type Pin } from "./Chart";
 import Dock from "./Dock";
-import type { Saved, Skill, Stick, Walk, WorldId } from "./engine";
+import type { Saved, Skill, Spot, Stick, Walk, WorldId } from "./engine";
 import Hello from "./Hello";
 import Inside from "./Inside";
 import Lesson from "./Lesson";
@@ -89,12 +89,14 @@ const HINTS: Partial<Record<WayId, string>> = {
   swipe: "Swipe, or use the arrow keys, to leap to the next place",
 };
 
+/** How many pages were opened one after the other since the map, so that one step leads back out to it. */
+const depth = (): number => window.history.state?.deep ?? 0;
 /** Change the address, in a way that Next's router hears about, with no "=" where there is nothing to say. */
-function write(change: (query: URLSearchParams) => void, how: "pushState" | "replaceState" = "replaceState") {
+function write(change: (query: URLSearchParams) => void, how: "pushState" | "replaceState" = "replaceState", deep = depth()) {
   const url = new URL(window.location.href);
   change(url.searchParams);
   url.search = url.searchParams.toString().replace(/=(?=&|$)/g, "");
-  window.history[how](null, "", url);
+  window.history[how]({ deep }, "", url);
 }
 /** Each city has an address of its own, and so does a place that is open. */
 const tell = (query: URLSearchParams, world: WorldId) => {
@@ -153,8 +155,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const heading = useRef(0);
   const here = useRef<WorldId>("top");
   const flat = useRef(false);
-  /** Going into a website is a step that the browser's Back button undoes. */
-  const history = useRef({ pushed: false, next: undefined as string | undefined });
+  /** Where they are going once they are out of a page. */
+  const onward = useRef<string | Spot | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
@@ -164,8 +166,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     const head = (i: number) => { heading.current = i; setGoal(i); };
     const at = (i: number) => realms[here.current].places[i].stop.id;
     const enter = (id: string) => {
-      write((q) => { q.set("in", id); tell(q, here.current); }, "pushState");
-      history.current.pushed = true;
+      // The browser's Back button leads out again.
+      write((q) => { q.set("in", id); tell(q, here.current); }, "pushState", 1);
       setInside({ id, flown: true });
     };
     // Someone sent them a place's website, so that comes first, and the city after it.
@@ -223,7 +225,8 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         write((q) => q.delete("at"));
       }
       // If they have not closed it again while the city was loading.
-      if (sent && new URLSearchParams(window.location.search).has("in")) next.within(sent.i, sent.world);
+      const page = find(new URLSearchParams(window.location.search).get("in"));
+      if (page) next.within(page.i, page.world);
       if (!localStorage.getItem(TAUGHT)) setLesson(true);
     }).catch(() => {
       if (!live) return;
@@ -262,17 +265,17 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
 
   /** Out through the screen again, and maybe on to the next place. */
   const out = useCallback(() => {
-    const { next } = history.current;
-    history.current = { pushed: false, next: undefined };
+    const next = onward.current;
+    onward.current = undefined;
     setInside(null);
     setDive(null);
     if (flat.current) router.replace(LIST);
     walk.current?.leave(next);
   }, [router]);
-  const leave = useCallback((next?: string) => {
-    history.current.next = next;
+  const leave = useCallback((next?: string | Spot) => {
+    onward.current = next;
     // Back does the rest, below.
-    if (history.current.pushed) { window.history.back(); return; }
+    if (depth()) { window.history.go(-depth()); return; }
     write((q) => { q.delete("in"); tell(q, here.current); });
     out();
   }, [out]);
@@ -280,16 +283,28 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
     const back = () => {
       const id = new URLSearchParams(window.location.search).get("in");
       if (!id) { write((q) => tell(q, here.current)); out(); }
-      // Forward again
-      else { history.current.pushed = true; const to = find(id); if (to) { setInside({ id, flown: false }); walk.current?.within(to.i, to.world); } }
+      // Back to the page before, or forward again.
+      else if (find(id)) setInside({ id, flown: false });
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, [out]);
-  const covered = useCallback(() => walk.current?.rest(true), []);
+  /** From one page straight to another. */
+  const visit = useCallback((id: string) => {
+    if (!find(id)) { leave(id); return; }
+    write((q) => { q.set("in", id); tell(q, here.current); }, "pushState", depth() && depth() + 1);
+    setInside({ id, flown: false });
+  }, [leave]);
+  /** Behind a page they are standing at the place it is about, however they got there. */
+  const covered = useCallback((id: string, flown: boolean) => {
+    const to = find(id);
+    if (flown || !to) walk.current?.rest(true);
+    else walk.current?.within(to.i, to.world);
+  }, []);
 
   const taught = useCallback(() => { setLesson(false); localStorage.setItem(TAUGHT, "1"); }, []);
-  const teach = () => { walk.current?.lesson(); setKnown([]); setLesson(true); };
+  /** Show how it works, or put it away again. */
+  const teach = () => { walk.current?.lesson(); setKnown([]); if (lesson) taught(); else setLesson(true); };
   useEffect(() => {
     if (!before) return;
     const t = setTimeout(() => setBefore(null), 9000);
@@ -297,8 +312,9 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   }, [before]);
 
   const step = useCallback(() => { setMap(false); if (near >= 0) walk.current?.open(near); }, [near]);
-  const go = useCallback((id: string) => { setMap(false); walk.current?.go(id); }, []);
-  const fly = useCallback((x: number, z: number) => { setMap(false); walk.current?.fly({ x, z }); }, []);
+  const learnt = useCallback((what: Skill) => setKnown((old) => (old.includes(what) ? old : [...old, what])), []);
+  const go = useCallback((id: string) => { setMap(false); learnt("go"); walk.current?.go(id); }, [learnt]);
+  const fly = useCallback((x: number, z: number) => { setMap(false); learnt("go"); walk.current?.fly({ x, z }); }, [learnt]);
   const change = (to: WayId) => {
     setWay(to);
     setMoved(false);
@@ -318,7 +334,6 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
   const links = !stop ? [] : stop.id === "portfolio" ? contactLinks : linksOf(stop.id);
   const site = inside && siteOf(inside.id);
   const its = realms[find(site?.id ?? null)?.world ?? world];
-  const after = site && its.row[(its.row.findIndex((p) => p.id === site.id) + 1) % its.row.length];
 
   return (
     <main className={styles.page} data-ready={ready} data-near={stop?.id ?? ""} data-seen={seen.length} data-way={way} data-world={world} data-dive={dive ?? ""}>
@@ -339,7 +354,7 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
         <Link href={LIST} className={styles.all} prefetch={ready ? null : false} aria-label="All projects" title="All projects"><LayoutGrid size={22} aria-hidden /></Link>
         <nav className={styles.tools}>
           <Hello links={contactLinks}><MessageCircle size={19} aria-hidden />Say hi</Hello>
-          {!HINTS[way] && <button onClick={teach} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
+          {!HINTS[way] && <button onClick={teach} aria-pressed={lesson} aria-label="How to get around" title="How to get around"><CircleQuestionMark size={21} aria-hidden /></button>}
           <button onClick={restart} disabled={!visited.top.length && !dark} aria-label="Start over with no colour" title="Start over"><RotateCcw size={19} aria-hidden /></button>
         </nav>
       </header>
@@ -398,7 +413,12 @@ export default function Stroll({ choose = false }: { choose?: boolean }) {
           </article>
         )}
       </aside>
-      {site && <Inside key={site.id} site={site} under={its === realms.under} colour={its.pins.find((p) => p.id === site.id)!.colour} next={after ?? undefined} flown={inside.flown} onOpen={covered} onLeave={leave} />}
+      {site && (
+        <Inside
+          site={site} under={its === realms.under} colour={its.pins.find((p) => p.id === site.id)!.colour} pins={its.pins} row={its.row} seen={visited[its === realms.under ? "under" : "top"]}
+          share={visited.top.length / realms.top.places.length} flown={inside.flown} onOpen={covered} onVisit={visit} onLeave={leave}
+        />
+      )}
     </main>
   );
 }

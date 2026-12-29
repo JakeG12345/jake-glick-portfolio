@@ -3,7 +3,7 @@
 import Image from "next/image";
 import localFont from "next/font/local";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Undo2 } from "lucide-react";
+import { ArrowRight, Menu, Undo2 } from "lucide-react";
 import { contactLinks } from "../cityModel";
 import { imageUrl } from "../sydney/url";
 import { Address } from "./Address";
@@ -11,7 +11,9 @@ import type { Pin } from "./Chart";
 import styles from "./inside.module.css";
 import { away, Logo } from "./Mark";
 import { Look } from "./Pictures";
+import Rail from "./Rail";
 import type { Shot } from "./shots";
+import type { Spot } from "./engine";
 import type { Card, Section, Site, Tile } from "./sites";
 
 // The small website on the screen at a place. It opens from the picture that
@@ -111,24 +113,31 @@ function Part({ part, onShow, onGo }: { part: Section; onShow: Show; onGo: (plac
   );
 }
 
-export default function Inside({ site, colour, under, next, flown, onOpen, onLeave }: {
+export default function Inside({ site, colour, under, pins, row, seen, share, flown, onOpen, onVisit, onLeave }: {
   site: Site;
   colour: string;
   /** It is one of the old projects, from the city under this one. */
   under: boolean;
-  /** The place after this one. */
-  next?: Pin;
+  /** The places on the map, and the same ones in the order they are read. */
+  pins: Pin[];
+  row: Pin[];
+  seen: string[];
+  share: number;
   /** They came in through the screen, so the page starts as the picture that was on it. */
   flown: boolean;
   /** The page covers everything else. */
-  onOpen: () => void;
-  /** Folded away again, and maybe on the way to another place. */
-  onLeave: (next?: string) => void;
+  onOpen: (id: string, flown: boolean) => void;
+  /** Straight to the page about another place. */
+  onVisit: (id: string) => void;
+  /** Folded away again, and maybe on the way to somewhere on the map. */
+  onLeave: (next?: string | Spot) => void;
 }) {
+  const next = row.length > 1 ? row[(row.findIndex((p) => p.id === site.id) + 1) % row.length] : undefined;
   const box = useRef<HTMLDialogElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const going = useRef(false);
+  const [menu, setMenu] = useState(false);
   const [look, setLook] = useState<{ shots: Shot[]; from: number } | null>(null);
   const show = useCallback<Show>((shots, from) => setLook({ shots, from }), []);
 
@@ -143,15 +152,19 @@ export default function Inside({ site, colour, under, next, flown, onOpen, onLea
   useLayoutEffect(() => {
     const el = box.current!;
     if (!el.open) el.showModal();
+  }, []);
+  useLayoutEffect(() => {
     page.current?.focus({ preventScroll: true });
     if (!flown || calm()) return;
     screen.current?.animate([cover(), { transform: "none" }], { duration: 760, delay: 140, easing: "cubic-bezier(0.32, 0.9, 0.24, 1)", fill: "backwards" });
-  }, [flown]);
-  useEffect(() => { const t = setTimeout(onOpen, flown ? 160 : 0); return () => clearTimeout(t); }, [flown, onOpen]);
+  }, [site.id, flown]);
+  useEffect(() => { const t = setTimeout(() => onOpen(site.id, flown), flown ? 160 : 60); return () => clearTimeout(t); }, [site.id, flown, onOpen]);
 
-  const leave = useCallback((to?: string) => {
+  const visit = useCallback((id: string) => { setMenu(false); setLook(null); onVisit(id); }, [onVisit]);
+  const leave = useCallback((to?: string | Spot) => {
     if (going.current) return;
     going.current = true;
+    setMenu(false);
     const [el, scroller] = [box.current!, page.current!];
     if (calm()) { onLeave(to); return; }
     el.dataset.leaving = "true";
@@ -170,14 +183,17 @@ export default function Inside({ site, colour, under, next, flown, onOpen, onLea
       data-flown={flown}
       style={{ "--c": colour } as React.CSSProperties}
       aria-label={site.title}
-      onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); leave(); } }}
+      onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); if (menu) setMenu(false); else leave(); } }}
     >
+      <Rail here={site.id} pins={pins} row={row} seen={seen} share={share} open={menu} onVisit={visit} onPin={leave} onSpot={(x, z) => leave({ x, z })} onShut={() => setMenu(false)} />
+      {menu && <div className={styles.shade} onClick={() => setMenu(false)} aria-hidden />}
       <nav className={styles.bar}>
         <button onClick={() => leave()}><Undo2 size={20} aria-hidden />Map</button>
+        <button onClick={() => setMenu(true)} aria-expanded={menu}><Menu size={20} aria-hidden />Menu</button>
         <span>{site.title}</span>
-        {next && <button onClick={() => leave(next.id)} aria-label={`Next: ${next.title}`}><em>{next.short}</em><ArrowRight size={20} aria-hidden /></button>}
+        {next && <button onClick={() => visit(next.id)} aria-label={`Next: ${next.title}`}><em>{next.short}</em><ArrowRight size={20} aria-hidden /></button>}
       </nav>
-      <div ref={page} className={styles.page} tabIndex={-1}>
+      <div key={site.id} ref={page} className={styles.page} tabIndex={-1}>
         <header className={styles.hero}>
           <div className={styles.words}>
             <h1>{site.title}</h1>
@@ -198,7 +214,7 @@ export default function Inside({ site, colour, under, next, flown, onOpen, onLea
         {site.sections.map((part, i) => (
           <section key={i} className={styles.part}>
             {"title" in part && part.title && <h2>{part.title}</h2>}
-            <Part part={part} onShow={show} onGo={leave} />
+            <Part part={part} onShow={show} onGo={visit} />
           </section>
         ))}
         <footer className={styles.end}>
@@ -207,9 +223,9 @@ export default function Inside({ site, colour, under, next, flown, onOpen, onLea
             <Buttons links={contactLinks.map(({ label, href }) => ({ label, href }))} small />
           </div>
           {next && (
-            <button onClick={() => leave(next.id)} style={{ "--c": next.colour, "--on-c": wordsOn(next.colour) } as React.CSSProperties}>
+            <button onClick={() => visit(next.id)} style={{ "--c": next.colour, "--on-c": wordsOn(next.colour) } as React.CSSProperties}>
               {next.images[0] && <Image src={next.images[0]} alt="" width={320} height={180} sizes="160px" data-hole={!!next.way} />}
-              <span><small>Next stop</small>{next.short}</span>
+              <span><small>Next</small>{next.short}</span>
               <ArrowRight size={26} aria-hidden />
             </button>
           )}

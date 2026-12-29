@@ -78,6 +78,9 @@ vec3 paint(Surf s, vec2 uv, vec3 ray) {
       float e = min(abs(q * wob - r.z), min(abs(q * wob - r.z * 0.66), abs(q * wob - r.z * 0.36))) / g;
       mark = max(mark, clamp(uPx * 0.75 + 0.5 - e, 0.0, 1.0) * r.w);
     }
+    vec2 behind = wake(s.p, g);
+    c = mix(c, NIB * 0.34, behind.y * 0.7);
+    mark = max(mark * (1.0 - 0.7 * behind.y), behind.x);
     Swirl w = swirl(s.p, g);
     if (w.k < 1.0) {
       c = mix(c, w.paint * 0.95, w.much * 0.9 * smoothstep(0.0, 0.3, w.k));

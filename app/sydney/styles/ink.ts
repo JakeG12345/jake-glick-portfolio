@@ -5,6 +5,23 @@ import { palette } from "./tools";
 export const WALKING = /* glsl */ `
 uniform vec4 uWho; // Where the little person's feet are, and how tall they stand.
 uniform vec4 uRings[4]; // Rings spreading over the water: the middle, how wide, and how dark.
+uniform vec4 uBoat; // The boat: where it is, and which way it goes, longer the faster it goes.
+/** What a boat leaves behind it: how dark the lines are that run apart from its bow, and how white the water between them is. */
+vec2 wake(vec3 p, float g) {
+  float v = length(uBoat.zw);
+  if (v < 0.05) return vec2(0.0);
+  vec2 to = p.xz - uBoat.xy, on = uBoat.zw / v;
+  float back = 1.5 - dot(to, on), across = dot(to, vec2(-on.y, on.x)), side = abs(across), len = 3.0 + 12.0 * v;
+  if (back < 0.0 || back > len) return vec2(0.0);
+  float fade = (1.0 - smoothstep(0.35, 1.0, back / len)) * min(1.0, v * 3.0), lines = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), at = (0.42 - 0.12 * k) * back + 0.05 * sin(back * 2.6 - uTime * 5.0 + k * 2.0);
+    float whole = smoothstep(0.36, 0.5, noise(vec2(back * 0.8 + k * 9.0 + (across > 0.0 ? 4.0 : 0.0), k + 0.5)) + 0.3 - 0.1 * k);
+    lines = max(lines, clamp(uPx * 0.8 + 0.5 - abs(side - at) / g, 0.0, 1.0) * whole * (1.0 - 0.2 * k));
+  }
+  float churn = noise(vec2(across * 2.6, dot(p.xz, on) * 1.1)) * 0.6 + noise(p.xz * 4.0) * 0.4;
+  return vec2(lines * 0.85, smoothstep(0.42, 0.6, churn + 0.25 - 0.4 * back / len) * (1.0 - smoothstep(0.1, 0.42, side / max(0.2, back)))) * fade;
+}
 /** Their shadow, worked out from their shape because the city's own shadows are only drawn once. */
 float figure(Surf s) {
   vec2 to = uWho.xz - s.p.xz, lean = uSun.xz / uSun.y;
@@ -118,6 +135,9 @@ ${WEIGHTS}vec3 paint(Surf s, vec2 uv, vec3 ray) {
       float e = min(abs(q * wob - r.z), min(abs(q * wob - r.z * 0.66), abs(q * wob - r.z * 0.36))) / g;
       mark = max(mark, clamp(uPx * 0.75 + 0.5 - e, 0.0, 1.0) * r.w);
     }
+    vec2 behind = wake(s.p, g);
+    c = mix(c, paper * 1.02, behind.y * 0.85);
+    mark = max(mark * (1.0 - 0.7 * behind.y), behind.x);
     Swirl w = swirl(s.p, g);
     if (w.k < 1.0) {
       // The colours of the old projects run down the hole, into the dark.

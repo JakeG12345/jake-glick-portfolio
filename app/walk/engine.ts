@@ -20,7 +20,7 @@ import { WAYS, type Way, type WayId } from "./ways";
 export type Stick = { x0: number; y0: number; x: number; y: number; kind: "steer" | "dash" | "pull" };
 
 /** What a visitor can do, in the order the first visit teaches it. */
-export type Skill = "look" | "walk" | "leap" | "open";
+export type Skill = "walk" | "run" | "look" | "go";
 
 /** Sydney, and the black city under it where the old projects are. */
 export type WorldId = "top" | "under";
@@ -54,7 +54,7 @@ export type Hooks = {
 
 /** The mouse, or a finger: on a touch screen one of them walks and the other turns the camera. */
 type Finger = { x: number; y: number; x0: number; y0: number; at: number; touch: boolean; moved: boolean; /** The left button, or a finger. */ main: boolean; steer: boolean };
-type Spot = { x: number; z: number };
+export type Spot = { x: number; z: number };
 type Wish = { x: number; z: number; far: number };
 type Arc = { to: THREE.Vector3; peak: number; time: number };
 /** On the way in through a screen, or back out of it, in seconds. */
@@ -141,7 +141,7 @@ export class Walk {
   private bits: { mesh: THREE.Mesh; v: THREE.Vector3; life: number; size: number }[] = [];
   private prints: { mesh: THREE.Mesh; age: number[]; at: [x: number, y: number, z: number, r: number, yaw: number, long: number][]; next: number };
 
-  private me = { x: 0, y: 0, z: 0, yaw: YAW, goal: YAW, lead: 1 as 1 | -1, land: 0, still: 0, run: 0, vx: 0, vz: 0, afloat: false, boat: 0, stuck: 0, dash: 0, ride: 0, held: 0, pull: 0, look: 0 };
+  private me = { x: 0, y: 0, z: 0, yaw: YAW, goal: YAW, lead: 1 as 1 | -1, land: 0, still: 0, run: 0, vx: 0, vz: 0, afloat: false, boat: 0, stuck: 0, dash: 0, ride: 0, held: 0, pull: 0, look: 0, bank: 0 };
   /** How they get about, how big that makes them, and where they stand at each place. */
   private id: WayId = "foot";
   private way: Way = WAYS.foot;
@@ -153,6 +153,8 @@ export class Walk {
   /** Picked up off the map, and where they are being carried to. */
   private held: Spot | null = null;
   private rings = [0, 1, 2, 3].map(() => new THREE.Vector4());
+  /** Where the boat is, and how fast it goes which way. */
+  private trailing = new THREE.Vector4();
   private ring = { next: 0, rest: 0 };
   /** The place they have just walked away from, so that it does not pull them back. */
   private left = -1;
@@ -186,7 +188,7 @@ export class Walk {
   /** Keys that turn the camera, and how fast it is turning. */
   private spin = { left: false, right: false, v: 0 };
   /** What the visitor has worked out so far, and how close they are to the rest. */
-  private tried = { look: 0, walk: 0, known: new Set<Skill>() };
+  private tried = { look: 0, walk: 0, run: 0, known: new Set<Skill>() };
   private clock = { last: 0, now: 0 };
   private ratio = 1;
   private gaps: number[] = [];
@@ -302,7 +304,7 @@ export class Walk {
     });
     this.city.group.add(models);
     this.painter.sheets.add(boards);
-    const uniforms = { uWho: { value: this.who }, uRings: { value: this.rings }, uHole: { value: this.hole }, uArms: { value: wheel(this.below.map((p) => p.colour)) } };
+    const uniforms = { uWho: { value: this.who }, uRings: { value: this.rings }, uBoat: { value: this.trailing }, uHole: { value: this.hole }, uArms: { value: wheel(this.below.map((p) => p.colour)) } };
     const look = id === "top" ? { ...INK, sun: { up: 42, bearing: 75 } } : UNDER;
     const style = { ...look, id: `walk-${id}`, glsl: `#define WALKER\n${look.glsl}`, uniforms };
     const hole = places.findIndex((p) => p.hole);
@@ -412,9 +414,11 @@ export class Walk {
     this.wanted = i;
   }
 
-  /** Already inside, for someone who came straight to a place's website. */
+  /** Already inside, for someone who came straight to a place's website, or turned from one to the next. Outside, they are standing there. */
   within(i: number, world: WorldId = "top") {
-    this.trip = null;
+    if (this.dive) this.know(this.dive.place);
+    this.trip = this.gift = null;
+    this.wanted = -1;
     this.painter.drain.set(0.5, 0.5, 0, 0);
     this.inhabit(world);
     const [m, spot] = [this.me, this.spots[i]];
@@ -434,15 +438,15 @@ export class Walk {
     this.rest(true);
   }
 
-  /** Come back out of the screen, and maybe go straight on to another place. */
-  leave(next?: string) {
+  /** Come back out of the screen, and maybe go straight on to another place, or to anywhere on the map. */
+  leave(next?: string | Spot) {
     const d = this.dive;
     if (!d) return;
     this.rest(false);
     this.dive = { ...d, t: this.calm ? 99 : 0, out: true };
     this.after = next ?? null;
   }
-  private after: string | null = null;
+  private after: string | Spot | null = null;
 
   /** Turn the camera. From then on it looks that way, and forward is that way too. */
   turn(by: number, tip = 0) {
@@ -464,7 +468,7 @@ export class Walk {
 
   /** Begin the lesson again. */
   lesson() {
-    this.tried = { look: 0, walk: 0, known: new Set() };
+    this.tried = { look: 0, walk: 0, run: 0, known: new Set() };
   }
 
   private launch(arc: Arc) {
@@ -798,8 +802,8 @@ export class Walk {
     return { x: x / l, z: z / l, far: w.far };
   }
 
-  /** Plan one hop: where it lands, and how high it must go to clear what is on the way. */
-  private spring(wish: Wish | null, high: boolean): boolean {
+  /** Plan one hop: where it lands, and how high it must go to clear what is on the way. Out of the boat it is only ever `ashore`. */
+  private spring(wish: Wish | null, high: boolean, ashore = false): boolean {
     const { me: m, way } = this;
     const quick = this.hurry;
     const gait = quick ? way.dash : way.hop;
@@ -815,7 +819,7 @@ export class Walk {
         const [x, z] = [m.x + dx, m.z + dz];
         if (x < AREA.x + 5 || z < AREA.z + 5 || x > AREA.x + AREA.size - 7 || z > AREA.z + AREA.size - 7) continue;
         const y = this.huge ? this.bed(x, z) : this.foot(x, z, m.y);
-        if (y === null || y - m.y > most) continue;
+        if (y === null || y - m.y > most || (ashore && y < 0.03)) continue;
         let rise = w ? least : least * 0.6;
         if (!this.huge && full * k > 3.4) {
           // A long stride has to clear each roof where it passes over it.
@@ -846,7 +850,10 @@ export class Walk {
     const m = this.me;
     this.clock.now += dt;
     m.land = Math.max(0, m.land - dt * (this.huge ? 4 : 5.5));
-    m.yaw += swing(m.yaw, m.goal) * soft(dt, this.id === "roo" ? 9 : 13);
+    // A boat takes longer to come round than feet do.
+    const round = swing(m.yaw, m.goal) * soft(dt, m.afloat ? 3.6 : this.id === "roo" ? 9 : 13);
+    m.yaw += round;
+    m.bank += ((m.afloat ? clamp((round / dt) * 0.09, -0.2, 0.2) : 0) - m.bank) * soft(dt, 5);
     const [x0, z0] = [m.x, m.z];
     const g = this.grow;
     g.v += ((this.way.size - g.size) * 110 - g.v * 13) * dt;
@@ -855,7 +862,7 @@ export class Walk {
     m.ride = to(m.ride, this.id === "roo" ? 1 : 0, 2.6);
     m.held = to(m.held, this.held || (this.trip && !this.trip.through) ? 1 : 0, 6);
     m.pull += ((this.sling?.power ?? 0) - m.pull) * soft(dt, 16);
-    m.dash = to(m.dash, this.hop?.quick ? 1 : 0, 5);
+    m.dash = to(m.dash, this.hop?.quick || (m.afloat && Math.hypot(this.float.x, this.float.z) > this.way.boat[0] * 1.25) ? 1 : 0, 5);
     // A kangaroo stands side-on, so its rider turns to look at whoever is watching.
     const facing = this.id === "roo" && (m.still > 0.3 || this.view.card > 0.3 || !this.moved);
     m.look += ((facing ? clamp(swing(m.yaw, YAW + this.view.turn), -0.9, 0.9) : 0) - m.look) * soft(dt, 6);
@@ -897,12 +904,11 @@ export class Walk {
         m.run += long;
         this.touchdown(h.h > this.way.hop.rise * 2.4 ? 0.8 : 0.45, h.quick);
         const wish = this.wish() ?? this.nudge();
-        // A kangaroo goes too fast to sink: it skips over the water like a stone.
-        if ((!m.afloat || this.id === "roo") && (wish || this.keys.has(" "))) this.start(wish);
+        if (!m.afloat && (wish || this.keys.has(" "))) this.start(wish);
         else if (!wish) m.run = 0;
         if (this.hop) (this.hop as Hop).t = Math.min(0.5, ((h.t - 1) * long) / (this.hop as Hop).time);
       }
-    } else if (m.afloat && !(this.id === "roo" && this.wish())) this.paddle(dt);
+    } else if (m.afloat) this.paddle(dt);
     else if (this.sling) {
       m.still = 0;
       m.goal = Math.atan2(this.sling.to.x - m.x, this.sling.to.z - m.z);
@@ -923,6 +929,8 @@ export class Walk {
     if (far > 0 && !this.leap && (this.keys.size || this.thumb)) {
       this.tried.walk += far;
       if (this.tried.walk > 5 * this.way.size) this.learnt("walk");
+      if (this.hurry) this.tried.run += far;
+      if (this.tried.run > 9 * this.way.size) this.learnt("run");
     }
     m.vx += (((m.x - x0) / dt) - m.vx) * soft(dt, 4);
     m.vz += (((m.z - z0) / dt) - m.vz) * soft(dt, 4);
@@ -1059,7 +1067,9 @@ export class Walk {
     this.dive = null;
     this.square = true;
     this.hooks.dive(d.place, "out");
-    if (this.after) this.go(this.after);
+    if (typeof this.after === "string") this.go(this.after);
+    else if (this.after) this.fly(this.after);
+    this.after = null;
   }
 
   private start(wish: Wish | null) {
@@ -1133,33 +1143,49 @@ export class Walk {
     if (to.idle > 1.6 && !this.leap) this.fly(to, this.spots.some((p) => p.x === to.x && p.z === to.z));
   }
 
-  /** Crossing water in the paper boat. */
+  /** On the water there is only the paper boat. It goes where its bow points, faster in a hurry, and glides on when they let go. Reaching land, they hop ashore. */
   private paddle(dt: number) {
     const m = this.me;
     const wish = this.wish();
-    m.y = 0;
-    const speed = wish ? Math.min(this.hurry ? 12.5 : 7.4, wish.far * 3 + 0.4) : 0;
-    const k = soft(dt, wish ? 3.4 : 1.6);
-    // Their own velocity on the water. vx and vz are only for the camera.
-    this.float.x += ((wish ? wish.x * speed : 0) - this.float.x) * k;
-    this.float.z += ((wish ? wish.z * speed : 0) - this.float.z) * k;
-    const { x: vx, z: vz } = this.float;
-    const v = Math.hypot(vx, vz);
-    if (wish) { this.touched(); m.goal = Math.atan2(wish.x, wish.z); }
-    if (v < 0.05) { m.still += dt; return; }
-    const [nx, nz] = [m.x + vx * dt, m.z + vz * dt];
-    const ahead = [m.x + (vx / v) * 0.55, m.z + (vz / v) * 0.55] as const;
-    if (nx < AREA.x + 5 || nz < AREA.z + 5 || nx > AREA.x + AREA.size - 7 || nz > AREA.z + AREA.size - 7) { this.float = { x: 0, z: 0 }; return; }
-    if (this.ground.under(...ahead, 0) > 0.03) {
-      // Land ahead: hop ashore.
-      m.run = 0.5;
-      if (this.spring({ x: vx / v, z: vz / v, far: 9 }, false)) return;
-      this.float = { x: -vx * 0.3, z: -vz * 0.3 };
-      return;
+    m.y = m.run = 0;
+    const [slow, fast] = this.way.boat;
+    const quick = this.hurry;
+    let push = 0;
+    if (wish) {
+      this.touched();
+      m.goal = Math.atan2(wish.x, wish.z);
+      // Turning round, it first has to come about.
+      push = Math.min(quick ? fast : slow, wish.far * 1.5 + 0.4) * clamp(0.3 + 0.7 * Math.cos(swing(m.yaw, m.goal)), 0.12, 1);
+      if (wish.far < 1) this.target = null;
     }
-    m.x = nx;
-    m.z = nz;
-    if (this.keys.has(" ") && this.spring(wish, true)) return;
+    const k = soft(dt, wish ? (quick ? 3 : 2.6) : 1.1);
+    // Their own velocity on the water. vx and vz are only for the camera.
+    const [on, over] = [Math.sin(m.yaw), Math.cos(m.yaw)];
+    // The keel lets it go forward more easily than sideways.
+    const along = this.float.x * on + this.float.z * over;
+    const drift = (this.float.x * over - this.float.z * on) * (1 - soft(dt, 5.5));
+    const pace = along + (push - along) * k;
+    this.float = { x: on * pace + over * drift, z: over * pace - on * drift };
+    const v = Math.hypot(this.float.x, this.float.z);
+    if (v < 0.05) { m.still += dt; return; }
+    const bow = 0.55 + 0.75 * m.ride;
+    const edge = (x: number, z: number) => x < AREA.x + 5 || z < AREA.z + 5 || x > AREA.x + AREA.size - 7 || z > AREA.z + AREA.size - 7;
+    const open = (x: number, z: number) => !edge(m.x + x * dt, m.z + z * dt) && this.ground.under(m.x + (x / v) * bow, m.z + (z / v) * bow, 0) < 0.03;
+    const { x: vx, z: vz } = this.float;
+    if (!open(vx, vz)) {
+      // Hop ashore, or else slide along whatever is in the way.
+      m.run = 0.5;
+      if (wish && !edge(m.x + vx * dt, m.z + vz * dt) && this.spring({ ...wish, far: Math.max(4, wish.far) }, false, true)) return;
+      m.run = 0;
+      const way = [0.5, -0.5, 1, -1, 1.45, -1.45].map((a) => {
+        const [c, n] = [Math.cos(a), Math.sin(a)];
+        return { x: (vx * c + vz * n) * c, z: (vz * c - vx * n) * c };
+      }).find((f) => open(f.x, f.z));
+      this.float = way ?? { x: 0, z: 0 };
+      if (!way) return;
+    }
+    m.x += this.float.x * dt;
+    m.z += this.float.z * dt;
   }
   private float = { x: 0, z: 0 };
   /** Every part goes back to blank at the next step. */
@@ -1239,13 +1265,20 @@ export class Walk {
       if (this.gift.t >= 1) {
         const { place } = this.gift;
         this.gift = null;
-        world.drops[place].visible = false;
-        world.seen.add(place);
-        this.tell();
+        this.know(place);
         this.burst(this.places[place].colour);
-        if (world.id === "top" && world.seen.size === world.places.length) this.show = { stage: "wait", t: 0 };
       }
     }
+  }
+
+  /** They have been to a place, and its colour is theirs. */
+  private know(place: number) {
+    const { world } = this;
+    if (world.seen.has(place)) return;
+    world.drops[place].visible = false;
+    world.seen.add(place);
+    this.tell();
+    if (world.id === "top" && world.seen.size === world.places.length) this.show = { stage: "wait", t: 0 };
   }
 
   /** On through the screen, once they are standing in front of it and any paint has landed. */
@@ -1260,7 +1293,6 @@ export class Walk {
     this.keys.clear();
     this.pointers.clear();
     this.hooks.stick(null);
-    this.learnt("open");
     this.dive = { place: i, t: this.calm ? 99 : 0, out: false, on: false };
     this.hooks.dive(i, "going");
   }
@@ -1509,7 +1541,10 @@ export class Walk {
     g.visible = fall > 0;
     const bob = m.boat * Math.sin(now * 1.9) * 0.03;
     const y = m.y + bob + (1 - fall * fall) * 9 * Math.sqrt(size);
-    const roll = m.boat * 0.03 * Math.sin(now * 1.4);
+    // Bow up as it picks up speed, and over to one side in a turn.
+    const sailing = m.boat * Math.min(1, Math.hypot(this.float.x, this.float.z) / this.way.boat[1]);
+    const roll = m.boat * 0.03 * Math.sin(now * 1.4) - 0.13 * sailing;
+    const bank = m.boat * m.bank;
     const hop = this.hop ? Math.min(1, this.hop.t) : null;
     const speed = Math.min(1, m.run / 1.5);
     const [cy, sy] = [Math.cos(m.yaw), Math.sin(m.yaw)];
@@ -1518,18 +1553,22 @@ export class Walk {
     const bound = hop ?? (this.leap ? this.leap.t : fall < 1 ? 0.5 : null);
     this.mount.pose({ hop: bound, land: m.land, speed, afloat: m.boat, still: m.still, time: now }, g.visible ? ease(m.ride) * small : 0, this.young);
     this.mount.group.position.set(m.x, y, m.z);
-    this.mount.group.rotation.set(roll, m.yaw, 0, "YXZ");
+    this.mount.group.rotation.set(roll, m.yaw, bank, "YXZ");
     const { up, on } = this.mount.seat();
     // In the air they come out of the saddle a little.
     const loose = bound === null ? 0 : 0.13 * Math.sin(Math.PI * bound);
     // Pulled back in the slingshot, away from where they will go.
     const back = 0.5 * m.pull;
     const seat = m.ride * small;
-    g.position.set(m.x + sy * (on * seat - back), y + (up + loose) * seat, m.z + cy * (on * seat - back));
-    g.rotation.set(roll + this.mount.tip * m.ride, m.yaw, 0, "YXZ");
+    const aside = -Math.sin(bank) * up * seat;
+    const ahead = on * seat - back + Math.sin(roll) * up * seat;
+    g.position.set(m.x + sy * ahead + cy * aside, y + (up + loose) * seat, m.z + cy * ahead - sy * aside);
+    g.rotation.set(roll + this.mount.tip * m.ride, m.yaw, bank, "YXZ");
     g.scale.setScalar(size);
     if (fall === 1 && v.intro > 0.985 && v.intro < 1) m.land = 1;
     this.who.set(m.x, m.y, m.z, fall < 1 ? 0 : this.tall);
+    const wake = m.afloat ? m.boat / this.way.boat[1] : 0;
+    this.trailing.set(m.x, m.z, this.float.x * wake, this.float.z * wake);
     const riding = m.ride > 0.5;
     this.person.pose({
       hop: riding ? null : hop, lead: m.lead, leap: riding || this.leap?.fall ? null : this.leap ? this.leap.t : fall < 1 ? 0.5 : null,
@@ -1896,8 +1935,9 @@ export class Walk {
     if (!hit || (hit.place >= 0 && hit.place === this.near) || this.id === "swipe") { this.hover = null; return; }
     const to = hit.place === this.world.hole && hit.place >= 0 ? rim(this.me) : hit.place >= 0 ? this.spots[hit.place] : hit.at;
     const far = Math.hypot(to.x - this.me.x, to.z - this.me.z);
-    const arc = this.arc(far > this.way.reach && hit.place < 0 ? this.clear(to) : to);
-    this.hover = { to: arc.to, place: hit.place, peak: far > this.way.reach ? arc.peak : 0, at: this.clock.now };
+    const leap = far > this.way.reach && (hit.place >= 0 || !this.me.afloat);
+    const arc = this.arc(leap && hit.place < 0 ? this.clear(to) : to);
+    this.hover = { to: arc.to, place: hit.place, peak: leap ? arc.peak : 0, at: this.clock.now };
   }
   private pointed = 0;
 
@@ -1914,8 +1954,9 @@ export class Walk {
     const to = known ? this.spots[place] : at;
     const far = Math.hypot(to.x - this.me.x, to.z - this.me.z);
     if (this.id === "swipe" && known) this.hooks.go(this.places[place].stop.id);
-    else if (far > this.way.reach) { this.fly(to, known); this.learnt("leap"); }
-    else this.target = { ...to, best: Infinity, idle: 0, rush: false, shown: true };
+    // In the boat there is no leaping, except to a place they choose.
+    else if (far > this.way.reach && (known || !this.me.afloat)) { this.fly(to, known); this.learnt("go"); }
+    else this.target = { ...to, best: Infinity, idle: 0, rush: this.me.afloat, shown: true };
   }
 
   dispose() {
