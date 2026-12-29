@@ -21,6 +21,8 @@ export type Way = {
   dash: Gait;
   /** One big jump, for the space bar. */
   big: { time: number; rise: number };
+  /** In the boat, units a second: as it comes, and in a hurry. */
+  boat: [slow: number, fast: number];
   /** The highest step they manage, in a hop and in a big jump. */
   climb: number;
   jump: number;
@@ -41,6 +43,7 @@ const foot: Way = {
   hop: { time: 0.33, slow: 4.8, fast: 8.7, rise: 0.5 },
   dash: { time: 0.35, slow: 11, fast: 16, rise: 0.62 },
   big: { time: 0.72, rise: 1.9 },
+  boat: [7.4, 13],
   climb: 1.25,
   jump: 2.7,
   far: [11, 12.4],
@@ -58,6 +61,7 @@ export const WAYS = {
     hop: { time: 0.5, slow: 14, fast: 21, rise: 2.3 },
     dash: { time: 0.48, slow: 26, fast: 35, rise: 2.9 },
     big: { time: 0.95, rise: 8 },
+    boat: [14, 26],
     climb: 99,
     jump: 99,
     far: [44, 50],
@@ -72,6 +76,7 @@ export const WAYS = {
     hop: { time: 0.52, slow: 12, fast: 17, rise: 1.7 },
     dash: { time: 0.58, slow: 21, fast: 26, rise: 2.5 },
     big: { time: 1.05, rise: 5.4 },
+    boat: [10.5, 21],
     climb: 2.7,
     jump: 6.4,
     far: [14.5, 17],

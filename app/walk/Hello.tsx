@@ -13,7 +13,7 @@ export default function Hello({ links, children }: { links: { label: string; hre
   useEffect(() => {
     if (!on) return;
     const off = (e: Event) => { if (!(e.target instanceof Node && box.current?.contains(e.target))) setOn(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOn(false); };
+    const key = (e: KeyboardEvent) => { if (e.key !== "Escape") return; e.preventDefault(); setOn(false); };
     window.addEventListener("pointerdown", off, true);
     window.addEventListener("keydown", key);
     return () => { window.removeEventListener("pointerdown", off, true); window.removeEventListener("keydown", key); };

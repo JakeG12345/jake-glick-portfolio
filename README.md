@@ -60,7 +60,7 @@ place. Once everything has been seen there are fireworks over the Bridge.
 - Where a place stands and what it looks like: `app/walk/places.ts`, with the
   logos in `app/walk/logos.ts`. The person: `app/walk/person.ts`.
 - The name, the one line and the facts of each place, its stories in pictures,
-  the post about it, the order of "Next stop", and which side projects go with
+  the post about it, the order of the menu and "Next", and which side projects go with
   Signal Shelf are under "Walk" in `/studio`.
 - `whatsapp-wrapped` is Blackbird's startup camp, told the way Jake's post about
   it does: the startups on day one, the hackathon on day two, and WhatsApp
@@ -69,8 +69,16 @@ place. Once everything has been seen there are fireworks over the Bridge.
   small website (`app/walk/Inside.tsx`). What is on each one is put together in
   `app/walk/sites.ts`, and how it looks is at the end of
   `app/walk/inside.module.css`. `/?in=<place>` opens one straight away.
-- The first visit has a short lesson in moving pictures (`app/walk/Lesson.tsx`),
-  which the question mark at the top brings back.
+- Beside every page are the map and a menu (`app/walk/Rail.tsx`; behind "Menu"
+  on a phone). The menu and "Next" turn straight to another page, and the map
+  leads out into the city. Whichever page is open, they are standing at its
+  place once they are out again.
+- On the water there is only the paper boat (`paddle` in `app/walk/engine.ts`):
+  no hopping, shift or a thumb pulled further goes faster, and at land they hop
+  ashore. How fast is `boat` in `app/walk/ways.ts`.
+- The first visit shows how to get about (`app/walk/Lesson.tsx`): with a mouse a
+  strip of four pictures that are ticked off as they are done, on a touch screen
+  a pad under each thumb. The question mark at the top brings it back.
 - On the side map a place is a question mark until it has been visited, and
   after that its picture, `public/walk/<place>.webp`.
 - The old projects are down a hole in the ocean, in the same Sydney but black
