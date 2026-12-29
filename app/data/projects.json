@@ -8,7 +8,7 @@
     "category": "Data story",
     "tier": "flagship",
     "status": "Built at Blackbird's startup camp",
-    "summary": "I turned my group chat into a museum you can walk around: the best moments, the running jokes and the quotes, each in its own room.",
+    "summary": "Spotify Wrapped for WhatsApp, but gamified: your group chat's best moments, running jokes and lore, in museums you walk around.",
     "detail": "I built the first version in six hours at Blackbird's startup camp and pitched it that afternoon. Your browser reads the chat and does the counting, an AI finds the best moments, and the messages themselves are never stored.",
     "stack": [
       "Next 16",
@@ -31,6 +31,11 @@
     "z": -7,
     "height": 3.6,
     "links": [
+      {
+        "label": "Try it",
+        "href": "https://whatsapp-wrapped-bb.vercel.app/",
+        "kind": "live"
+      },
       {
         "label": "GitHub",
         "href": "https://github.com/JakeG12345/WhatsAppWrapped",

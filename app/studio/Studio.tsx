@@ -372,22 +372,29 @@ function omit(value: Json, key: string): Json {
   return next;
 }
 
-/** The pictures that tell a place's story, in order, each with when that was and a few words. */
+/** One story of a place: pictures in order, each with when that was and a few words. */
 function StoryForm({ value, onChange }: { value: Json; onChange: (next: Json | undefined) => void }) {
   const steps = Array.isArray(value.steps) ? (value.steps as Json[]) : [];
-  // With no pictures left there is no story, and the place shows none.
-  const setSteps = (next: Json[]) => onChange(next.length ? { title: str(value.title), steps: next } : undefined);
+  // With no pictures left there is no story, and the place doesn't show it.
+  const setSteps = (next: Json[]) => onChange(next.length ? { ...value, steps: next } : undefined);
 
   return (
     <div className={`${styles.field} ${styles.wide}`}>
-      <span className={styles.label}>Story: pictures in order, each with when it was, a few words, or both</span>
-      {steps.length > 0 && <Text label="Story title" value={str(value.title)} onChange={(title) => onChange({ ...value, title })} />}
+      <Text label="Story title" value={str(value.title)} onChange={(title) => onChange({ ...value, title })} />
+      <label className={styles.field}>
+        <span className={styles.label}>Small square pictures, for drawings</span>
+        <input
+          type="checkbox"
+          checked={value.square === true}
+          onChange={(event) => onChange(event.target.checked ? { ...value, square: true } : omit(value, "square"))}
+        />
+      </label>
       {steps.map((step, index) => {
         const update = (key: string, next: string) => setSteps(steps.map((s, i) => (i === index ? { ...s, [key]: next } : s)));
         return (
           <div className={styles.subCard} key={index}>
             <div className={styles.grid}>
-              <Text label="When" value={str(step.when)} onChange={(v) => update("when", v)} />
+              <Text label="In bold: a time, a year or a name" value={str(step.when)} onChange={(v) => update("when", v)} />
               <Text label="A few words" value={str(step.text)} onChange={(v) => update("text", v)} />
               <Text label="Picture (path under public)" value={str(step.image)} onChange={(v) => update("image", v)} />
             </div>
@@ -410,6 +417,24 @@ function StoryForm({ value, onChange }: { value: Json; onChange: (next: Json | u
       })}
       <button className={styles.addButton} type="button" onClick={() => setSteps([...steps, { when: "", text: "", image: "" }])}>
         + Add a picture
+      </button>
+    </div>
+  );
+}
+
+/** Everything a place has to tell, one story after the other. */
+function StoriesForm({ values, onChange }: { values: Json[]; onChange: (next: Json[] | undefined) => void }) {
+  const set = (next: Json[]) => onChange(next.length ? next : undefined);
+  return (
+    <div className={`${styles.field} ${styles.wide}`}>
+      <span className={styles.label}>Stories: pictures in order, each with a few words</span>
+      {values.map((story, index) => (
+        <div className={styles.subCard} key={index}>
+          <StoryForm value={story} onChange={(next) => set(values.flatMap((s, i) => (i !== index ? [s] : next ? [next] : [])))} />
+        </div>
+      ))}
+      <button className={styles.addButton} type="button" onClick={() => set([...values, { title: "", steps: [{ when: "", text: "", image: "" }] }])}>
+        + Add a story
       </button>
     </div>
   );
@@ -478,7 +503,8 @@ function SiteForm({ value, onChange }: { value: Json; onChange: (next: Json) => 
                 <Text label="Name on the map" value={str(item.short)} onChange={(v) => update("short", v)} />
                 <Text label="One line about it" wide value={str(item.line)} onChange={(v) => update("line", v)} />
                 <StringList label="Facts, a few words each" values={list(item.facts)} onChange={(v) => update("facts", v)} />
-                <StoryForm value={(item.story ?? {}) as Json} onChange={(v) => update("story", v)} />
+                <Text label="My post about it (link, optional)" wide value={str(item.post)} onChange={(v) => update("post", v.trim() || undefined)} />
+                <StoriesForm values={Array.isArray(item.stories) ? (item.stories as Json[]) : []} onChange={(v) => update("stories", v)} />
               </div>
               {index > 0 && (
                 <button className={styles.addButton} type="button" onClick={earlier}>

@@ -33,7 +33,7 @@ export function shotsOf(id: string): Shot[] {
   // Nothing to show from a week at someone else's office, or from something half built, so it is what is on the screen.
   if (id === "quantium-work-experience") return [{ src: "/walk/screen-quantium.webp", title: "Quantium", year: "2024", links: [] }];
   if (id === "studio-kit") return [{ src: "/walk/screen-marketing.webp", title: "The future of marketing", year: "2026", links: [] }];
-  if (id === "whatsapp-wrapped") return [{ src: "/walk/camp-pitch.webp", title: "The pitch", year: "2026", links: [] }, ...(projectById.has(id) ? allOf(projectById.get(id)!) : [])];
+  if (id === "whatsapp-wrapped") return [{ src: "/walk/camp-room.webp", title: "The pitch", year: "2026", links: [] }, ...(projectById.has(id) ? allOf(projectById.get(id)!) : [])];
   const several = madeAt.get(id) ?? [];
   if (several.length > 1) return [...several.flatMap(cover), ...several.flatMap((p) => allOf(p).slice(1))];
   const project = projectById.get(id);
